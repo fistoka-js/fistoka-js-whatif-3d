@@ -52,10 +52,10 @@ function windowTexture(rng, kind) {
 }
 
 function noiseTexture(rng) {
-  const n = 64, data = new Uint8Array(n * n * 4);
+  const n = 256, data = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { const v = 215 + Math.floor(rng() * 40); data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = v; data[i * 4 + 3] = 255; }
   const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 8; tex.needsUpdate = true;
   return tex;
 }
 

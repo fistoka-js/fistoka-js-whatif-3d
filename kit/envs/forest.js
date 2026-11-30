@@ -45,10 +45,10 @@ function shaft(w, h, color) {
 // Tiled detail for the floor (multiplies the vertex colours): small leaf-sized flecks, light and dark, so the ground
 // has crisp texture close up instead of a soft smear. Mipmaps keep it calm far away.
 function litterTexture(rng) {
-  const n = 128, data = new Uint8Array(n * n * 4);
+  const n = 256, data = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { const v = 205 + Math.floor(rng() * 50); data.fill(v, i * 4, i * 4 + 3); data[i * 4 + 3] = 255; }
-  for (let k = 0; k < 300; k++) { // leaf flecks, 2 to 5 px
-    const cx = Math.floor(rng() * n), cy = Math.floor(rng() * n), w = 2 + Math.floor(rng() * 4), h = 1 + Math.floor(rng() * 2), v = rng() < 0.5 ? 160 + Math.floor(rng() * 35) : 255;
+  for (let k = 0; k < 1000; k++) { // leaf flecks, 2 to 5 px
+    const cx = Math.floor(rng() * n), cy = Math.floor(rng() * n), w = 4 + Math.floor(rng() * 8), h = 2 + Math.floor(rng() * 3), v = rng() < 0.5 ? 160 + Math.floor(rng() * 35) : 255;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (((cy + y) % n) * n + (cx + x) % n) * 4; data.fill(v, i, i + 3); }
   }
   const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);

@@ -17,6 +17,16 @@ export const meta = {
   },
 };
 
+// Fine grit tiled over the floor (multiplies vertex colours) so close-up rock is crisp, not blocky. 256px, mipmapped.
+function gritTexture(rng) {
+  const n = 256, data = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) { const v = 200 + Math.floor(rng() * 55); data.fill(v, i * 4, i * 4 + 3); data[i * 4 + 3] = 255; }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter; tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true; // 8: renderer not reachable here; three clamps to the GPU max
+  return tex;
+}
+
 const R = 20, H = 10; // chamber radius and height, in units of s
 const BANDS = [0x6e665c, 0x9a9080, 0x585248, 0x80786a, 0xa8a08c, 0x45413a]; // rock strata colours
 
@@ -49,6 +59,7 @@ export function build(params, ctx) {
   const f0 = new THREE.Color(0x66645f), f1 = new THREE.Color(0x484745), f2 = new THREE.Color(0x84827c), fc = new THREE.Color();
   const floor = terrain(s, {
     size: 64, seg: 110, flat: 4, ramp: 5, far: false,
+    material: new THREE.MeshLambertMaterial({ vertexColors: true, map: gritTexture(rng) }),
     height: (x, z) => 0.22 * (Math.sin(x * 0.7 + ph[0]) * Math.sin(z * 0.8 + ph[1]) + 0.5 * Math.sin(x * 1.9 + z * 1.4)),
     color: (x, z) => {
       const n = 0.5 + 0.5 * noise(x, 0, z), peb = Math.sin(x * 7.3 + z * 4.1) * Math.sin(x * 4.7 - z * 6.3);
@@ -74,7 +85,13 @@ export function build(params, ctx) {
     m.position.set(Math.cos(a) * rho * s, len / 2 - 0.1 * s, Math.sin(a) * rho * s); group.add(m);
   }
   for (let i = 0; i < 22; i++) {
-    const a = rng() * Math.PI * 2, rho = 4.5 + rng() * 13, r = (0.5 + rng() * 1.3) * s;
+    // Re-roll (same rng, so still deterministic) until clear of the camera side and the camera's lane (x near 0, z > 0).
+    let a, rho, r;
+    for (let tries = 0; tries < 30; tries++) {
+      a = rng() * Math.PI * 2; rho = 4.5 + rng() * 13; r = (0.5 + rng() * 1.3) * s;
+      const sa = Math.sin(a);
+      if (!(sa > 0.2 && rho < 10) && !(sa > 0 && Math.abs(Math.cos(a) * rho * s) < 3 * s + r)) break;
+    }
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), rock);
     m.scale.y = 0.55 + rng() * 0.3; m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
     m.position.set(Math.cos(a) * rho * s, r * 0.25, Math.sin(a) * rho * s); group.add(m);
