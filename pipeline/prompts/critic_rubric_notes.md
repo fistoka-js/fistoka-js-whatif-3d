@@ -7,3 +7,8 @@
 - Ground props should span the frame from side to side.
 - Charges and particles go only inside see-through or cutaway props.
 - A mechanism prop must visibly change while the words describe the change.
+- When the words say people form a shape (a ring, a line, linking arms), show the people moving into that shape; do not draw a separate shape (an arc or ring) over them.
+- Something floating in water must sit partly under the waterline: the water surface overlaps it, so it never looks like it hovers above the water. When the words say part of it is hidden below, that part must be seen under the water.
+- A surface event (a lake freezing over from the top) needs a visible water surface near the top of the frame with the ice forming on it; do not show the whole frame as open water with ice appearing in the middle.
+- Comparing two amounts (for example density) with a bar graph is good.
+- Molecules in a liquid shown on a water background, jostling, then locking into a lattice at the moment the words say it, is good.
