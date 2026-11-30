@@ -28,10 +28,13 @@ export function build(params, ctx) {
   const geo = new THREE.IcosahedronGeometry(1, 0);
   jitter(geo, rng, 0.25, 0.25);
   geo.computeVertexNormals();
-  const mat = ctx.mat.solid(0xffffff, { rough: 0.9, flat: true, rim: 0.5 });
+  // The material carries the rock colour, so the engine's glow (which glows in the material colour) is not white;
+  // the instance colours are grey shades on top of it.
+  const mat = ctx.mat.solid(ctx.color(params.color), { rough: 0.9, flat: true, rim: 0.5 });
+  mat.userData.rimColor.value.set(0xffffff);
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.frustumCulled = false;
-  const base = new THREE.Color(ctx.color(params.color)), tmp = new THREE.Color();
+  const tmp = new THREE.Color();
   const shade = [], chunks = [];
   for (let i = 0; i < n; i++) {
     const a = rng() * Math.PI * 2, dist = 0.12 + 0.33 * Math.sqrt(rng());   // landing place
@@ -45,8 +48,7 @@ export function build(params, ctx) {
     shade.push(0.55 + 0.8 * rng());
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
-  const paint = () => { for (let i = 0; i < n; i++) mesh.setColorAt(i, tmp.copy(base).multiplyScalar(shade[i])); mesh.instanceColor.needsUpdate = true; };
-  paint();
+  for (let i = 0; i < n; i++) mesh.setColorAt(i, tmp.setScalar(shade[i]));
   function update(t, state) {
     const f = Math.max(0, Math.min(1, state.params.fly)), spread = state.params.spread;
     chunks.forEach((c, i) => {
@@ -64,7 +66,7 @@ export function build(params, ctx) {
     object: mesh,
     bounds: new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)),
     update,
-    setColor(hex) { base.setHex(hex); paint(); },
+    setColor(hex) { mat.color.setHex(hex); },
     dispose() { geo.dispose(); mat.dispose(); },
   };
 }

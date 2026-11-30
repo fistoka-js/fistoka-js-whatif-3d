@@ -1080,6 +1080,37 @@ Animatable with `set` (also usable as a starting value):
 
 - `burst` 0..1, default 0.3: 0 = just lit, 0.3 = full spray, 1 = faded away
 
+### bullet
+
+A rifle bullet flying nose first to +x, with speed streaks. For speed comparisons.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d98a4a" | jacket metal colour |
+
+Animatable with `set` (also usable as a starting value):
+
+- `speed` 0..1, default 0.7: length and strength of the streaks behind it (0 = none)
+
+### crater
+
+Impact crater: a raised rocky rim around a molten floor, on flat ground. Animate "open" 0..1.
+
+Notes: On sky grass or desert, never on terrain; size 3, camera angle high.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#7a5238" | rock colour (the floor is darker, the rim lighter) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `open` 0..1, default 1: 0 = a small scar, 1 = full-width crater with a tall rim
+- `melt` 0..1, default 0.6: glowing molten rock on the floor
+
 ## Environments
 
 ### space
