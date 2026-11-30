@@ -8,5 +8,12 @@ import * as underwater from './underwater.js';
 import * as micro from './micro.js';
 import * as lab from './lab.js';
 import * as planet_surface from './planet_surface.js';
+import * as desert from './desert.js';
+import * as arctic from './arctic.js';
+import * as street from './street.js';
+import * as forest from './forest.js';
+import * as beach from './beach.js';
+import * as cave from './cave.js';
+import * as mountains from './mountains.js';
 
-export const ENVS = { space, studio, sky, underwater, micro, lab, planet_surface };
+export const ENVS = { space, studio, sky, underwater, micro, lab, planet_surface, desert, arctic, street, forest, beach, cave, mountains };

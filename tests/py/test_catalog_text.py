@@ -65,7 +65,7 @@ def test_size_stays_compact():
     # 600 tokens for the dials, bindings and continuing-shots text (round 2).
     cat = CT.load_catalog()
     tokens = len(CT.catalog_text(cat)) / 4
-    assert tokens < 3500 * len(cat["props"]) / 61 * 1.2 + 600 + 200 + 330 + 300 + 400   # ~5% headroom; +400 tokens: haze/debris/hail/sparks, from/to on lightning, hex lattice, tank; +200 tokens: writer-facing prop notes; +330: see-through/cutaway/solid tag on each prop
+    assert tokens < 3500 * len(cat["props"]) / 61 * 1.2 + 600 + 200 + 330 + 300 + 400 + 1050   # ~5% headroom; +1050 tokens: seven place environments (desert, arctic, street, forest, beach, cave, mountains) with topic notes; +400 tokens: haze/debris/hail/sparks, from/to on lightning, hex lattice, tank; +200 tokens: writer-facing prop notes; +330: see-through/cutaway/solid tag on each prop
 
 
 def test_every_prop_line_carries_its_inside_tag():

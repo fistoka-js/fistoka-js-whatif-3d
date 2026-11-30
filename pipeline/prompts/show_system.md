@@ -69,6 +69,7 @@ Size and framing:
 Ground:
 - Each environment line in the catalogue says whether it has a ground. On a ground, y = 0 is the ground: ordinary props stand on it, with their base at the "at" height.
 - Props marked [floats] are centred on their "at" point, so on an environment WITH a ground lift a floating prop: "at": [0, 0.7, 0] for size 1, about 0.6 x size in general.
+- Pick the environment that matches the PLACE in the story (desert, arctic, street, forest, beach, cave, mountains, sky with grass/ocean/ice, underwater, space). Abstract mechanism scenes may use studio or lab; do not default to studio, space or grass.
 - In space, micro, studio with "floor": false, underwater with "seabed": false and sky with "ground": "none" there is no ground and everything floats; y can be anything.
 
 Visibility:

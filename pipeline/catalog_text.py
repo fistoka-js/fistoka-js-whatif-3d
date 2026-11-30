@@ -25,6 +25,13 @@ ENV_GROUND = {
     "micro": "no ground: everything floats",
     "lab": "ground (grid floor)",
     "planet_surface": "ground (the planet's surface)",
+    "desert": "ground (sand dunes)",
+    "arctic": "ground (snow and ice)",
+    "street": "ground (road and pavement)",
+    "forest": "ground (leaf-litter forest floor)",
+    "beach": "ground (sand; the sea is behind the props)",
+    "cave": "ground (rock floor)",
+    "mountains": "ground (rocky mountain slope)",
 }
 
 

@@ -1184,6 +1184,78 @@ Notes: A big grey moon hangs in the sky by default; set companion none to remove
 | `sky` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e0a070" | sky colour at the horizon |
 | `companion` | one of: none \| moon \| ringed; default "moon" | a big body hanging in the sky (a grey moon by default; "none" removes it) |
 
+### desert
+
+A sand-dune desert: warm sand, hot hazy sky, big sun, distant dunes and mesas. Props stand on the sand.
+
+Notes: Suits heat, evaporation, drought, sand, deserts, sunburn, mirages, water scarcity. day = bright hot haze; sunset = orange glow. Sand ground is always on.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| sunset; default "day" | day = bright hot haze, sunset = low orange sun |
+| `sun` | number 0..1; default 0.55 | how high the sun is: 0 = on the horizon, 1 = high overhead |
+
+### arctic
+
+A snow and ice field: pale sky, distant ice ridges, ice chunks. Option: night with stars and an aurora. Props stand on the snow.
+
+Notes: Suits cold, polar regions, ice and glaciers, melting, penguins and polar bears, freezing, winter, climate, the aurora, Antarctica (for the night sky or stars use space instead). night = dark blue with stars; aurora adds green curtains at night.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| night; default "day" | day = pale low-sun daylight, night = dark blue with stars |
+| `aurora` | true or false; default true | green northern-lights curtains in the night sky (only at night) |
+
+### street
+
+A street in a city: road, pavements, buildings both sides, a skyline ahead. Day or night with lit windows and street lamps.
+
+Notes: Suits cities, traffic, pollution, skyscrapers, power grids and blackouts, urban life, crowds, buildings, street, rush hour, noise, night life. night = dark with lit windows and lamps. Props stand on the road.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| night; default "day" | day = daylight, night = dark sky with lit windows and street lamps |
+
+### forest
+
+A forest: leaf-litter floor, tree trunks and canopy all round, dappled sunlight and light shafts. Summer green or autumn colours.
+
+Notes: Suits forests, trees and photosynthesis, wildlife, deforestation, mushrooms and fungi, decomposition, carbon, leaves and seasons (autumn). Props stand on the forest floor.
+
+| field | type | what |
+|---|---|---|
+| `season` | one of: summer \| autumn; default "summer" | summer = green leaves, autumn = orange, red and yellow leaves |
+
+### beach
+
+A sandy beach meeting the sea: gentle waves and foam, palms, sky and clouds. Day or sunset. Props stand on the dry sand.
+
+Notes: Suits oceans and tides, waves, coasts, holidays, sand, sunscreen and sunburn, seaside, shells and crabs. The sea is behind the props and does not move or rise. day = bright blue; sunset = orange glow.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| sunset; default "day" | day = bright blue sea and sky, sunset = orange sky over a darker sea |
+
+### cave
+
+Inside a cave: layered rock walls and ceiling, stalactites, rock floor, dim warm light, optional shaft of daylight. Props stand on the floor.
+
+Notes: Suits underground, geology, rocks and minerals, strata and fossils, caves and bats, mining, magma and the Earth's crust, darkness, echoes, hiding places, stalactites and crystals. skylight adds a beam of daylight from the roof.
+
+| field | type | what |
+|---|---|---|
+| `skylight` | true or false; default true | a shaft of daylight falling from a hole in the roof |
+
+### mountains
+
+High in the mountains: rocky ground, boulders, snow patches, snowy peaks all round, deep blue thin sky. Day or sunset.
+
+Notes: Suits mountains and climbing, Everest, altitude and thin air, snow and avalanches, glaciers, tectonics and how mountains form, erosion, volcanoes at a distance, weather and clouds, cold. Props stand on the rock.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| sunset; default "day" | day = bright snow under a deep blue sky, sunset = pink and gold light on the peaks |
+
 ## Actions
 
 Fields every action has:

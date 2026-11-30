@@ -25,7 +25,7 @@ REPLY with strict JSON only, no other text, in exactly this shape:
   "answer": "the one-sentence answer the video gives to it",
   "hero": "the catalogue prop that shows the mechanism (when it is a central gap: that gap's \"missing\" text)",
   "summary": "3 to 5 plain sentences: the story the pictures tell, for the channel owner",
-  "scenes": [{"scene": 1, "env": "environment name", "idea": "what this scene shows"}],
+  "scenes": [{"scene": 1, "env": "environment name (pick the env that matches the place in the story: desert, arctic, street, forest, beach, cave, mountains, sky with grass/ocean/ice, underwater, space; abstract mechanism scenes may use studio or lab)", "idea": "what this scene shows"}],
   "sentences": [{"scene": 1, "objects": [{"prop": "battery", "look": "...", "place": "...", "stands_for": "..."}], "change": "...", "camera": "...", "texts": [{"words": "...", "starts": "...", "ends": 3}], "flows": [{"what": "current", "by": "wire", "from": "battery", "to": "lightbulb"}]}],
   "ending": {"closing_question": "copied from the script", "comment_line": "copied from the script", "tail": "what the picture does after the last word"}
 }
