@@ -99,16 +99,38 @@ test('every three/addons import in kit/ has its file in kit/vendor/addons (else 
   }
 });
 
-test('iceberg: no water box unless tank is set', () => {
-  const count = extra => {
+test('iceberg: never a water box (tank or not); tank keeps its size box so shows place it the same', () => {
+  const inst = extra => {
     const { show } = resolve(showWith('iceberg', extra), words), shot = show.shots[0];
-    const pr = buildProp(shot.props[0], shot, catalog, '#ffe14d');
-    let boxes = 0;
-    pr.inst.object.traverse(o => { if (o.geometry && o.geometry.type === 'BoxGeometry') boxes++; });
-    return boxes;
+    return buildProp(shot.props[0], shot, catalog, '#ffe14d').inst;
   };
-  assert.equal(count({}), 0);
-  assert.equal(count({ tank: true }), 1);
+  const boxes = i => { let n = 0; i.object.traverse(o => { if (o.geometry && /^Box/.test(o.geometry.type)) n++; }); return n; };
+  assert.equal(boxes(inst({})), 0);
+  const tank = inst({ tank: true });
+  assert.equal(boxes(tank), 0);
+  assert.deepEqual([tank.bounds.min.toArray(), tank.bounds.max.toArray()], [[-0.48, -0.8, -0.4], [0.48, 0.32, 0.4]]);
+  // the soft sea is wider than the size box but must not count towards it
+  const seas = [], ices = [];
+  tank.object.traverse(o => {
+    if (o.isMesh && /^iceberg-sea-/.test(o.name)) seas.push(o);
+    else if (o.isMesh && o.material.customProgramCacheKey?.() === 'kit-rim-iceberg-sea') ices.push(o);
+  });
+  assert.deepEqual(seas.map(o => o.name).sort(), ['iceberg-sea-body', 'iceberg-sea-surface']);
+  for (const o of seas) {
+    assert.equal(o.userData.noBounds, true);
+    assert.ok(o.material.isShaderMaterial);
+    for (const u of ['uColor', 'uAlpha', 'uOpacity']) assert.ok(o.material.uniforms[u], u);
+    assert.match(o.material.vertexShader, /gl_Position/);
+    assert.match(o.material.fragmentShader, /uniform float uOpacity;[\s\S]*gl_FragColor = vec4\(uColor, uAlpha \* uOpacity \* f\)/);
+    assert.doesNotMatch(o.material.fragmentShader, /pow\(/);
+  }
+  // the ice is tinted below the waterline: running its shader hook on a stub inserts the waterline code
+  assert.ok(ices.length >= 1);
+  const stub = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '#include <opaque_fragment>' };
+  ices[0].material.onBeforeCompile(stub, {});
+  assert.ok(stub.uniforms.uToProp && stub.uniforms.uWater);
+  assert.match(stub.vertexShader, /vPropY = \(uToProp \* modelMatrix/);
+  assert.match(stub.fragmentShader, /uniform vec3 uWater;[\s\S]*outgoingLight = mix\(outgoingLight, seen, under\);\n#include <opaque_fragment>/);
 });
 
 const degrees = (atoms, pairs) => { const d = atoms.map(() => 0); for (const [a, b] of pairs) { d[a]++; d[b]++; } return d; };

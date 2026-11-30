@@ -1,5 +1,5 @@
 // Prop: iceberg. Faceted ice, small tip above the waterline, big bulk below. Animate "melt" 0..1 to shrink it.
-// By default only the ice (plus a faint ripple at the waterline); tank: true adds the see-through water block (cutaway).
+// By default only the ice (plus a faint ripple at the waterline); tank: true adds soft see-through sea round it (cutaway, no box).
 // Exports: meta, build(params, ctx). Tank: the waterline is y = 0 and the ice shrinks about it. No tank: the base of the ice is y = 0
 // (it sits on the surface) and the ice shrinks about its base, so it never lifts off the water.
 
@@ -10,12 +10,12 @@ import { hash } from './lib/noise.js';
 export const meta = {
   name: 'iceberg',
   summary: 'An iceberg: all ice above the surface without tank; tank true shows tip above, bulk below. "melt" shrinks it.',
-  notes: 'Without tank, only the ice is drawn (an angular peak standing on the surface, all of it above the water) with a ripple round its base; melt shrinks it down onto the water. For "most of it is below" set tank true: a see-through water block shows the tip above the waterline and the big bulk below it (cutaway).',
+  notes: 'Without tank, only the ice is drawn (an angular peak standing on the surface, all of it above the water) with a ripple round its base; melt shrinks it down onto the water. For "most of it is below" set tank true: the tip stands above the waterline and the big bulk shows through soft see-through sea below it (cutaway; no box or walls).',
   tags: ['nature', 'earth', 'ice'],
   floats: false,
   params: {
-    tank: { type: 'bool', default: false, doc: 'true = a see-through water block round the ice: tip above the waterline, big bulk below it (a cutaway, to put particles in); false = just the ice, all of it above the surface' },
-    water: { type: 'color', default: '#2f9be0', doc: 'colour of the water block (tank) or the ripple at the waterline' },
+    tank: { type: 'bool', default: false, doc: 'true = soft see-through sea round the ice, no box: tip above the waterline, big bulk seen below it (a cutaway, to put particles in); false = just the ice, all of it above the surface' },
+    water: { type: 'color', default: '#2f9be0', doc: 'colour of the sea round the ice (tank) or the ripple at the waterline' },
     seed: { type: 'int', min: 0, max: 999, default: 1, doc: 'which variant of the shape' },
   },
   animatable: { melt: { min: 0, max: 1, default: 0, doc: '0 = full size, 1 = almost melted away' } },
@@ -55,6 +55,43 @@ function iceShape(rng, sx, sy, sz, dy, seed) {
   });
 }
 
+// Tank: the ice below the waterline (y = 0 of the prop) is seen through the sea: tinted water colour and dimmer with depth.
+// The waterline is found per pixel, so it cuts cleanly across the faces and stays put while the ice bobs and sinks.
+function tintBelowWaterline(mat, water, root, ice) {
+  const toProp = { value: new THREE.Matrix4() }, uWater = { value: water }, base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    shader.uniforms.uToProp = toProp; shader.uniforms.uWater = uWater;
+    shader.vertexShader = 'uniform mat4 uToProp; varying float vPropY;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\nvPropY = (uToProp * modelMatrix * vec4(transformed, 1.0)).y;');
+    shader.fragmentShader = 'uniform vec3 uWater; varying float vPropY;\n' + shader.fragmentShader.replace('#include <opaque_fragment>',
+      'float under = 1.0 - smoothstep(-0.004, 0.004, vPropY), deep = clamp(-vPropY / 0.8, 0.0, 1.0);\n' +
+      'vec3 seen = mix(outgoingLight * (0.5 + 0.5 * uWater), uWater * 0.3, 0.3 + 0.4 * deep);\n' +
+      'outgoingLight = mix(outgoingLight, seen, under);\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'kit-rim-iceberg-sea';
+  ice.children.forEach(m => { m.onBeforeRender = () => toProp.value.copy(root.matrixWorld).invert(); });
+}
+
+// Tank: soft sea with no edges. surface = a flat disc whose alpha fades to 0 towards its rim; otherwise a body of water
+// whose alpha fades to 0 where it turns away from the camera (its outline) and towards the waterline.
+// uOpacity is the engine's fade (setOpacity), so the sea appears and disappears with the prop.
+function seaMat(color, alpha, surface) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: color }, uAlpha: { value: alpha }, uOpacity: { value: 1 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vL;\n' +
+      'void main() { vL = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 uColor; uniform float uAlpha; uniform float uOpacity; varying vec3 vN; varying vec3 vV; varying vec3 vL;\n' +
+      'void main() {\n' + (surface
+        ? 'float f = 1.0 - smoothstep(0.4, 1.0, length(vL.xy) / 1.3);\n'
+        : 'float f = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0) *(1.0 - smoothstep(-0.1, 0.0, vL.y));\n') +
+      'gl_FragColor = vec4(uColor, uAlpha * uOpacity * f);\n#include <colorspace_fragment>\n}',
+    transparent: true, depthWrite: false, side: surface ? THREE.DoubleSide : THREE.FrontSide,
+  });
+  m.userData.main = false;
+  return m;
+}
+
 export function build(params, ctx) {
   const group = new THREE.Group(), rng = ctx.rng, geos = [], mats = [];
   const ice = new THREE.Group(); group.add(ice);
@@ -66,20 +103,24 @@ export function build(params, ctx) {
     const m = new THREE.Mesh(g, iceMat); m.position.set(x, 0, z); ice.add(m);
   });
   if (params.tank) {
-    // The water: a translucent block drawn after the ice so the submerged part shows through it.
-    const waterMat = new THREE.MeshStandardMaterial({ color: ctx.color(params.water), transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false });
-    waterMat.userData.main = false; mats.push(waterMat);
-    const water = new THREE.Mesh(new THREE.BoxGeometry(0.96, DEPTH, 0.8), waterMat);
-    water.position.y = -DEPTH / 2; water.renderOrder = 3; geos.push(water.geometry); group.add(water);
-    const skin = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.8), new THREE.MeshBasicMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }));
-    skin.rotation.x = -Math.PI / 2; skin.position.y = 0.002; skin.renderOrder = 4; group.add(skin); geos.push(skin.geometry); mats.push(skin.material);
+    // No box: the ice itself is tinted below the waterline (a crisp cut), and the sea around it is two soft layers whose
+    // every edge fades to nothing: a flat surface sheet and a rounded body of water under it.
+    const water = new THREE.Color(ctx.color(params.water));
+    tintBelowWaterline(iceMat, water, group, ice);
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), seaMat(water, 0.75, false));
+    body.scale.set(1.3, DEPTH, 0.95); body.renderOrder = 3;
+    const surface = new THREE.Mesh(new THREE.CircleGeometry(1.3, 64), seaMat(water.clone().lerp(new THREE.Color(0xffffff), 0.1), 0.6, true));
+    surface.rotation.x = -Math.PI / 2; surface.position.y = 0.002; surface.renderOrder = 4;
+    body.name = 'iceberg-sea-body'; surface.name = 'iceberg-sea-surface';
+    for (const m of [body, surface]) { ctx.mat.noBounds(m); group.add(m); geos.push(m.geometry); mats.push(m.material); }
   } else {
     // No box: just a soft ripple on the waterline so the ice does not look stuck on nothing.
     const ripple = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), new THREE.MeshBasicMaterial({ color: ctx.color(params.water), map: ctx.mat.glowTexture(), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
     ripple.material.userData.main = false; ripple.rotation.x = -Math.PI / 2; ripple.position.y = 0.002;   // at the base of the ice, which is y = 0 ripple.renderOrder = 4;
     ctx.mat.noBounds(ripple); group.add(ripple); geos.push(ripple.geometry); mats.push(ripple.material);
   }
-  // With the tank the size box is the water block; without it, just the ice (so the ice is not lifted off the ground).
+  // With the tank the size box is the old water-block size (unchanged, so shows place it the same; the soft sea is outside
+  // the bounds); without it, just the ice (so the ice is not lifted off the ground).
   const bounds = params.tank ? new THREE.Box3(new THREE.Vector3(-0.48, -DEPTH, -0.4), new THREE.Vector3(0.48, 0.32, 0.4)) : new THREE.Box3().setFromObject(ice);
   return {
     object: group,

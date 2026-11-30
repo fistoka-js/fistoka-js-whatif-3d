@@ -447,14 +447,14 @@ Floats: no (stands on the ground)
 
 An iceberg: all ice above the surface without tank; tank true shows tip above, bulk below. "melt" shrinks it.
 
-Notes: Without tank, only the ice is drawn (an angular peak standing on the surface, all of it above the water) with a ripple round its base; melt shrinks it down onto the water. For "most of it is below" set tank true: a see-through water block shows the tip above the waterline and the big bulk below it (cutaway).
+Notes: Without tank, only the ice is drawn (an angular peak standing on the surface, all of it above the water) with a ripple round its base; melt shrinks it down onto the water. For "most of it is below" set tank true: the tip stands above the waterline and the big bulk shows through soft see-through sea below it (cutaway; no box or walls).
 
 Floats: no (stands on the ground)
 
 | field | type | what |
 |---|---|---|
-| `tank` | true or false; default false | true = a see-through water block round the ice: tip above the waterline, big bulk below it (a cutaway, to put particles in); false = just the ice, all of it above the surface |
-| `water` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2f9be0" | colour of the water block (tank) or the ripple at the waterline |
+| `tank` | true or false; default false | true = soft see-through sea round the ice, no box: tip above the waterline, big bulk seen below it (a cutaway, to put particles in); false = just the ice, all of it above the surface |
+| `water` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2f9be0" | colour of the sea round the ice (tank) or the ripple at the waterline |
 | `seed` | whole number 0..999; default 1 | which variant of the shape |
 
 Animatable with `set` (also usable as a starting value):

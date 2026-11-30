@@ -44,7 +44,7 @@ export const INSIDE = {
   ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome'].map(k => [k, S])),
   ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
-  iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through water block, bulk below the waterline',
+  iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
   terrain: 'cutaway: only the soil edge shows; put particles on or just above the surface',
   volcano: 'cutaway: only the crater at the top shows; start particles in the crater',
   magma_chamber: 'cutaway: cut face shows chamber and vent; put particles on or just in front of the face (z a little above 0), never behind it',
@@ -55,7 +55,7 @@ export const INSIDE = {
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
-// compositions (they stay "solid" above because particles inside them are hidden). An iceberg with tank true is a see-through block.
+// compositions (they stay "solid" above because particles inside them are hidden). An iceberg with tank true sits in see-through sea.
 const OVERLAP_EXEMPT = new Set(['fire', 'cloud']);
 export function solidForOverlap(type, params) {
   const t = INSIDE[type];
