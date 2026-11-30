@@ -1,10 +1,13 @@
 """The picture critic: after the final video exists, one frame per spoken sentence (and one just after each shot
-start) is judged against the words. If a sentence fails, one repair call rewrites show.json, then the caller
-renders again and the critic looks once more. The result never blocks an upload by itself: the owner reads it
-in review.md. Settings (settings.yaml): critic (false = off), critic_repairs (default 1).
+start) is judged against the words. If a sentence fails, a repair call rewrites show.json, then the caller
+renders again and the critic looks once more; up to two such rounds, then the best version stays. The result never
+blocks an upload by itself: the owner reads it in review.md. Settings (settings.yaml): critic (false = off),
+critic_repairs (default 2, the most; 0 = judge only).
 
 State lives in shows/<slug>/out/critic/critic.json so a files-mode run can stop for a reply and resume:
-  {"before": {...}, "repaired": bool, "repair_note": str, "after": {...}|null, "calls": n, "done": bool}
+  {"before": {...}, "calls": n, "done": bool, and per round (keys without suffix for round 1, "2" for round 2):
+   "repaired": bool, "repair_note": str, "rebuilt": bool, "rebuild_error": str, "qa_ok": bool, "qa_findings": [...],
+   "after": {...}|null; only when an earlier version is restored: "kept" (0 = the original, else the round), "rollback_reason", "rolled_back"}
 """
 import json
 import os
@@ -18,6 +21,7 @@ PROMPTS = writer.PROMPTS
 CRITIC_MAX_TOKENS = 8000
 FRAME_WIDTH = 540
 SHOT_OFFSET = 0.15                      # seconds after a shot starts (the cut itself may still blend)
+MAX_REPAIRS = 2                         # repair rounds at most (the owner's limit); also the default
 
 
 # ---------------------------------------------------------------- frames
@@ -122,22 +126,45 @@ def failed_transitions(result):
     return [r for r in (result or {}).get("transitions", []) if r["verdict"] == "fail"]
 
 
+def score(result):
+    return len(failed(result)) + len(failed_transitions(result))
+
+
+def suffix(r):
+    """The suffix of round r's state keys and file names: "" for round 1, "2" for round 2."""
+    return "" if r == 1 else str(r)
+
+
+def why(state, r, best=0):
+    """Why round r's repaired show was not kept (best: the round that was kept, 0 = the original)."""
+    k = suffix(r)
+    if "rebuild_error" + k in state:
+        return f"the rebuild after the repair failed: {state['rebuild_error' + k]}"
+    if not state.get("qa_ok" + k):
+        return "the picture check failed"
+    return "more failing sentences and transitions than " + (f"the kept version (repair {best})" if best else "the original")
+
+
 # ---------------------------------------------------------------- repair
 
-def repair_show(folder, complete, validate_fn, before, frames, words):
-    """One repair call (the show prompt's catalogue, the show, the failing sentences). Writes the new show.json when
-    it passes the validator and the story checks. Returns None when applied, else the reason it was not."""
+def repair_show(folder, complete, validate_fn, before, frames, words, purpose="critic-repair", qa_findings=None,
+                save_start=True):
+    """One repair call (the show prompt's catalogue, the show, the failing sentences, and the picture check's
+    findings when the last rebuild failed it). Writes the new show.json when it passes the validator and the story
+    checks. Returns None when applied, else the reason it was not."""
     folder = Path(folder)
     old_text = (folder / "show.json").read_text(encoding="utf-8")
     sents = {s["n"]: s["text"] for s in frames["sentences"]}
-    bad = "\n".join(f"- S{r['n']} \"{sents.get(r['n'], '')}\": " + " ".join(r["problems"]) for r in failed(before))
+    bad = "\n".join(f"- S{r['n']} \"{sents.get(r['n'], '')}\": " + " ".join(r["problems"])
+                    for r in failed(before)) or "(none)"
     trans = "\n".join(f"- shot {r['n']}: " + " ".join(r["problems"]) for r in before.get("transitions", [])
                       if r["verdict"] == "fail") or "(none)"
     user = writer.fill(writer.read_prompt("critic_repair_user.md"), WORDS=writer.words_block(words),
                        PREVIOUS=writer.compact_json(json.loads(old_text)), FAILED=bad, TRANSITIONS=trans,
+                       QA=writer._finding_lines(qa_findings or []) or "(none)",
                        NOTES=writer.read_prompt("critic_rubric_notes.md").strip())
     try:
-        reply = complete(writer.show_system_prompt(catalog_text.load_catalog()), user, purpose="critic-repair",
+        reply = complete(writer.show_system_prompt(catalog_text.load_catalog()), user, purpose=purpose,
                          max_tokens=writer.SHOW_MAX_TOKENS)
         show = writer.normalise_show(writer.parse_show_reply(reply.text), json.loads(old_text).get("title", ""))
     except (writer.BadReply, writer.llm.LlmError) as e:
@@ -147,7 +174,8 @@ def repair_show(folder, complete, validate_fn, before, frames, words):
     keep = cdir / "show.before.json"                        # the owner's original: never overwritten
     if not keep.exists():
         keep.write_text(old_text, encoding="utf-8")
-    (cdir / "show.prev.json").write_text(old_text, encoding="utf-8")   # this run's pre-repair show, for rollback
+    if save_start:                      # no repair applied yet this run: this run's pre-repair show, for rollback
+        (cdir / "show.prev.json").write_text(old_text, encoding="utf-8")
     st = (folder / "show.json").stat()
     (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False), encoding="utf-8")
     check = validate_fn(folder)
@@ -167,9 +195,12 @@ def _skip_calls(complete, n):
         owner.count += n
 
 
-def critic_step(folder, final, complete, validate_fn, rebuild, repairs=1, grab=None, qa_ok=None):
-    """Judge, repair once, rebuild the video (rebuild() runs timeline, render, mix, qa), judge again; roll the
-    repair back when qa fails or more sentences fail. qa_ok() says whether the picture check passes now.
+def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None):
+    """Judge; then up to `repairs` rounds (MAX_REPAIRS at most) of: repair, rebuild the video (rebuild() runs
+    timeline, render, mix, qa), judge again. A rebuild that fails qa is not judged: its qa findings go to the next
+    repair. At the end the best version stays: fewest failing sentences + transitions among the original and the
+    repairs that passed qa (ties: the later one); any other choice is copied back and rebuilt.
+    qa_ok() says whether the picture check passes now.
     Returns the state dict (also written to out/critic/critic.json). WaitingForReply passes through.
     A reply that cannot be read leaves done False with state["error"]: fix the reply file, run again."""
     grab = grab or grab_frames
@@ -215,37 +246,69 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=1, grab=N
         state.update(before=before, repaired=False, after=None)
         save()
     before = state["before"]
-    if (failed(before) or failed_transitions(before)) and repairs > 0 and not state["repaired"] \
-            and "repair_note" not in state:
-        note = repair_show(folder, complete, validate_fn, before, before["frames"], words)
-        state["calls"] += 1
-        if note:
-            state["repair_note"] = note
-        else:
-            state["repaired"] = True
-        save()
-    if state["repaired"] and state["after"] is None:
-        from .run import StepFailed     # lazy: run imports this module
-        reason = None
-        if not state.get("rebuilt"):
+    from .run import StepFailed         # lazy: run imports this module
+    # Round r keeps its state under "repaired", "after", ... + suffix(r) (round 1: no suffix, as before rounds existed).
+    # Every sub-step is saved before the next one, so a resume skips what is done.
+    last, findings, applied = before, None, []   # latest judged verdict; qa findings when the last rebuild failed qa
+    for r in range(1, min(repairs, MAX_REPAIRS) + 1):
+        k = suffix(r)
+        if findings is None and not score(last):
+            break
+        if not state.get("repaired" + k) and "repair_note" + k not in state:
+            note = repair_show(folder, complete, validate_fn, last, last["frames"], words,
+                               purpose="critic-repair" + k, qa_findings=findings, save_start=not applied)
+            state["calls"] += 1
+            if note:
+                state["repair_note" + k] = note
+            else:
+                state["repaired" + k] = True
+                shutil.copyfile(folder / "show.json", cdir / f"show.repair{r}.json")
+            save()
+        if not state.get("repaired" + k):
+            continue                    # rejected: show.json is unchanged and the next round tries again
+        applied.append(r)
+        if "rebuild_error" + k in state:
+            break
+        if not state.get("rebuilt" + k):
             try:
                 rebuild()
-                state["rebuilt"] = True
             except StepFailed as e:
-                reason = f"the rebuild after the repair failed: {e}"
+                state["rebuild_error" + k] = str(e)
+                save()
+                break
+            state["rebuilt" + k] = True
             save()
-        if reason is None:
-            after = judge("critic-after")
+        if "qa_ok" + k not in state:    # recorded once: the next rebuild overwrites out/qa.json
+            state["qa_ok" + k] = bool(qa_ok())
+            if not state["qa_ok" + k]:
+                try:
+                    qa = json.loads((folder / "out" / "qa.json").read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    qa = {}
+                state["qa_findings" + k] = qa.get("findings") or []
+            save()
+        if not state["qa_ok" + k]:
+            findings = state.get("qa_findings" + k) or []   # no judge call on a video qa rejected
+            continue
+        findings = None
+        if state.get("after" + k) is None:
+            after = judge("critic-after" + k)
             if after is None:
                 return state
-            state["after"] = after
-            worse = (len(failed(after)) + len(failed_transitions(after))
-                     > len(failed(before)) + len(failed_transitions(before)))
-            if worse or not qa_ok():
-                reason = "the picture check failed" if not qa_ok() else "more sentences failed than before"
-        if reason:
-            shutil.copyfile(cdir / "show.prev.json", folder / "show.json")
-            state.update(rollback_reason=reason, rebuilt=False)
+            state["after" + k] = after
+            save()
+        last = state["after" + k]
+    if applied:
+        built = applied[-1]             # show.json holds the last applied repair
+        kept = [(score(before), 0)] + [(score(state["after" + suffix(r)]), r) for r in applied
+                                       if state.get("qa_ok" + suffix(r)) and state.get("after" + suffix(r))]
+        best = min(kept, key=lambda c: (c[0], -c[1]))[1]
+        if best != built:
+            lost = [r for r in applied if r > best]
+            reason = "; ".join((f"repair {r}: " if min(repairs, MAX_REPAIRS) > 1 else "") + why(state, r, best) for r in lost)
+            src = cdir / ("show.prev.json" if best == 0 else f"show.repair{best}.json")
+            shutil.copyfile(src, folder / "show.json")
+            state.update(rollback_reason=reason, kept=best)
             save()
             rebuild()                   # if this fails too, StepFailed escapes and rolled_back stays unset
             state["rolled_back"] = reason
@@ -257,7 +320,7 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=1, grab=N
 # ---------------------------------------------------------------- for review.md
 
 def review_lines(state):
-    """The "Picture critic" lines of review.md: failed sentences before and after the repair."""
+    """The "Picture critic" lines of review.md: failed sentences before and after each repair, and what was kept."""
     if not state:
         return ["- Picture critic: not run"]
 
@@ -273,13 +336,29 @@ def review_lines(state):
     bt = [t for t in b.get("transitions", []) if t["verdict"] == "fail"]
     if bt:
         out.append("  - Transition problems: " + "; ".join(f"shot {t['n']}: " + " ".join(t["problems"]) for t in bt))
-    if state.get("repaired"):
-        a = state.get("after") or {}
-        out.append(f"- Picture critic, after one repair: {len(failed(a))} of {len(a.get('sentences', []))} sentences failed: {fails(a)}")
-        if state.get("rolled_back"):
-            out.append(f"- Picture critic: repair rolled back and the video rebuilt from the earlier show ({state['rolled_back']})")
-    elif state.get("repair_note"):
-        out.append(f"- Picture critic repair: not applied ({state['repair_note']})")
-    elif failed(b):
+    tried = False
+    for r in range(1, MAX_REPAIRS + 1):
+        k = suffix(r)
+        if state.get("repaired" + k):
+            tried = True
+            a = state.get("after" + k)
+            if "rebuild_error" + k in state:
+                out.append(f"- Picture critic, repair {r}: the rebuild failed ({state['rebuild_error' + k]})")
+            elif state.get("qa_ok" + k) is False:
+                out.append(f"- Picture critic, repair {r}: the picture check failed, so the critic did not look again")
+            elif a:
+                out.append(f"- Picture critic, after repair {r}: {len(failed(a))} of {len(a.get('sentences', []))} sentences failed: {fails(a)}")
+                at = failed_transitions(a)
+                if at:
+                    out.append("  - Transition problems: " + "; ".join(f"shot {t['n']}: " + " ".join(t["problems"]) for t in at))
+        elif state.get("repair_note" + k):
+            tried = True
+            out.append(f"- Picture critic, repair {r}: not applied ({state['repair_note' + k]})")
+    if state.get("rolled_back"):
+        if state.get("kept"):
+            out.append(f"- Picture critic: kept the show from repair {state['kept']} and rebuilt the video from it ({state['rolled_back']})")
+        else:
+            out.append(f"- Picture critic: the repairs were rolled back and the video rebuilt from the original show ({state['rolled_back']})")
+    elif not tried and failed(b):
         out.append("- Picture critic repair: off (critic_repairs is 0)")
     return out

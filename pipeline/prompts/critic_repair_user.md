@@ -12,5 +12,8 @@ SENTENCES THE CRITIC FAILED (what is wrong in the picture):
 TRANSITION PROBLEMS (leftovers from the shot before):
 {{TRANSITIONS}}
 
+PICTURE CHECK FAILURES (when listed, the video made from YOUR SHOW failed the automatic picture check, so the critic did not look at it and the sentences above come from the version before it; fix these too):
+{{QA}}
+
 THE OWNER'S STANDING NOTES:
 {{NOTES}}

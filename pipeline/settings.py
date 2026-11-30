@@ -11,7 +11,7 @@ DEFAULTS = {
     "synthetic_voice_note_text": "The narration in this video is synthetic (computer-generated) speech.",
     "max_topics_per_run": 3,
     "critic": True,                   # picture critic after the picture check (false = off), see docs/PIPELINE.md
-    "critic_repairs": 1,              # repair rounds when the critic fails a sentence (0 = judge only)
+    "critic_repairs": 2,              # repair rounds when the critic fails a sentence (0 = judge only, 2 = the most)
 }
 
 

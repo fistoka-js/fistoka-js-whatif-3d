@@ -113,14 +113,14 @@ def test_fail_means_one_repair_a_rebuild_and_a_second_look(tmp_path):
     assert state["repaired"] and not critic.failed(state["after"])
     lines = "\n".join(critic.review_lines(state))
     assert "before repair: 1 of 3 sentences failed: S2: the iceberg is a sphere" in lines
-    assert "after one repair: 0 of 3 sentences failed: none" in lines
+    assert "after repair 1: 0 of 3 sentences failed: none" in lines and "repair 2" not in lines
 
 
 def test_a_repair_the_checker_rejects_is_undone_and_nothing_is_rebuilt(tmp_path):
     d, rebuilt = make_show(tmp_path), []
     fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW})
     state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, lambda f: {"ok": False, "errors": [{}]},
-                               lambda: rebuilt.append(1))
+                               lambda: rebuilt.append(1), repairs=1)
     assert [c.purpose for c in fake.calls] == ["critic", "critic-repair"] and rebuilt == []
     assert json.loads((d / "show.json").read_text())["shots"] == ["old"] and "kept the earlier show" in state["repair_note"]
     assert "not applied" in "\n".join(critic.review_lines(state))
@@ -225,25 +225,46 @@ def test_a_rejected_repair_keeps_the_show_mtime(tmp_path):
     d = make_show(tmp_path)
     before = (d / "show.json").stat().st_mtime_ns
     critic.critic_step(d, d / "out" / "zz-c-final.mp4", Fake(critic=reply(1), **{"critic-repair": NEW_SHOW}),
-                       lambda f: {"ok": False, "errors": [{}]}, lambda: 1 / 0)
+                       lambda f: {"ok": False, "errors": [{}]}, lambda: 1 / 0, repairs=1)
     assert (d / "show.json").stat().st_mtime_ns == before
 
 
 def test_a_worse_repair_is_rolled_back_and_rebuilt_again(tmp_path):
     d, rebuilt = make_show(tmp_path), []
     fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": reply(1, 2)})
-    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1))
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1), repairs=1)
     assert rebuilt == [1, 1] and json.loads((d / "show.json").read_text())["shots"] == ["old"]
-    assert "more sentences failed" in state["rolled_back"] and state["done"]
+    assert state["rolled_back"] == "more failing sentences and transitions than the original" and state["done"]
     assert "rolled back" in "\n".join(critic.review_lines(state))
+
+
+def test_the_after_line_also_lists_failing_transitions():
+    after = json.loads(reply(1))
+    after["sentences"][0]["verdict"] = "pass"          # no failing sentence, one failing transition
+    state = {"before": json.loads(reply(1)), "repaired": True, "after": after}
+    lines = critic.review_lines(state)
+    assert "after repair 1: 0 of 3 sentences failed: none" in "\n".join(lines)
+    assert "  - Transition problems: shot 2: old label left over" in lines[-1]
+
+
+def test_the_lost_round_is_labelled_only_when_more_than_one_round_was_allowed(tmp_path):
+    for repairs, expect in ((1, "more failing sentences and transitions than the original"),
+                            (2, "repair 1: more failing sentences and transitions than the original")):
+        d = make_show(tmp_path / str(repairs))
+        fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": reply(1, 2), "critic-repair2": NEW_SHOW2,
+                                        "critic-after2": reply(1, 2, 3)})
+        state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None, repairs=repairs)
+        assert expect in state["rolled_back"]
+        assert ("repair 1:" in state["rolled_back"]) == (repairs == 2)
 
 
 def test_a_failing_qa_after_the_repair_rolls_it_back(tmp_path):
     d, rebuilt = make_show(tmp_path), []
-    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": reply()})
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW})
     state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1),
-                               qa_ok=lambda: len(rebuilt) == 0)
+                               qa_ok=lambda: len(rebuilt) == 0, repairs=1)
     assert rebuilt == [1, 1] and state["rolled_back"] == "the picture check failed"
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair"]      # no judge call on a qa-failed video
     assert json.loads((d / "show.json").read_text())["shots"] == ["old"]
 
 
@@ -290,8 +311,212 @@ def test_more_failed_transitions_count_as_worse(tmp_path):
                                       for n in (1, 2, 3)],
                         "transitions": [{"n": k, "verdict": "fail", "problems": ["jump"]} for k in (1, 2)]})
     fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": after})
-    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1))
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1), repairs=1)
     assert "rolled_back" in state and json.loads((d / "show.json").read_text())["shots"] == ["old"]
+
+
+# ---- two repair rounds
+
+NEW_SHOW2 = json.dumps({"title": "T", "shots": ["new2"]})
+QA_FAIL = {"result": "fail", "findings": [{"level": "fail", "shot": "a", "time": 0.5,
+                                           "what": "The rock sinks into the floor.", "fix": "Raise it."}]}
+
+
+def shots(d):
+    return json.loads((d / "show.json").read_text())["shots"]
+
+
+def test_defaults_allow_two_rounds_and_no_more():
+    from pipeline.settings import DEFAULTS
+    assert critic.MAX_REPAIRS == 2 and DEFAULTS["critic_repairs"] == 2
+
+
+def test_two_rounds_when_the_first_repair_still_fails_a_sentence(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    fake = Fake(critic=reply(1, 2), **{"critic-repair": NEW_SHOW, "critic-after": reply(2),
+                                       "critic-repair2": NEW_SHOW2, "critic-after2": reply()})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1))
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-after", "critic-repair2", "critic-after2"]
+    assert rebuilt == [1, 1] and shots(d) == ["new2"] and state["calls"] == 5 and "rolled_back" not in state
+    repair2 = fake.calls[3].user
+    assert "S2 \"It floats.\"" in repair2 and "S1 \"Why ice?\"" not in repair2     # round 1's verdict, not the first
+    assert "\"new\"" in repair2 and "PICTURE CHECK FAILURES" in repair2 and "{{" not in repair2
+    cdir = d / "out" / "critic"
+    assert json.loads((cdir / "show.before.json").read_text())["shots"] == ["old"]
+    assert json.loads((cdir / "show.repair1.json").read_text())["shots"] == ["new"]
+    lines = "\n".join(critic.review_lines(state))
+    assert "before repair: 2 of 3" in lines and "after repair 1: 1 of 3 sentences failed: S2" in lines
+    assert "after repair 2: 0 of 3 sentences failed: none" in lines
+
+
+def test_a_qa_failed_first_round_goes_to_the_second_repair_with_the_findings_and_no_judge_call(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    (d / "out" / "qa.json").write_text(json.dumps(QA_FAIL))
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-repair2": NEW_SHOW2, "critic-after2": reply()})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1),
+                               qa_ok=lambda: len(rebuilt) != 1)
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-repair2", "critic-after2"]
+    repair2 = fake.calls[2].user
+    assert "FAIL shot \"a\" at 0.5 s: The rock sinks into the floor. Fix: Raise it." in repair2
+    assert "S1 \"Why ice?\"" in repair2 and "\"new\"" in repair2       # the first verdict, on the round-1 show
+    assert "PICTURE CHECK FAILURES" in fake.calls[1].user and "Raise it." not in fake.calls[1].user
+    assert shots(d) == ["new2"] and rebuilt == [1, 1] and not state["qa_ok"] and state["qa_ok2"]
+    lines = "\n".join(critic.review_lines(state))
+    assert "repair 1: the picture check failed, so the critic did not look again" in lines
+    assert "after repair 2: 0 of 3" in lines
+
+
+def test_the_best_version_is_kept_and_rebuilt(tmp_path):
+    # round 1 is better than the original, round 2 worse: round 1's show comes back
+    d, rebuilt = make_show(tmp_path), []
+    fake = Fake(critic=reply(1, 2), **{"critic-repair": NEW_SHOW, "critic-after": reply(2),
+                                       "critic-repair2": NEW_SHOW2, "critic-after2": reply(1, 2, 3)})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1))
+    assert shots(d) == ["new"] and rebuilt == [1, 1, 1] and state["kept"] == 1
+    assert state["rolled_back"] == "repair 2: more failing sentences and transitions than the kept version (repair 1)"
+    assert "kept the show from repair 1 and rebuilt the video from it" in "\n".join(critic.review_lines(state))
+    # a tie goes to the later version: round 2 equal to round 1 stays, nothing rebuilt again
+    d2, rebuilt[:] = make_show(tmp_path / "tie"), []
+    fake = Fake(critic=reply(1, 2), **{"critic-repair": NEW_SHOW, "critic-after": reply(2),
+                                       "critic-repair2": NEW_SHOW2, "critic-after2": reply(3)})
+    state = critic.critic_step(d2, d2 / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1))
+    assert shots(d2) == ["new2"] and rebuilt == [1, 1] and "kept" not in state
+
+
+def test_a_failed_round_1_rebuild_with_two_rounds_rolls_back_to_the_original_with_no_round_2(tmp_path):
+    d, n = make_show(tmp_path), []
+
+    def rb():
+        n.append(1)
+        if len(n) == 1:
+            raise run.StepFailed("render broke")
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-repair2": NEW_SHOW2})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, rb, repairs=2)
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair"] and len(n) == 2
+    assert shots(d) == ["old"] and state["kept"] == 0 and state["done"]
+    assert state["rolled_back"] == "repair 1: the rebuild after the repair failed: render broke"
+
+
+def test_a_crash_between_the_rollback_state_and_its_rebuild_is_finished_on_rerun(tmp_path):
+    d, n = make_show(tmp_path), []
+
+    def rb(fail):
+        def f():
+            n.append(1)
+            if fail and len(n) == 2:
+                raise run.StepFailed("crash")
+        return f
+    out = d / "out" / "zz-c-final.mp4"
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": reply(1, 2)})
+    with pytest.raises(run.StepFailed):
+        critic.critic_step(d, out, fake, OK, rb(True), repairs=1)
+    saved = json.loads((d / "out" / "critic" / "critic.json").read_text())
+    assert saved["kept"] == 0 and "rolled_back" not in saved and shots(d) == ["old"]
+    calls = len(fake.calls)
+    state = critic.critic_step(d, out, fake, OK, rb(False), repairs=1)
+    assert len(fake.calls) == calls and len(n) == 3          # no new model calls, one more rebuild
+    assert state["done"] and state["kept"] == 0 and state["rolled_back"] == state["rollback_reason"]
+    assert shots(d) == ["old"]
+
+
+def test_no_repair_passing_qa_rolls_back_to_the_original_and_rounds_stop_at_two(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-repair2": NEW_SHOW2})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1),
+                               qa_ok=lambda: len(rebuilt) == 0, repairs=5)
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-repair2"]
+    assert shots(d) == ["old"] and rebuilt == [1, 1, 1] and state["kept"] == 0
+    assert state["rolled_back"] == "repair 1: the picture check failed; repair 2: the picture check failed"
+    assert "the repairs were rolled back and the video rebuilt from the original show" in "\n".join(critic.review_lines(state))
+    cdir = d / "out" / "critic"
+    assert json.loads((cdir / "show.before.json").read_text())["shots"] == ["old"]
+
+
+def test_a_rejected_first_repair_is_tried_again_in_round_two(tmp_path):
+    d, rebuilt, checks = make_show(tmp_path), [], []
+
+    def validate(folder):
+        checks.append(1)
+        return {"ok": len(checks) > 1, "errors": []}
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-repair2": NEW_SHOW2, "critic-after2": reply()})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, validate, lambda: rebuilt.append(1))
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-repair2", "critic-after2"]
+    assert shots(d) == ["new2"] and rebuilt == [1] and "kept the earlier show" in state["repair_note"]
+    lines = "\n".join(critic.review_lines(state))
+    assert "Picture critic, repair 1: not applied" in lines and "after repair 2: 0 of 3" in lines
+
+
+def test_an_unusable_first_repair_still_leaves_this_runs_original_for_the_rollback(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    (d / "out" / "critic").mkdir()
+    (d / "out" / "critic" / "show.prev.json").write_text(json.dumps({"shots": ["stale"]}))   # an earlier run's
+    fake = Fake(critic=reply(1), **{"critic-repair": "not json", "critic-repair2": NEW_SHOW2})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1),
+                               qa_ok=lambda: len(rebuilt) == 0)
+    assert "no usable repair answer" in state["repair_note"] and state["kept"] == 0 and shots(d) == ["old"]
+    assert json.loads((d / "out" / "critic" / "show.prev.json").read_text())["shots"] == ["old"]
+
+
+def test_files_mode_resumes_through_a_qa_failed_round_into_round_two(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    final, qa = d / "out" / "zz-c-final.mp4", d / "out" / "qa.json"
+    qa.write_text(json.dumps({"result": "pass", "findings": []}))
+
+    def rebuild():                  # the first rebuild fails qa, the second passes (qa.json is overwritten)
+        rebuilt.append(1)
+        qa.write_text(json.dumps(QA_FAIL if len(rebuilt) == 1 else {"result": "pass", "findings": []}))
+
+    def go():                       # every run of the command makes a new FilesLlm, like a new process
+        return critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, rebuild,
+                                  qa_ok=lambda: json.loads(qa.read_text()).get("result") != "fail")
+
+    def answer(name, text):
+        (d / "llm" / f"{name}.reply.md").write_text(text, encoding="utf-8")
+
+    for name, text in (("01-critic", reply(1)), ("02-critic-repair", NEW_SHOW), ("03-critic-repair2", NEW_SHOW2)):
+        with pytest.raises(llm.WaitingForReply):
+            go()
+        answer(name, text)
+    assert "Raise it." in (d / "llm" / "03-critic-repair2.prompt.md").read_text(encoding="utf-8")
+    with pytest.raises(llm.WaitingForReply):
+        go()
+    assert (d / "llm" / "04-critic-after2.prompt.md").exists() and not list((d / "llm").glob("*-critic-after.*"))
+    answer("04-critic-after2", reply())
+    state = go()
+    assert state["done"] and rebuilt == [1, 1] and state["calls"] == 4 and shots(d) == ["new2"]
+    assert state["qa_ok"] is False and state["qa_ok2"] is True       # round 1's qa result kept after qa.json changed
+    assert json.loads((d / "out" / "critic" / "show.before.json").read_text())["shots"] == ["old"]
+
+
+def test_files_mode_resumes_into_round_two_after_a_judged_passing_round_one(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    final, cdir = d / "out" / "zz-c-final.mp4", d / "out" / "critic"
+    original = (d / "show.json").read_text(encoding="utf-8")
+
+    def go():                       # every run of the command makes a new FilesLlm, like a new process
+        return critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, lambda: rebuilt.append(1))
+
+    def answer(name, text):
+        (d / "llm" / f"{name}.reply.md").write_text(text, encoding="utf-8")
+
+    for name, text in (("01-critic", reply(1, 2)), ("02-critic-repair", NEW_SHOW), ("03-critic-after", reply(2))):
+        with pytest.raises(llm.WaitingForReply):
+            go()
+        answer(name, text)
+    with pytest.raises(llm.WaitingForReply):                # stopped waiting for the round 2 repair reply
+        go()
+    assert (d / "llm" / "04-critic-repair2.prompt.md").exists() and shots(d) == ["new"]
+    assert (cdir / "show.prev.json").read_text(encoding="utf-8") == original
+    answer("04-critic-repair2", NEW_SHOW2)
+    with pytest.raises(llm.WaitingForReply):
+        go()
+    assert shots(d) == ["new2"]
+    assert (cdir / "show.prev.json").read_text(encoding="utf-8") == original      # round 2 must not overwrite it
+    assert (cdir / "show.before.json").read_text(encoding="utf-8") == original
+    answer("05-critic-after2", reply())
+    state = go()
+    assert state["done"] and rebuilt == [1, 1] and state["calls"] == 5 and "rolled_back" not in state
+    assert shots(d) == ["new2"] and (cdir / "show.prev.json").read_text(encoding="utf-8") == original
 
 
 def test_from_step_writer_clears_the_old_critic_state(tmp_path, monkeypatch):

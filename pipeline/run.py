@@ -214,7 +214,8 @@ class Show:
             return False
 
     def step_critic(self):
-        """Judge a frame per sentence, repair the show once if some fail, render again (see pipeline/critic.py).
+        """Judge a frame per sentence, repair the show and render again if some fail, up to two rounds (see
+        pipeline/critic.py).
         Never fails the topic for a bad verdict; the owner reads it in review.md."""
         if not self.settings.get("critic", True):
             return "skipped (critic: false)"
@@ -234,7 +235,7 @@ class Show:
             self.forced = False     # --from-step forces the re-render once, not on every rebuild
         try:
             state = critic_mod.critic_step(self.dir, self.final, self.complete, writer.validate_show, rebuild,
-                                           repairs=int(self.settings.get("critic_repairs", 1)),
+                                           repairs=int(self.settings.get("critic_repairs", critic_mod.MAX_REPAIRS)),
                                            qa_ok=lambda: self.qa_result() != "fail")
         except llm.WaitingForReply as e:
             raise WaitingForReply(f"the critic is waiting for a reply file: {e.reply_path}")
