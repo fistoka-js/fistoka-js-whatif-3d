@@ -14,7 +14,7 @@ Steps (docs/WRITER.md explains each in plain words):
      (its script is beat-checked and fact-audited, "audit-shorten", before it is voiced), then voice again.
   4. Storyboard (setting "storyboard", on by default): a "storyboard" call plans every sentence's picture
      (storyboard.json, storyboard.md), a code check and a separate "storyboard-review" call judge it, and
-     up to "storyboard_repairs" (setting, default 1) "storyboard-repairN" calls fix the review's problems.
+     up to "storyboard_repairs" (setting, default 2) "storyboard-repairN" calls fix the review's problems.
      Code-check problems: mechanical ones are fixed in code (fix_text_ends), the rest get their own
      CODE_CHECK_REPAIRS repairs first. Still failing -> exit 1.
      A "central" gap -> NEEDS-PROPS.md, exit 3.
@@ -68,7 +68,7 @@ DEFAULTS = {
     "rate": "+12%",
     "fallback_seed": 0,
     "storyboard": True,           # plan and review every sentence's picture before the show call
-    "storyboard_repairs": 1,      # storyboard repair rounds after a failed review
+    "storyboard_repairs": 2,      # storyboard repair rounds after a failed review
 }
 TAIL_SECONDS = fallback.TAIL      # quiet seconds after the last word (same default as kit/engine/show.js)
 WORD_FLOOR = 180                   # the script prompt asks for 180 to 195 words; a shorten never goes below this
@@ -1121,17 +1121,26 @@ def storyboard_problems(board, words, cat):
     return out
 
 
-def parse_review(text):
+def parse_review(text, dropped=None):
     """(verdict, problem lines) from the reviewer's reply. "pass" wins even when it lists points (they are
     notes). "problems" with nothing readable listed is an unreadable review (BadReply): a failed round.
-    A problem may be an object or a plain string (a single string counts as one problem)."""
+    A problem may be an object or a plain string (a single string counts as one problem).
+    A problem object may carry "blocking": false (a polish note); a missing or other value counts as blocking.
+    "problems" with only non-blocking points is accepted as "pass" (they stay as notes); with a mix, only the
+    blocking ones are returned, since only they go to repair. An empty problem object is skipped; but if one
+    was not marked non-blocking and no readable blocking problem remains, the reply is a BadReply (an
+    unreadable blocker must not turn into a pass).
+    If a list is passed as `dropped`, the number of non-blocking notes left out of a mixed round is appended."""
     obj = parse_loose_json(text)
-    lines = []
+    lines, soft, unreadable = [], [], False
     listed = obj.get("problems")
     for p in listed if isinstance(listed, list) else [listed]:
         if isinstance(p, dict):
             what, fix = _text(p.get("what")), _text(p.get("fix"))
+            blocking = p.get("blocking")
+            nonblocking = blocking is False or (isinstance(blocking, str) and blocking.strip().lower() == "false")
             if not what and not fix:
+                unreadable = unreadable or not nonblocking   # an empty blocker: unreadable only if no real blocker remains
                 continue   # an empty problem object tells the repair nothing
             raw = p.get("sentence")
             if isinstance(raw, bool):
@@ -1146,15 +1155,21 @@ def parse_review(text):
             label = label[:60]
             where = (f"S{int(m.group(1))}" if int(m.group(1)) else "whole video") if m else (label or "whole video")
             detail = " ".join(x for x in (what, f"Fix: {fix}" if fix else "") if x)
-            lines.append(f"{where} ({_text(p.get('kind')) or 'problem'}): {detail}")
+            (soft if nonblocking else lines).append(f"{where} ({_text(p.get('kind')) or 'problem'}): {detail}")
         elif isinstance(p, str) and p.strip():
             lines.append(f"whole video (problem): {p.strip()}")
     verdict = _text(obj.get("verdict")).lower()
     if verdict not in ("pass", "problems"):
         raise BadReply(f'the review has no "verdict" of "pass" or "problems" (got "{verdict}")')
-    if verdict == "problems" and not lines:
+    if verdict == "problems" and unreadable and not lines:
+        raise BadReply('the verdict is "problems" but a blocking problem has no "what" or "fix" text')
+    if verdict == "problems" and not lines and not soft:
         raise BadReply('the verdict is "problems" but no problem could be read from "problems"')
-    return verdict, lines
+    if verdict == "problems" and not lines:
+        verdict = "pass"          # only polish notes: not a failed review
+    if dropped is not None and verdict == "problems":
+        dropped.append(len(soft))
+    return verdict, (lines if verdict == "problems" else lines + soft)
 
 
 def storyboard_md(run, words):
@@ -1237,8 +1252,8 @@ def storyboard_step(run, complete, cat, words):
     user, purpose = original, "storyboard"
     real = []                            # the real problems (code check or reviewer) of the last readable round
     rounds = run.settings.get("storyboard_repairs")
-    # Only a real whole number counts (not a bool, string or float); anything else is the default 1. Below 0 is 0.
-    rounds = max(0, rounds) if isinstance(rounds, int) and not isinstance(rounds, bool) else 1
+    # Only a real whole number counts (not a bool, string or float); anything else is the default 2. Below 0 is 0.
+    rounds = max(0, rounds) if isinstance(rounds, int) and not isinstance(rounds, bool) else 2
     # Two budgets: "rounds" for repairs after a review (or an unreadable reply), CODE_CHECK_REPAIRS for repairs of
     # code-check problems only, so a wrong prop name cannot use up the round the reviewer's problems need.
     ai_left, code_left = rounds, (CODE_CHECK_REPAIRS if rounds > 0 else 0)   # 0 repairs setting = no repair calls at all
@@ -1269,9 +1284,10 @@ def storyboard_step(run, complete, cat, words):
                 else:
                     review_user = fill(read_prompt("storyboard_review_user.md"), TOPIC=run.topic, SENTENCES=lines,
                                        STORYBOARD=previous)
+                    dropped = []
                     try:
                         verdict, problems = parse_review(_ask(run, complete, review_system, review_user,
-                                                              "storyboard-review", STORYBOARD_MAX_TOKENS))
+                                                              "storyboard-review", STORYBOARD_MAX_TOKENS), dropped)
                     except (BadReply, llm.LlmError) as e:
                         # An unreadable or cut-off review is a failed round like an unreadable storyboard: it uses a repair.
                         verdict, problems = "problems", [
@@ -1279,7 +1295,8 @@ def storyboard_step(run, complete, cat, words):
                             "reply with the complete corrected storyboard"]
                         sb["history"].append(f"{purpose}: review reply not usable")
                     else:
-                        sb["history"].append(f"{purpose}: review {verdict} ({len(problems)} point(s))")
+                        extra = f", {dropped[0]} non-blocking note(s) dropped" if dropped and dropped[0] else ""
+                        sb["history"].append(f"{purpose}: review {verdict} ({len(problems)} point(s){extra})")
                     if verdict == "pass":
                         sb["verdict"], sb["notes"] = "pass", problems
                         break

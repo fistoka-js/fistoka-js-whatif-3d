@@ -81,9 +81,18 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
      skeptical story editor checks (a) that each sentence's picture matches its words and the pictures alone
      tell the same story, (b) that the hook question is answered, (c) every named object is shown or a gap,
      (d) flow directions, (e) text kept long enough, (f) variety (S1 limit, no 3 sentences in a row with the same picture; no prop quota), (g) the ending, (h) central gaps, (i) the picture matches the words, sentence by sentence. It
-     replies `{"verdict": "pass" | "problems", "problems": [{"sentence", "kind", "what", "fix"}]}`. "pass"
-     wins even when it lists points: they are kept as notes.
-   - Review problems (or an unreadable reply): up to `storyboard_repairs` repairs (`storyboard-repair1`, a new review, and so on; default 1; `storyboard_repair_user.md`); the repairs are numbered in order across both budgets. Still problems: the run fails (exit 1,
+     replies `{"verdict": "pass" | "problems", "problems": [{"sentence", "kind", "what", "fix", "blocking"}]}`.
+     `"blocking": true` means the picture would be wrong or confusing to a viewer (a named thing not shown, a
+     wrong object, a broken flow); `false` is a polish note. Only blocking problems fail the review and go to
+     repair; a missing `blocking` counts as blocking (old replies still parse). A "problems" verdict whose
+     problems are all `false` is accepted as "pass". "pass" wins even when it lists points. Notes are
+     kept only from the accepted review (review.md "Reviewer notes", storyboard.json and storyboard.md); in a
+     round sent to repair only the blocking problems are used and the non-blocking points of that round are
+     dropped (so if the run fails, "Problems left" lists blocking problems only). A problem with no
+     "what" and no "fix" text is skipped; but if one of them was not marked `"blocking": false` and no readable
+     blocking problem remains, the "problems" reply is unreadable (a failed round), so it never becomes a pass. The picture critic judges
+     the finished pictures later anyway.
+   - Review problems (or an unreadable reply): up to `storyboard_repairs` repairs (`storyboard-repair1`, a new review, and so on; default 2; `storyboard_repair_user.md`); the repairs are numbered in order across both budgets. Still problems: the run fails (exit 1,
      status `failed`, `error` lists the problems left).
    - A gap with `"central": true` in the approved storyboard stops the run like a `feasible: false` script
      (NEEDS-PROPS.md, exit 3, the runner queues the topic in `queue/needs-props/`); so does a last
@@ -152,7 +161,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
   can make a video with his Claude subscription: a Claude Code agent reads each prompt file and writes the
   reply file. Purposes in order: `script`, (`script-rewrite`), `audit`, (`script-redraft`,
   (`script-rewrite`), `audit-redraft`), (`shorten`, (`script-rewrite`), `audit-shorten`), `storyboard`,
-  `storyboard-review`, (`storyboard-repair1`, `storyboard-review`; `storyboard-repair2` and a review only if `storyboard_repairs` is raised),
+  `storyboard-review`, (`storyboard-repair1`, `storyboard-review`; `storyboard-repair2` and a review when the first repair is not enough),
   `show`, (`repair1`..`repair3`), (`qa-repair`); `script-rewrite` happens at most once; a storyboard repair
   whose code check fails is followed by the next repair, not a review; with `storyboard: false` the four
   storyboard purposes never appear. The file names start with a two-digit call
@@ -190,7 +199,7 @@ missing uses the default). The writer reads only these keys:
 | `rate` | `+12%` | Edge speaking rate |
 | `fallback_seed` | `0` | which variant of the fallback show |
 | `storyboard` | `true` | plan and review every sentence's picture before the show call (step 4); `false` gives the old steps exactly |
-| `storyboard_repairs` | `1` | storyboard repair rounds after a failed review (or an unreadable reply); code-check problems first use their own 2 (`CODE_CHECK_REPAIRS`); still failing ends the run (exit 1); only a whole number counts (anything else gives 1), below 0 gives 0; `0` means no repair calls at all, so the code-check repairs are 0 too |
+| `storyboard_repairs` | `2` | storyboard repair rounds after a failed review (or an unreadable reply); code-check problems first use their own 2 (`CODE_CHECK_REPAIRS`); still failing ends the run (exit 1); only a whole number counts (anything else gives 2), below 0 gives 0; `0` means no repair calls at all, so the code-check repairs are 0 too |
 
 ## Exit codes
 
@@ -293,8 +302,8 @@ million tokens; Haiku 5.5 $0.10 / $0.50 (cache rates assumed 0.1x and 1.25x).
 | typical (show valid first time, no rewrite, no redraft): script with beats ~$0.035, audit ~$0.02, show ~$0.12; plus the storyboard step below (on by default) | **about $0.18**, about $0.28 with the storyboard | about $0.009, about $0.014 with the storyboard |
 | the one script rewrite (a sentence with no showable change) | about +$0.03 | about +$0.002 |
 | each extra repair round (system read from cache, previous show + errors resent) | about +$0.10 | about +$0.005 |
-| worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.90 with it (estimate: storyboard + review + 1 repair with 1 more review, about +$0.20) | about $0.035; about $0.05 with it |
-| the storyboard step (2 calls when the first review passes, 4 with one repair (storyboard, review, repair1, review): storyboard ~$0.06, review ~$0.03, the storyboard in the show prompt ~$0.004) | about +$0.10 | about +$0.005 |
+| worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.96 with it (estimate: storyboard + review + 2 repairs with 2 more reviews, 6 calls, about +$0.26) | about $0.035; about $0.05 with it |
+| the storyboard step (2 calls when the first review passes, 4 with one repair (storyboard, review, repair1, review), 6 with two: storyboard ~$0.06, review ~$0.03, the storyboard in the show prompt ~$0.004) | about +$0.10 | about +$0.005 |
 | each storyboard repair (repair + another review) | about +$0.08 | about +$0.004 |
 
 Round 2 (2026-11-13): these are ESTIMATES from the prompt sizes above (characters / 4) and longer show

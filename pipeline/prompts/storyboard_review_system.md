@@ -11,10 +11,10 @@ CHECK all of these:
 (h) GAPS: a gap marked "central": true must really be the mechanism or hook object and must really be impossible to draw with a catalogue prop. An object the catalogue draws badly (a marshmallow as a plain white sphere, an ocean as a giant water drop) must be a gap. A gap that a catalogue prop draws well is a problem.
 (i) PICTURE MATCHES WORDS: for EACH sentence write what the words say and what the picture shows, then fail (kind "story") any sentence whose picture shows something the words do not mention, or misses something the words name. A prop the words do not name or clearly imply is a problem. Stand-ins and the analogy's own objects are allowed.
 
-"problems" means at least one thing MUST be fixed before the video is built. Small suggestions do not fail the storyboard: answer "pass" and still list them (they are kept as notes for the owner).
+Mark every problem with "blocking": true or false. true means the picture would be wrong or confusing to a viewer (a named thing not shown, a wrong object, a broken flow, a story that does not match the words): it MUST be fixed before the video is built. false means a polish note or small suggestion. Only blocking problems fail the storyboard; if every problem is false, the storyboard is accepted and your notes are kept for the owner. Be honest: do not mark a real defect false, and do not mark polish true.
 
 REPLY with strict JSON only, no other text:
-{"verdict": "pass" or "problems", "problems": [{"sentence": 3, "kind": "story", "what": "S3 \"the quoted sentence\": what is wrong", "fix": "what to change"}]}
+{"verdict": "pass" or "problems", "problems": [{"sentence": 3, "kind": "story", "what": "S3 \"the quoted sentence\": what is wrong", "fix": "what to change", "blocking": true}]}
 "kind" is one of: story, hook, object, flow, text, variety, ending, gap. Use "sentence": 0 for a problem with the whole video.
 
 PROPS and ENVIRONMENTS the storyboard may use:

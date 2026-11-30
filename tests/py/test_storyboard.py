@@ -66,7 +66,7 @@ def run_sb(tmp_path, replies, settings=None):
 # ---------------------------------------------------------------- settings and prompts
 
 def test_storyboard_is_on_by_default_and_settings_can_turn_it_off(tmp_path):
-    assert writer.DEFAULTS["storyboard"] is True and writer.DEFAULTS["storyboard_repairs"] == 1
+    assert writer.DEFAULTS["storyboard"] is True and writer.DEFAULTS["storyboard_repairs"] == 2
     f = tmp_path / "settings.yaml"
     f.write_text("writer:\n  storyboard: false\n  storyboard_repairs: 1\n", encoding="utf-8")
     s = writer.load_settings(f)
@@ -279,6 +279,75 @@ def test_review_parsing():
     with pytest.raises(writer.BadReply):
         writer.parse_review(json.dumps({"verdict": "maybe"}))
 
+NOTE_ONLY = json.dumps({"verdict": "problems", "problems": [
+    {"sentence": 1, "kind": "text", "what": "NOTE-POLISH-XYZ could be bigger", "fix": "", "blocking": False}]})
+MIXED = json.dumps({"verdict": "problems", "problems": [
+    {"sentence": 1, "kind": "text", "what": "NOTE-POLISH-XYZ", "fix": "", "blocking": False},
+    {"sentence": 2, "kind": "story", "what": "BLOCKER-ABC", "fix": "", "blocking": True}]})
+
+
+def test_review_blocking_parsing():
+    # only non-blocking: accepted as pass, notes kept
+    assert writer.parse_review(NOTE_ONLY) == ("pass", ["S1 (text): NOTE-POLISH-XYZ could be bigger"])
+    # mixed: only the blocking one is returned
+    assert writer.parse_review(MIXED) == ("problems", ["S2 (story): BLOCKER-ABC"])
+    d = []
+    writer.parse_review(MIXED, d)
+    assert d == [1]
+    # missing field and old replies count as blocking; the string "false" is non-blocking
+    assert writer.parse_review(REVIEW_BAD)[0] == "problems"
+    odd = json.dumps({"verdict": "problems", "problems": [{"sentence": 1, "what": "w", "blocking": "false"}]})
+    assert writer.parse_review(odd)[0] == "pass"
+    odd = json.dumps({"verdict": "problems", "problems": [{"sentence": 1, "what": "w", "blocking": None}]})
+    assert writer.parse_review(odd)[0] == "problems"
+    # an empty blocker next to only a note: unreadable (must not become a pass)
+    empty = json.dumps({"verdict": "problems", "problems": [
+        {"sentence": 1, "what": "", "fix": ""},
+        {"sentence": 2, "what": "NOTE", "blocking": False}]})
+    with pytest.raises(writer.BadReply):
+        writer.parse_review(empty)
+    # an empty blocker next to a real blocker: skipped, the real one is used
+    both = json.dumps({"verdict": "problems", "problems": [
+        {}, {"sentence": 1, "what": "REAL"}, {"sentence": 2, "what": "NOTE", "blocking": False}]})
+    assert writer.parse_review(both) == ("problems", ["S1 (problem): REAL"])
+    # an empty non-blocking one is just dropped; "pass" ignores it
+    quiet = json.dumps({"verdict": "problems", "problems": [
+        {"what": "", "fix": "", "blocking": False}, {"sentence": 2, "what": "NOTE", "blocking": False}]})
+    assert writer.parse_review(quiet)[0] == "pass"
+
+
+def test_notes_only_review_is_accepted_and_notes_are_recorded(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-review": [NOTE_ONLY],
+                                           "show": [good_show]})
+    assert code == 0 and "storyboard-repair1" not in fake.purposes
+    assert "NOTE-POLISH-XYZ" in (folder / "review.md").read_text(encoding="utf-8")
+    assert "NOTE-POLISH-XYZ" in (folder / "storyboard.json").read_text(encoding="utf-8")
+    assert "NOTE-POLISH-XYZ" in (folder / "storyboard.md").read_text(encoding="utf-8")
+
+
+def test_notes_only_review_after_a_repair_is_accepted(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board()],
+                                           "storyboard-review": [REVIEW_BAD, NOTE_ONLY], "show": [good_show]})
+    assert code == 0 and fake.purposes[3:6] == ["storyboard-review", "storyboard-repair1", "storyboard-review"]
+    assert "NOTE-POLISH-XYZ" in (folder / "review.md").read_text(encoding="utf-8")
+
+
+def test_mixed_review_then_accepted_review_keeps_only_the_accepted_notes(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board()],
+                                           "storyboard-review": [MIXED, REVIEW_PASS], "show": [good_show]})
+    assert code == 0 and "storyboard-repair2" not in fake.purposes
+    assert "NOTE-POLISH-XYZ" not in (folder / "review.md").read_text(encoding="utf-8")
+
+
+def test_blocking_problem_fails_after_default_two_repairs(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
+                                           "storyboard-review": [MIXED] * 3})
+    assert code == 1
+    assert fake.purposes[3:] == ["storyboard-review", "storyboard-repair1", "storyboard-review",
+                                 "storyboard-repair2", "storyboard-review"]
+    repair_text = fake.calls[4].user
+    assert "BLOCKER-ABC" in repair_text and "NOTE-POLISH-XYZ" not in repair_text
+
 
 def test_code_check_on_text_timing_and_names(tmp_path):
     fake_voice(SCRIPT, tmp_path, None)
@@ -416,7 +485,7 @@ def test_a_non_integer_storyboard_repairs_uses_the_default(tmp_path):
     for bad in ("3", True, 1.0):
         code, folder, fake = run_sb(tmp_path / str(bad), {"storyboard": ["not json"], "storyboard-repair": ["not json"] * 2},
                                     settings={"storyboard_repairs": bad})
-        assert code == 1 and sum(p.startswith("storyboard") for p in fake.purposes) == 2   # 1 + the default 1
+        assert code == 1 and sum(p.startswith("storyboard") for p in fake.purposes) == 3   # 1 + the default 2
 
 
 def test_an_unusable_review_reply_costs_a_repair_instead_of_crashing(tmp_path):
@@ -788,7 +857,7 @@ def test_huge_digit_strings_are_a_failed_round_not_a_crash(tmp_path):
     def ends(b, w):
         b["sentences"][0]["texts"] = [{"words": "x", "starts": "what", "ends": big}]
     for reply in ('{"hook": ' + big + '}', Board(ends)):
-        code, folder, fake = run_sb(tmp_path, {"storyboard": [reply], "storyboard-repair": ["BROKEN", "BROKEN"]})
+        code, folder, fake = run_sb(tmp_path, {"storyboard": [reply], "storyboard-repair": ["BROKEN"] * 3})
         assert code == 1 and (folder / "storyboard.json").exists() and (folder / "storyboard.md").exists()
     bad = json.dumps({"verdict": "problems", "problems": [{"sentence": big, "what": "w"}]})
     assert writer.parse_review(bad)[1] == ["whole video (problem): w"]
@@ -853,9 +922,10 @@ def test_a_too_short_text_costs_no_repair_call(tmp_path):
 def test_code_check_problems_do_not_use_the_review_repair(tmp_path):
     def bad(b, words):
         b["sentences"][0]["objects"][0]["prop"] = "rockett"
-    # Default storyboard_repairs (1): the code-check repair is free, so the reviewer's problems still get their round.
+    # storyboard_repairs 1: the code-check repair is free, so the reviewer's problems still get their one round.
     code, folder, fake = run_sb(tmp_path, {"storyboard": [Board(bad)], "storyboard-repair": [Board(), Board()],
-                                           "storyboard-review": [REVIEW_BAD, REVIEW_PASS], "show": [good_show]})
+                                           "storyboard-review": [REVIEW_BAD, REVIEW_PASS], "show": [good_show]},
+                                settings={"storyboard_repairs": 1})
     assert code == 0
     assert fake.purposes[2:8] == ["storyboard", "storyboard-repair1", "storyboard-review", "storyboard-repair2",
                                   "storyboard-review", "show"]
@@ -873,7 +943,8 @@ def test_code_check_problems_have_a_capped_budget_of_their_own(tmp_path):
     def bad(b, words):
         b["sentences"][0]["objects"][0]["prop"] = "rockett"
     n = writer.CODE_CHECK_REPAIRS + 1                                   # then the one review repair is used too
-    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board(bad)], "storyboard-repair": [Board(bad)] * n})
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board(bad)], "storyboard-repair": [Board(bad)] * n},
+                                   settings={"storyboard_repairs": 1})
     assert code == 1 and fake.purposes.count("storyboard-review") == 0
     assert fake.purposes.count(f"storyboard-repair{n}") == 1 and f"storyboard-repair{n + 1}" not in fake.purposes
     assert f"after {n} repair round(s)" in result(folder)["error"]
