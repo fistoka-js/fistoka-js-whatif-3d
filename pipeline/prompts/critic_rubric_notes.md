@@ -12,3 +12,7 @@
 - A surface event (a lake freezing over from the top) needs a visible water surface near the top of the frame with the ice forming on it; do not show the whole frame as open water with ice appearing in the middle.
 - Comparing two amounts (for example density) with a bar graph is good.
 - Molecules in a liquid shown on a water background, jostling, then locking into a lattice at the moment the words say it, is good.
+- When the words name a temperature extreme (scorching, freezing, boiling), the thermometer visibly moves to it on those words, not later.
+- When the words say day turns to night (after dark, at sunset, at night), the sky visibly darkens on those words, for example by cutting to the sky scene with time sunset or night; a bright day sky under words about night is wrong.
+- For layers under the ground (sand, soil, rock), use the terrain prop's own soil cross-section, not a stack of separate floating blocks.
+- Do not swing or spin a prop back and forth unless the words give a reason.
