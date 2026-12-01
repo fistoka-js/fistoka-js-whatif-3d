@@ -149,9 +149,10 @@ def why(state, r, best=0):
 
 def repair_show(folder, complete, validate_fn, before, frames, words, purpose="critic-repair", qa_findings=None,
                 save_start=True):
-    """One repair call (the show prompt's catalogue, the show, the failing sentences, and the picture check's
-    findings when the last rebuild failed it). Writes the new show.json when it passes the validator and the story
-    checks. Returns None when applied, else the reason it was not."""
+    """One repair call (the show prompt's catalogue, the show, the failing sentences and transitions, the frames of
+    those failing sentences and transitions from the last judged video, and the picture check's findings when the
+    last rebuild failed it). Writes the new show.json when it passes the validator and the story checks. Returns
+    None when applied, else the reason it was not."""
     folder = Path(folder)
     old_text = (folder / "show.json").read_text(encoding="utf-8")
     sents = {s["n"]: s["text"] for s in frames["sentences"]}
@@ -159,17 +160,30 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
                     for r in failed(before)) or "(none)"
     trans = "\n".join(f"- shot {r['n']}: " + " ".join(r["problems"]) for r in before.get("transitions", [])
                       if r["verdict"] == "fail") or "(none)"
+    # The frames the judge saw for the failing items. `frames` belongs to `before`, the latest judged video, and
+    # grab_frames only runs once per judged video, so out/critic/ still holds exactly these files.
+    cdir = folder / "out" / "critic"
+    shots, notes = [], []
+    for kind, rows, label in (("sentences", failed(before), "sentence"), ("transitions", failed_transitions(before), "transition")):
+        by_n = {f["n"]: f for f in frames[kind]}
+        for r in rows:
+            f = by_n.get(r["n"])
+            if f and (cdir / f["image"]).is_file():
+                shots.append((f"{label} {r['n']}", cdir / f["image"]))
+            else:
+                notes.append(f"(no frame available for {label} {r['n']})")
+    pictures = "\n".join([f"IMAGE {i} = {name}" for i, (name, _) in enumerate(shots, 1)] + notes) or "(none)"
     user = writer.fill(writer.read_prompt("critic_repair_user.md"), WORDS=writer.words_block(words),
                        PREVIOUS=writer.compact_json(json.loads(old_text)), FAILED=bad, TRANSITIONS=trans,
+                       PICTURES=pictures,
                        QA=writer._finding_lines(qa_findings or []) or "(none)",
                        NOTES=writer.read_prompt("critic_rubric_notes.md").strip())
     try:
         reply = complete(writer.show_system_prompt(catalog_text.load_catalog()), user, purpose=purpose,
-                         max_tokens=writer.SHOW_MAX_TOKENS)
+                         max_tokens=writer.SHOW_MAX_TOKENS, images=[p for _, p in shots])
         show = writer.normalise_show(writer.parse_show_reply(reply.text), json.loads(old_text).get("title", ""))
     except (writer.BadReply, writer.llm.LlmError) as e:
         return f"no usable repair answer ({str(e)[:100]})"
-    cdir = folder / "out" / "critic"
     cdir.mkdir(parents=True, exist_ok=True)
     keep = cdir / "show.before.json"                        # the owner's original: never overwritten
     if not keep.exists():

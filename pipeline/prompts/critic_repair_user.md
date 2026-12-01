@@ -12,6 +12,9 @@ SENTENCES THE CRITIC FAILED (what is wrong in the picture):
 TRANSITION PROBLEMS (leftovers from the shot before):
 {{TRANSITIONS}}
 
+THE PICTURES THE CRITIC SAW (the frames of the failing sentences and transitions above, from the last video the critic judged; look at them to see what is wrong before you edit; a line saying no frame is available means skip that one):
+{{PICTURES}}
+
 PICTURE CHECK FAILURES (when listed, the video made from YOUR SHOW failed the automatic picture check, so the critic did not look at it and the sentences above come from the version before it; fix these too):
 {{QA}}
 

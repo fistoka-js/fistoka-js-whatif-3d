@@ -592,3 +592,80 @@ def test_needs_props_has_a_build_plan_per_central_gap(tmp_path):
                  "Must be able to change: the beam tilts as the left pan fills", "S2: Two.", "S4: Four.", "owner approves"):
         assert need in text, need
     assert "side gadget" not in text
+
+
+# ---- the repair call sees the failing frames
+
+def tagging_grab(tags):
+    """A grab that stamps every frame with the number of the judged video (1 = original, 2 = after repair 1)."""
+    def grab(video, words, timeline, out_dir):
+        tags.append(len(tags) + 1)
+        frames = critic.grab_frames(video, words, timeline, out_dir)
+        for f in frames["sentences"] + frames["transitions"]:
+            (out_dir / f["image"]).write_text(f"video{tags[-1]}")
+        return frames
+    return grab
+
+
+def test_repair_gets_only_the_failing_frames_labelled(tmp_path):
+    d = make_show(tmp_path)
+    fake = Fake(critic=reply(2), **{"critic-repair": NEW_SHOW, "critic-after": reply()})
+    critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None, repairs=1)
+    c = d / "out" / "critic"
+    repair = fake.calls[1]
+    assert [p.name for p in repair.images] == ["s02.jpg", "t02.jpg"]          # sentence 2 and transition 2 only
+    assert "IMAGE 1 = sentence 2" in repair.user and "IMAGE 2 = transition 2" in repair.user and "{{" not in repair.user
+    assert repair.images[0].parent == c
+
+
+def test_a_missing_frame_is_skipped_with_a_note_and_nothing_crashes(tmp_path):
+    d = make_show(tmp_path)
+    def grab(video, words, timeline, out_dir):
+        frames = critic.grab_frames(video, words, timeline, out_dir)
+        (out_dir / "s02.jpg").unlink()
+        return frames
+    fake = Fake(critic=reply(2), **{"critic-repair": NEW_SHOW, "critic-after": reply()})
+    critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None, repairs=1, grab=grab)
+    repair = fake.calls[1]
+    assert [p.name for p in repair.images] == ["t02.jpg"]
+    assert "(no frame available for sentence 2)" in repair.user and "IMAGE 1 = transition 2" in repair.user
+
+
+def test_round_two_repair_sees_the_frames_of_the_video_judged_after_round_one(tmp_path):
+    d, tags, seen = make_show(tmp_path), [], []
+    fake = Fake(critic=reply(1, 2), **{"critic-repair": NEW_SHOW, "critic-after": reply(2),
+                                       "critic-repair2": NEW_SHOW2, "critic-after2": reply()})
+    orig = fake.__call__
+    def spy(system, user, *, purpose, max_tokens, images=()):
+        if purpose.startswith("critic-repair"):
+            seen.append((purpose, [p.read_text() for p in images], [p.name for p in images]))
+        return orig(system, user, purpose=purpose, max_tokens=max_tokens, images=images)
+    critic.critic_step(d, d / "out" / "zz-c-final.mp4", spy, OK, lambda: None, grab=tagging_grab(tags))
+    assert seen[0][1] == ["video1"] * 3 and seen[0][2] == ["s01.jpg", "s02.jpg", "t02.jpg"]
+    assert seen[1][1] == ["video2", "video2"] and seen[1][2] == ["s02.jpg", "t02.jpg"]
+
+
+def test_a_qa_failed_round_one_leaves_round_two_with_the_last_judged_frames(tmp_path):
+    d, tags, seen = make_show(tmp_path), [], []
+    (d / "out" / "qa.json").write_text(json.dumps(QA_FAIL))
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-repair2": NEW_SHOW2, "critic-after2": reply()})
+    def spy(system, user, *, purpose, max_tokens, images=()):
+        if purpose == "critic-repair2":
+            seen.extend(p.read_text() for p in images)
+        return fake(system, user, purpose=purpose, max_tokens=max_tokens, images=images)
+    rebuilt = []
+    critic.critic_step(d, d / "out" / "zz-c-final.mp4", spy, OK, lambda: rebuilt.append(1),
+                       qa_ok=lambda: len(rebuilt) != 1, grab=tagging_grab(tags))
+    assert seen and set(seen) == {"video1"}
+
+
+def test_files_mode_prompt_lists_the_failing_frame_paths(tmp_path):
+    d = make_show(tmp_path)
+    (d / "llm").mkdir()
+    (d / "llm" / "01-critic.reply.md").write_text(reply(2))
+    with pytest.raises(llm.WaitingForReply):
+        critic.critic_step(d, d / "out" / "zz-c-final.mp4", llm.FilesLlm(d).complete, OK, lambda: None, repairs=1)
+    text = (d / "llm" / "02-critic-repair.prompt.md").read_text(encoding="utf-8")
+    assert "=== IMAGES (open each file and look at it) ===" in text
+    c = d / "out" / "critic"
+    assert str(c / "s02.jpg") in text and str(c / "t02.jpg") in text and str(c / "s01.jpg") not in text
