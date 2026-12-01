@@ -4,7 +4,7 @@ Last updated: 2026-12-01. Covers the work up to commit `8e25ec8` (its message sa
 
 ## Where work stopped (read this first)
 - **Next is PLAN.md Phase B:** quality sign-off in free files mode. New topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
-- Phase A steps 1, 2 and 3 are done (step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9; step 3: the critic cost estimate in `docs/WRITER.md`). Phase A step 4 (the pending-topic swap) is part done: five old topics moved to `queue/samples/`, and new topics are still waiting for Jacob to pick. Phase A is not fully done until then. Steps come as separate commits. Check `git log` for them.
+- Phase A is done (step 1: this file; step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9; step 3: the critic cost estimate in `docs/WRITER.md`; step 4, the pending-topic swap: five old topics moved to `queue/samples/`, and Jacob picked five new ones, now in `queue/pending/` with the Sun topic, 6 pending). Steps come as separate commits. Check `git log` for them.
 - The writer now has a storyboard step and a picture critic (sections below). Neither has been tried with a real paid model. Only files mode (a Claude Code session answers the prompts) has been used.
 - Tests measured 1 Dec 2026 on `8e25ec8`: pytest 366 passed; `npm test` 387 tests, 387 pass, 0 fail, 0 skipped.
 - Pushed: `origin/main` is at `0084564`. `1e6cf21` (critic notes, second desert run), `8e25ec8` (PLAN.md) and the later Phase A commits are local only; check `git status -sb`. GitHub repo: `fistoka-js/fistoka-js-whatif-3d`. Every push needs a new yes from Jacob.
@@ -100,7 +100,7 @@ In `E:\Youtube Project\whatif-3d\shows\`.
 - Wire prop (`39b78fe`, 17 Nov): `kit/props/wire.js`, a cable between two points with a `lift` bend, a floor clamp, end caps, an animatable `current` that sends charge dots along it, recolouring and labels at the middle. Auto-framing includes the lift. The circuit facts (battery 0.79 x its size tall to the cap top, bulb exactly its size, filament 0.65 x) live in the per-prop `notes` (for example `kit/props/battery.js`). `tests/part3b.test.mjs` checks them against the real props and `tests/py/test_prompt_rules.py` checks the prompt side. Leftovers are in `docs/KNOWN-PROBLEMS.md`.
 
 ## Not done
-- Phase A step 4 of PLAN.md (see "Where work stopped"): topics moved (five are in `queue/samples/`, only the Sun topic is left in `queue/pending/`); new topics are still waiting for Jacob to pick. Step 2 (README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9) is done (see "Known problems" below). The repo public or private question (PLAN.md Q1) is still open: Jacob has not answered.
+- The repo public or private question (PLAN.md Q1) is still open: Jacob has not answered.
 - Phase B onward (PLAN.md): the quality sign-off, one paid API run, scheduling, publishing, and the rest of Phases C to G.
 - Never run for real (details in PLAN.md, "Never run for real"): no paid API call, `produce.yml` and `render-test.yml` have never run on GitHub, no upload (the second channel does not exist and `channel_id` is empty), nobody has listened to the sound effects.
 - Missing for hands-off running (details in PLAN.md, "Missing"): no schedule, private uploads only, no music on GitHub runs, the workflow does not commit `shows/<slug>/`, no topic supply, cost not measured, nothing posted to Instagram or Facebook.
@@ -117,7 +117,7 @@ The list lives in `docs/KNOWN-PROBLEMS.md` (grouped: writer, engine and props, p
 - Removed from `docs/KNOWN-PROBLEMS.md` on 1 Dec as fixed: both repos only on this PC (pushed 13 Nov, `DECISIONS-FOR-JACOB.md` items 1 and 2; `git remote -v` shows the `origin` for this repo); the `qa.mjs` crash counted as a normal step (`44dfb5d`: `run.py` now fails the step when no new `qa.json` is written); floating props sinking into the ground (`061d965`, 12 Nov: `show_system.md` tells the writer to lift `[floats]` props); plain rocks (`318f01b`, new rock prop). Reworded: the picture-check wait on low memory (retry added in `44dfb5d`). The old 2-chunk render test line was a duplicate marked superseded, so it was dropped with no fix commit.
 
 ## How to continue
-Say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A step 4 is part done: five old topics moved (the Sun one stays in `pending/`), new topics wait for Jacob to pick. Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
+Say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A is done: `queue/pending/` holds 6 topics (the Sun one and five that Jacob picked). Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
 
 ## History
 Older statements, replaced by the sections above.
