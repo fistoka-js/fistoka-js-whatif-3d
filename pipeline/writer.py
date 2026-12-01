@@ -45,6 +45,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from . import catalog_text, fact_check, fallback, llm
+from .music import clean_mood
 
 REPO = Path(__file__).resolve().parents[1]
 PROMPTS = Path(__file__).resolve().parent / "prompts"
@@ -590,6 +591,8 @@ def carry_over(new, old):
     """Fill the keys a model reply left out (title, tags, ...) from the draft it replaced. Claims are NOT
     carried: they describe one particular script, so a reply with none gets an empty list plus a flag
     that review.md shows, never the claims of a script that is not the voiced one."""
+    if clean_mood(new.get("music_mood")) is None:
+        new.pop("music_mood", None)      # a missing or unknown mood must not replace the old reply's
     for k, v in old.items():
         if k not in ("claims", "claims_missing"):
             new.setdefault(k, v)
@@ -1838,6 +1841,8 @@ def writer_json(run):
     return {
         "slug": run.slug, "topic": run.topic, "status": run.status, **text,
         "show": run.show_source, "repairs": run.repairs,
+        # For pipeline/run.py's track pick; null when the script reply gave none of the known moods.
+        "music_mood": clean_mood(d.get("music_mood")),
         # Set only for the fallback: the pipeline runner and people must not publish that show.
         "fallback_note": FALLBACK_NOTE if run.show_source == "fallback" else None,
         **beats, "beat_rewrite": run.beats["rewritten"],

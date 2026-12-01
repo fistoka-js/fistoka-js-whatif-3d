@@ -31,6 +31,14 @@ def pcm(path, start, end):
     return np.frombuffer(raw, dtype=np.float32)
 
 
+def pcm_low(path, start, end):
+    """The part below 400 Hz (the test music; the test voice is 2000 Hz)."""
+    raw = subprocess.run([ffmpeg_bin(), "-v", "error", "-i", str(path), "-vn", "-ac", "1", "-ar", "48000",
+                          "-af", ",".join(["lowpass=f=400"] * 3) + f",atrim={start}:{end}", "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32)
+
+
 def rms(x):
     return float(np.sqrt(np.mean(x.astype(float) ** 2)))
 
@@ -129,6 +137,32 @@ def test_music_level_gap(work):
     # fades: start and end of the bed are quiet
     low = lambda a, b: rms(pcm(out, a, b))
     assert low(0.0, 0.1) < low(3.0, 3.5)
+
+
+def test_music_starts_at_start_and_loops_from_it(work):
+    # 2 s of silence, then 3 s of tone: with start 2 only the tone may ever play, also in the loops
+    ff("-f", "lavfi", "-i", "sine=f=150:d=3:r=44100", "-af", "adelay=2000:all=1,volume=-10dB",
+       str(work / "intro.wav"))
+    out = work / "start.mp4"
+    assert mixmod.main(["--video", str(work / "video8.mp4"), "--voice", str(work / "voice8.wav"),
+                        "--timeline", str(work / "timeline8.json"), "--out", str(out),
+                        "--music", str(work / "intro.wav"), "--music-start", "2"]) == 0
+    low = lambda a: rms(pcm_low(out, a, a + 0.5))
+    ref = low(1.25)
+    for at in (3.5, 4.25, 5.0):           # a loop from the file start would be silent somewhere here
+        assert low(at) > 0.5 * ref > 0, (at, low(at), ref)
+
+
+def test_music_start_past_the_end_plays_from_the_beginning(work):
+    rep = mixmod.mix(work / "video8.mp4", work / "voice8.wav", work / "timeline8.json", work / "past.mp4",
+                     music_path=work / "music.wav", settings={"music_start": 30.0})
+    assert abs(rep["final"]["duration"] - 8) < 0.05
+    # music.wav is a 150 Hz tone from 0 s: it must be audible in the first seconds (after the fade-in)
+    # and the same span must be near silent in a mix with no music, so a missing bed fails
+    nomusic = mixmod.mix(work / "video8.mp4", work / "voice8.wav", work / "timeline8.json", work / "nomusic.mp4")
+    assert nomusic["final"]["duration"] > 0
+    got, none = rms(pcm_low(work / "past.mp4", 1.0, 2.0)), rms(pcm_low(work / "nomusic.mp4", 1.0, 2.0))
+    assert got > 10 * max(none, 1e-6), (got, none)
 
 
 def test_command_logged(outputs):

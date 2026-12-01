@@ -18,10 +18,10 @@ Write a function `my_tts(text, voice, rate, mp3_path)` that writes the mp3 and r
 Nine sounds made with numpy only: whoosh, pop, tick, chime, shimmer, rumble, buzz, rise, thud. 48 kHz mono 16-bit, 5 ms fade in, 20 ms fade out, peak -3 dBFS. Fixed seeds, so output is identical every run. Regenerate with `python -m pipeline.sfx` (rewrites `assets/sfx/*.wav` and `SOURCES.csv` with sha256). Licence: own work.
 
 ## Music
-Optional. See `assets/music/README.md`. Looped or trimmed to the video length, starts `music_start` seconds into the file, fades in 1 s and out 2 s, sits 19 LUFS under the voice.
+Optional. See `assets/music/README.md`. Looped or trimmed to the video length, fades in 1 s and out 2 s, sits 19 LUFS under the voice. The runner picks the track (`pipeline/music.py`, see `docs/PIPELINE.md`) and passes its `start_at` from `assets/music/tracks.yaml` as `--music-start`. The part before that point is cut off first: the level is measured from the start point to the end of the file, and a track too short for the video loops back to the start point, not to the beginning of the file. A start at or past the end of the file is treated as 0. The `gain_db` in `tracks.yaml` is not used.
 
 ## Mix and loudness (`mix.py`)
-`python -m pipeline.mix --video V --voice A --timeline T --out O [--music M] [--words W] [--no-sfx]`
+`python -m pipeline.mix --video V --voice A --timeline T --out O [--music M] [--music-start S] [--words W] [--no-sfx]`
 
 Inputs: `timeline.json` = `{"duration", "shots": [{id,start,end}], "events": [{"t": 3.21, "sfx": "pop"}]}`.
 1. The voice is the reference (its LUFS is measured).
@@ -39,7 +39,7 @@ Inputs: `timeline.json` = `{"duration", "shots": [{id,start,end}], "events": [{"
 | sfx_over_word_extra_db | 3 | extra quieting over a spoken word |
 | sfx_min_gap | 0.25 | min seconds between kept events |
 | sfx_same_name_gap | 1.0 | min seconds between the same sfx |
-| music_start | 0.0 | seconds into the music file |
+| music_start | 0.0 | seconds into the music file; `--music-start` overrides it |
 | music_fade_in / out | 1.0 / 2.0 | seconds |
 | target_lufs | -16 | final loudness |
 | loudness_range | 50 | LRA target (high keeps loudnorm linear) |

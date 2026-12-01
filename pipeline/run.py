@@ -21,7 +21,6 @@ Exit codes:
 """
 import argparse
 import datetime
-import hashlib
 import json
 import shutil
 import subprocess
@@ -31,6 +30,7 @@ from pathlib import Path
 
 from . import critic as critic_mod
 from . import llm
+from . import music as music_mod
 from . import queue as queue_mod
 from .settings import ROOT, load_settings
 
@@ -108,19 +108,6 @@ def read_json(p, default=None):
         return default
 
 
-def pick_music(slug, music_dir):
-    """A seeded choice among tracks that have a row in LEDGER.csv; None when there are none."""
-    music_dir = Path(music_dir)
-    ledger = music_dir / "LEDGER.csv"
-    if not ledger.exists():
-        return None
-    listed = {ln.split(",")[0].strip() for ln in ledger.read_text(encoding="utf-8").splitlines()[1:] if ln.strip()}
-    tracks = sorted(p for p in music_dir.glob("*.mp3") if p.name in listed)
-    if not tracks:
-        return None
-    return tracks[int(hashlib.sha1(slug.encode()).hexdigest(), 16) % len(tracks)]
-
-
 # ---------- one show ----------
 
 class Show:
@@ -185,11 +172,21 @@ class Show:
             return "skipped"
         cmd = [sys.executable, "-m", "pipeline.mix", "--video", self.mp4, "--voice", self.dir / "voice.mp3",
                "--timeline", self.timeline, "--out", self.final, "--words", self.dir / "words.json"]
-        music = pick_music(self.slug, self.root / "assets" / "music")
-        if music:
-            cmd += ["--music", music]
-            self.log.say(f"music: {music.name}", console=False)
+        # The show keeps its own track (a re-mix must not change it). The queue file remembers the last newly
+        # used one; produce.yml commits it with the rest of queue/.
+        record, last = self.dir / "music.json", self.root / "queue" / "music-last.json"
+        kept = music_mod.read_track(record)
+        mood = (read_json(self.dir / "writer.json", {}) or {}).get("music_mood")
+        track = music_mod.pick_music(self.slug, self.root / "assets" / "music", mood=mood,
+                                     last=music_mod.read_track(last), keep=kept)
+        if track:
+            cmd += ["--music", track["path"], "--music-start", track["start_at"]]
+            self.log.say(f"music: {track['path'].name} from {track['start_at']:g} s (mood: {mood or 'none'})",
+                         console=False)
         self._check(run_cmd(cmd, self.log, self.root), "mix")
+        if track and track["path"].name != kept:
+            music_mod.write_track(record, track["path"].name)
+            music_mod.write_track(last, track["path"].name)
         return "done"
 
     def step_qa(self):
@@ -304,6 +301,7 @@ class Show:
     def run(self, from_step=None):
         if from_step == "writer":       # a new show: drop any old critic state and show.before.json
             shutil.rmtree(self.dir / "out" / "critic", ignore_errors=True)
+            (self.dir / "music.json").unlink(missing_ok=True)   # the new script's mood picks its own track
         for i, name in enumerate(STEPS, 1):
             if from_step and name == from_step:
                 self.forced = True

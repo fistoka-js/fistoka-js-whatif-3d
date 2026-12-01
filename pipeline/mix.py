@@ -7,7 +7,7 @@ Steps (all logged to <out>.ffmpeg.log):
   3. loudnorm pass 2 (linear, to target) + AAC + mux with `-c:v copy`
 
 CLI: python -m pipeline.mix --video V --voice A --timeline T --out O
-                            [--music M] [--words W] [--no-sfx]
+                            [--music M] [--music-start S] [--words W] [--no-sfx]
 """
 import argparse
 import json
@@ -123,7 +123,10 @@ def mix(video_path, voice_path, timeline_path, out_path, music_path=None,
     # --- music bed
     if music_path:
         # Cut the intro off first so looping repeats the part we want.
-        logged([ff, "-y", "-hide_banner", "-v", "error", "-ss", _fmt(s["music_start"]),
+        start = s["music_start"]
+        if start >= probe_duration(music_path):
+            start = 0.0         # a start past the end would leave an empty file to loop
+        logged([ff, "-y", "-hide_banner", "-v", "error", "-ss", _fmt(start),
                 "-i", str(music_path), "-ar", str(sr), "-ac", "2", str(music_tmp)])
         gain = voice_lufs - s["music_below_voice_db"] - measure(music_tmp)["lufs"]
         report["music_gain_db"] = round(gain, 2)
@@ -202,11 +205,13 @@ def main(argv=None):
     ap.add_argument("--timeline", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--music")
+    ap.add_argument("--music-start", type=float, default=DEFAULTS["music_start"],
+                    help="seconds into the music file where the music starts")
     ap.add_argument("--words")
     ap.add_argument("--no-sfx", action="store_true")
     a = ap.parse_args(argv)
     rep = mix(a.video, a.voice, a.timeline, a.out, music_path=a.music,
-              settings={"sfx": not a.no_sfx}, words_path=a.words)
+              settings={"sfx": not a.no_sfx, "music_start": a.music_start}, words_path=a.words)
     print(json.dumps(rep, indent=1))
     return 0
 

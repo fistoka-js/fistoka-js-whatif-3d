@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from pipeline import fallback, llm, writer
+from pipeline import music
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
@@ -313,6 +314,28 @@ def test_flagged_claim_triggers_one_redraft_and_still_flagged_is_marked(tmp_path
     assert result(folder)["needs_fact_check"] is True
 
 
+@pytest.mark.parametrize("given, kept", [(" Cosmic ", "cosmic"), ("angry", None), (["quirky"], None), (None, None)])
+def test_music_mood_is_parsed_tolerantly_and_saved(tmp_path, given, kept):
+    code, folder, _ = run_writer(tmp_path, {"script": [script_reply(music_mood=given)],
+                                            "audit": [audit_reply(GOOD_CLAIM)], "show": [good_show]})
+    assert code == 0 and result(folder)["music_mood"] == kept
+
+
+@pytest.mark.parametrize("second, kept", [(None, "hopeful"), ("angry", "hopeful"), ("quirky", "quirky")])
+def test_music_mood_survives_a_rewrite(tmp_path, second, kept):
+    bad = beats_for(SCRIPT, change="none")
+    extra = {} if second is None else {"music_mood": second}
+    code, folder, fake = run_writer(tmp_path, {
+        "script": [script_reply(beats=bad, music_mood="hopeful")], "script-rewrite": [script_reply(**extra)],
+        "audit": [audit_reply(GOOD_CLAIM)], "show": [good_show]})
+    assert code == 0 and "script-rewrite" in fake.purposes and result(folder)["music_mood"] == kept
+
+
+def test_script_prompt_lists_the_music_moods():
+    assert '"music_mood"' in writer.script_system_prompt()
+    assert ", ".join(music.VIDEO_MOODS) in writer.script_system_prompt()
+
+
 def test_audit_prompt_says_no_research_was_collected(tmp_path):
     code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
                                                "show": [good_show]})
@@ -323,7 +346,7 @@ def test_too_long_voice_asks_once_to_shorten(tmp_path):
     long_script = LONG_SCRIPT
     short = _one_sentence(writer.WORD_FLOOR)
     code, folder, fake = run_writer(tmp_path, {
-        "script": [script_reply(long_script)], "audit": [json.dumps({"claims": [
+        "script": [script_reply(long_script, music_mood="mysterious")], "audit": [json.dumps({"claims": [
             {"claim": "c", "quote": "The Moon pulls the oceans", "verdict": "supported", "note": ""}]})],
         "shorten": [json.dumps({"script": short, "beats": beats_for(short), "claims": ["The Moon pulls the oceans"]})],
         "audit-shorten": [json.dumps({"claims": [
@@ -332,6 +355,7 @@ def test_too_long_voice_asks_once_to_shorten(tmp_path):
     assert code == 0
     # A plain shorten (no beat rewrite) is fact-checked too: new words may carry new claims.
     assert fake.purposes == ["script", "audit", "shorten", "audit-shorten", "show"]
+    assert result(folder)["music_mood"] == "mysterious"
     assert "words shorter" in fake.calls[2].user
     assert short.strip() in fake.calls[3].user and long_script not in fake.calls[3].user
     assert (folder / "script.txt").read_text(encoding="utf-8").strip() == short.strip()

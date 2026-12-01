@@ -1,9 +1,10 @@
 """Runner tests: every external command and the upload are faked."""
 import json
+from pathlib import Path
 
 import pytest
 
-from pipeline import run, upload
+from pipeline import music, run, upload
 from pipeline.queue import Queue
 
 
@@ -25,7 +26,8 @@ def env(tmp_path, monkeypatch):
                 d.mkdir(parents=True, exist_ok=True)
                 for n in ("voice.mp3", "words.json", "show.json"):
                     (d / n).write_text("x")
-                w = {"title": "Title " + slug, "description": "d", "tags": ["t"], "status": behaviour["status"]}
+                w = {"title": "Title " + slug, "description": "d", "tags": ["t"], "status": behaviour["status"],
+                     "music_mood": behaviour.get("mood")}
                 if behaviour["status"] == "fallback":
                     w["fallback_note"] = "fallback: not good enough to publish"
                 (d / "writer.json").write_text(json.dumps(w))
@@ -286,10 +288,75 @@ def test_from_step_forces_rerun(env):
     assert count(calls, "render.mjs") == n + 1
 
 
-def test_music_pick_needs_ledger(tmp_path):
-    (tmp_path / "a.mp3").write_text("x")
-    assert run.pick_music("s", tmp_path) is None
-    (tmp_path / "LEDGER.csv").write_text("file,title\nb.mp3,x\n")
-    assert run.pick_music("s", tmp_path) is None            # a.mp3 has no row
-    (tmp_path / "LEDGER.csv").write_text("file,title\na.mp3,x\n")
-    assert run.pick_music("s", tmp_path).name == "a.mp3"
+def music_lib(d, tracks):
+    """tracks: {name: tracks.yaml entry}. Writes the mp3s, LEDGER.csv and tracks.yaml."""
+    d.mkdir(parents=True, exist_ok=True)
+    for name in tracks:
+        (d / name).write_text("x")
+    (d / "LEDGER.csv").write_text("file,title\n" + "".join(f"{n},x\n" for n in tracks))
+    (d / "tracks.yaml").write_text(json.dumps(tracks))        # JSON is valid YAML
+    return d
+
+
+def picked(*a, **k):
+    t = music.pick_music(*a, **k)
+    return t and t["path"].name
+
+
+def test_music_pick_needs_ledger_file_and_usable_entry(tmp_path):
+    assert picked("s", tmp_path) is None
+    d = music_lib(tmp_path, {"a.mp3": {"tags": []}, "bad.mp3": {"unusable": True},
+                             "neg.mp3": {"start_at": -1}, "gone.mp3": {"tags": []}})
+    (d / "gone.mp3").unlink()
+    (d / "unlisted.mp3").write_text("x")
+    assert all(picked(f"s{i}", d) == "a.mp3" for i in range(20))
+    (d / "LEDGER.csv").write_text("file,title\nb.mp3,x\n")
+    assert picked("s", d) is None
+    (d / "LEDGER.csv").unlink()
+    assert picked("s", d) is None
+
+
+def test_music_pick_mood_last_and_tie_break(tmp_path):
+    d = music_lib(tmp_path, {"h1.mp3": {"tags": ["hopeful"], "start_at": 7.5}, "h2.mp3": {"tags": ["hopeful"]},
+                             "q.mp3": {"tags": ["quirky"]}})
+    for i in range(20):
+        assert picked(f"s{i}", d, mood="quirky") == "q.mp3"
+        assert picked(f"s{i}", d, mood=" Hopeful ", last="h1.mp3") == "h2.mp3"
+        assert picked(f"s{i}", d, last="q.mp3") != "q.mp3"
+    assert {picked(f"s{i}", d, mood="hopeful") for i in range(20)} == {"h1.mp3", "h2.mp3"}
+    assert {picked(f"s{i}", d, mood="angry") for i in range(40)} == {"h1.mp3", "h2.mp3", "q.mp3"}
+    assert picked("s", d, mood="hopeful") == picked("s", d, mood="hopeful")
+    assert music.pick_music("s", d, keep="h1.mp3", last="h1.mp3")["start_at"] == 7.5
+    (d / "LEDGER.csv").write_text("file,title\nq.mp3,x\n")
+    assert picked("s", d, last="q.mp3") == "q.mp3"       # the only track may repeat
+
+
+def test_mix_gets_mood_track_and_start_and_remix_keeps_it(env):
+    root, q, calls, beh, uploads = env
+    music_lib(root / "assets" / "music", {"c.mp3": {"tags": ["cosmic"], "start_at": 12.5},
+                                          "d.mp3": {"tags": ["cosmic"], "start_at": 3},
+                                          "q.mp3": {"tags": ["quirky"]}})
+    beh["mood"] = "cosmic"
+    q.add("Topic one")
+    assert go(root, "--no-upload") == 0
+
+    def mixes():
+        found = [c for c in calls if "pipeline.mix" in c]
+        return [(Path(c[c.index("--music") + 1]).name, float(c[c.index("--music-start") + 1])) for c in found]
+    name, start = mixes()[0]
+    assert (name, start) in (("c.mp3", 12.5), ("d.mp3", 3.0))
+    show = root / "shows" / "topic-one"
+    assert music.read_track(show / "music.json") == name
+    assert music.read_track(root / "queue" / "music-last.json") == name
+    # re-mix of the same show: its track is now the "last used" one and must still be kept
+    assert go(root, "--topic", "Topic one", "--slug", "topic-one", "--no-upload", "--from-step", "mix") == 0
+    assert mixes()[1:] == [(name, start)]
+    # a new writer run (new script, new mood) drops the old track and picks anew
+    beh["mood"] = "quirky"
+    assert go(root, "--topic", "Topic one", "--slug", "topic-one", "--no-upload", "--from-step", "writer") == 0
+    assert mixes()[2][0] == "q.mp3"
+    assert music.read_track(show / "music.json") == "q.mp3"
+    # the next show does not repeat it
+    q.add("Topic two")
+    assert go(root, "--no-upload") == 0
+    assert mixes()[-1][0] in ("c.mp3", "d.mp3")

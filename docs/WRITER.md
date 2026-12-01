@@ -16,7 +16,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
 
 1. **Script and picture plan, together.** The model gets the topic, the script shape, the rules and the
    list of props (with what each can vary), and replies with `title`, `script`, `beats`, `description`,
-   `tags`, `feasible`, `mechanism_prop`, `missing`, `claims`.
+   `tags`, `music_mood`, `feasible`, `mechanism_prop`, `missing`, `claims`.
    - Script shape: hook (a belief or the question) -> "here is what really happens" -> ONE mechanism
      followed through 2-3 zoom levels or stages -> one analogy shown as an object -> why it matters ->
      closing question, then one required last line asking the viewer to comment their answer ("Comment your answer below."). One subject, one chain of cause and effect, 180-195 words counting that last line (the voice reads about
@@ -217,6 +217,7 @@ missing uses the default). The writer reads only these keys:
 {"slug": "moon-gone", "topic": "...", "status": "ok | fallback | needs_props | failed",
  "title": "...", "description": "...", "tags": ["..."],
  "show": "llm | fallback | none", "repairs": 0, "qa": "pass | warn | fail | not_run",
+ "music_mood": "cosmic | mysterious | hopeful | quirky (null when the script reply gave none of these; never an error)",
  "qa_not_run": false,
  "fallback_note": "fallback: not good enough to publish (only when show is fallback, else null)",
  "beats": [{"sentence": "...", "subject": "lattice", "change": "crystals spread apart", "dial": "gap"}],

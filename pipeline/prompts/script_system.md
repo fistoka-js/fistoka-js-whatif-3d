@@ -40,6 +40,7 @@ REPLY with strict JSON only, no other text, in exactly this shape:
   "beats": [{"sentence": "the first sentence", "subject": "prop name", "change": "what visibly changes", "dial": ""}],
   "description": "2 or 3 sentences for the YouTube description, then a blank line and 3 to 5 hashtags",
   "tags": ["8 to 15 lowercase search tags"],
+  "music_mood": "the mood of the background music that fits this script, exactly one of: cosmic, mysterious, hopeful, quirky",
   "feasible": true,
   "mechanism_prop": "",
   "missing": [],

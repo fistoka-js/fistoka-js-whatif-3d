@@ -1,0 +1,62 @@
+# Mood tags and start point per track. Copied from the Pexels repo's music/tracks.yaml (not re-measured here).
+# start_at: seconds into the file where the mix starts. unusable: true = never picked.
+# gain_db is a record only: pipeline/mix.py measures the level itself.
+caribbean-hide-and-seek.mp3:
+  tags: [quirky, playful, funky, light]
+  start_at: 0.0
+  gain_db: -5.1
+critter-cruise.mp3:
+  tags: [quirky, playful, funky, light]
+  start_at: 14.6
+  gain_db: 3.7
+event-horizon.mp3:
+  tags: [cosmic, ambient, calm, space, wonder]
+  start_at: 28.8
+  gain_db: -4.9
+false-vacuum-decay.mp3:
+  tags: [mysterious, dramatic, dark, space]
+  start_at: 16.4
+  gain_db: -4.8
+frame-dragging.mp3:
+  tags: [hopeful, wonder, bright, space]
+  start_at: 25.7
+  gain_db: -3.8
+fun-house-trap.mp3:
+  tags: [quirky, playful, funky, light]
+  start_at: 7.1
+  gain_db: -3.2
+laniakea.mp3:
+  tags: [cosmic, ambient, calm, space, wonder]
+  unusable: true
+nebula.mp3:
+  tags: [cosmic, ambient, calm, space, wonder]
+  start_at: 3.3
+  gain_db: -4.9
+pulsar.mp3:
+  tags: [cosmic, ambient, calm, space, wonder]
+  start_at: 16.6
+  gain_db: -5.3
+rapid-unscheduled-disassembly.mp3:
+  tags: [mysterious, dramatic, dark, space]
+  start_at: 17.8
+  gain_db: -3.5
+red-shift.mp3:
+  tags: [mysterious, dramatic, dark, space]
+  start_at: 25.3
+  gain_db: -3.3
+singularity.mp3:
+  tags: [cosmic, ambient, calm, space, wonder]
+  start_at: 16.1
+  gain_db: -3.2
+spaghettification.mp3:
+  tags: [hopeful, wonder, bright, space]
+  start_at: 15.6
+  gain_db: -4.6
+turn-in-the-sun.mp3:
+  tags: [hopeful, wonder, inspirational, cinematic]
+  start_at: 1.7
+  gain_db: -3.5
+way-back-home.mp3:
+  tags: [hopeful, wonder, inspirational, cinematic]
+  start_at: 18.8
+  gain_db: 6.5
