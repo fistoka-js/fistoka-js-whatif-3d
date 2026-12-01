@@ -20,7 +20,7 @@ Read `docs/HELPER-RULES.md` first if you are an AI helper. It is binding.
 | `pipeline/` | Python: writer, voice, mix, runner (`run.py`), upload, prompts in `pipeline/prompts/` |
 | `tools/` | Node scripts: `validate`, `timeline`, `render`, `qa`, `still`, `catalog`, `gallery` |
 | `tests/` | `tests/*.test.mjs` (kit) and `tests/py/` (Python) |
-| `queue/` | Topic folders: pending, in-progress, done, failed, needs-props |
+| `queue/` | Topic folders: pending, in-progress, done, failed, needs-props; `samples/` holds the four already-made sample topics and the black-hole topic (needs props); the runner ignores it |
 | `docs/` | The manuals (see "Read next") |
 | `settings.yaml` | Non-secret settings (channel ID, writer settings) |
 

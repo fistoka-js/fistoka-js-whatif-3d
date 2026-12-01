@@ -45,6 +45,7 @@ A step is skipped when its output exists and is newer than its inputs. So after 
 | `done/` | video made (and uploaded unless `--no-upload`) |
 | `failed/` | a step failed; the file holds `reason` and `log_tail`. To try again, move it back to `pending/` |
 | `needs-props/` | the writer says the catalogue cannot show it; `shows/<slug>/NEEDS-PROPS.md` lists what is missing |
+| `samples/` | the four already-made sample topics and the black-hole topic (needs props), kept for reference; the runner never reads this folder |
 
 With `--topic` the queue is not touched.
 
