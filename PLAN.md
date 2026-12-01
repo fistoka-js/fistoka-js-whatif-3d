@@ -1,4 +1,128 @@
-# PLAN (written 2026-11-11 by Fable)
+# PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30)
+
+Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on 17 Nov and does not cover anything from 18 to 30 Nov. Until it is updated, the "Where things stand" section below is the current picture.
+
+## The goal (from Jacob's decisions, not invented here)
+
+- **3D Shorts are the main video type** (29 Oct). They are tested on **their own second YouTube channel**, next to the Pexels channel "Curious Cortex", as a two-channel test (30 Oct).
+- **The channel runs by itself.** It should script, make and post faceless videos automatically and earn from views. The budget is about **US$30 a month** in total (16 Nov). YouTube comes first. Instagram and Facebook Reels come later and get the same file. TikTok pays nothing in Canada, so it is for audience only and comes last (`claude/alternatives-analysis-2026-11-16.md` in the Claude Project).
+- **Quality bar:** chameleon-level videos, where one mechanism changes on the spoken words and is not a slideshow. Fully automatic runs only make topics the kit can really show. Other topics go to `queue/needs-props/`, and their props are built in regular Claude Code sessions (DECISIONS-FOR-JACOB.md item 7c).
+- **Later:** long-form videos from the same engine, once Shorts run with no one touching them. Long-form is where views pay meaningfully.
+
+## Where things stand (checked 2026-11-30 against the GitHub repo at commit `0084564`)
+
+**Built and working (checked in a fresh clone, 30 Nov):**
+- `npm test`: 387 of 387 passed. pytest: 365 passed, 1 deselected (network). The working tree stays clean after the tests (the catalogue regenerates the same).
+- Kit: 75 prop files and 14 environments. The 7 added on 29 Nov are desert, arctic, street, forest, beach, cave and mountains. The README still says 65 props and 7 environments.
+- Writer: script, then fact check, then voice, then **storyboard**, then **storyboard review**, then show file, with repair loops (added 18 Nov). As of 30 Nov, only blocking review problems fail the storyboard, and it gets 2 repair rounds.
+- **Picture critic** (27 to 30 Nov): it looks at one frame per sentence of the finished video and judges it against 6 rules plus Jacob's own notes (`pipeline/prompts/critic_rubric_notes.md`). Then it repairs and re-renders up to 2 times and keeps the best version. Repair calls now see the failing frames.
+- Runner (`pipeline.run`) with a queue, resume and private upload behind a wrong-channel guard. GitHub workflow `produce.yml` (manual trigger only).
+- Samples: volcano-erupt, earth-stops-spinning and battery-bulb are on their round 3 storyboards with the newer props (26 Nov, Jacob's choice). Jacob also ran ice and desert test topics locally and turned his notes into critic rules (30 Nov). Those test folders are not in git.
+
+**Never run for real (built, but proven only with fakes or in files mode):**
+- No paid API call has been made. `settings.yaml` is set to `llm_mode: files`, which means a Claude Code session answers the prompts. The GitHub workflow runs `--llm api`.
+- The GitHub workflow has never run. Neither has `render-test.yml`.
+- No upload has been made. The second channel does not exist yet, and `channel_id` in `settings.yaml` is empty, so every upload is refused.
+- Nobody has listened to the sound effects.
+
+**Missing for a channel that runs by itself:**
+- No schedule. Both workflows are manual only.
+- Uploads are always **private**. Someone has to publish each video by hand in YouTube Studio.
+- No music on GitHub runs. Music files are git-ignored, so the runner has none (DECISIONS item 4).
+- The workflow does not commit `shows/<slug>/`, which Jacob approved on 13 Nov (DECISIONS item 7b). Scripts and voices disappear with the 7-day artifact.
+- No way to supply topics. The 6 topics in `queue/pending/` are from 12 Nov: four of them are the sample topics already made, and "black hole bends light" is known to need props. There is no topic suggester and no warning when the queue runs low. The Pexels repo has both.
+- The cost per video is not measured. The estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) **leaves out the picture critic**. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
+- Nothing posts to Instagram or Facebook.
+
+**Out of date or inconsistent (docs, not code):**
+- `STATUS.md` ends on 17 Nov.
+- The repo is **public** on GitHub, but DECISIONS item 9 and STATUS say private. See open question Q1.
+- The README's prop and environment counts are out of date. `docs/KNOWN-PROBLEMS.md` still says "both repos exist only on this PC" (they were pushed on 13 Nov). STATUS's "Not done" list still includes the doc fixes that `afcfd97` made on 18 Nov.
+- `produce.yml` exits red on code 3 (every topic needs props). This is a known problem.
+
+## Path to the automated channel (in order)
+
+Each phase needs the one before it unless it says otherwise. "Jacob" means only Jacob can do it: pushes, paid calls, accounts, secrets and uploads.
+
+### Phase A: tidy up (free, Claude Code, about one session)
+1. Bring `STATUS.md` up to date with 18 to 30 Nov: storyboard, critic, new environments and props, the restored round 3 samples, and the ice and desert runs.
+2. Fix the stale docs listed above: README counts, KNOWN-PROBLEMS, STATUS's "Not done" list, and DECISIONS item 9 once Q1 is answered.
+3. Add the critic's calls to the cost table in `docs/WRITER.md`, marked as an estimate.
+4. Replace the 6 old pending topics with new ones. Move the four that were already made and the black-hole topic out of `pending/`, or keep them as known tests if Jacob prefers.
+- Done when: STATUS matches the repo, and the tests still pass.
+
+### Phase B: quality sign-off in free files mode (Jacob watches)
+1. Run 3 to 5 new topics end to end (`pipeline.run --llm files --no-upload`) with the storyboard and critic on, and with no hand edits. **This is a proposal; Jacob sets the number.**
+2. Jacob watches each one and adds standing notes to `critic_rubric_notes.md`, as he did for ice and desert. Fix the prompts or props only for problems that come up more than once.
+3. Write down the bar in this file. For example: "N fresh topics in a row that Jacob would publish as they are."
+- Done when: the bar is met. **This is the main gate.** Paying per video only makes sense after it.
+- Dependency: the critic's judgement has only been tested with Claude Code answering the files. Phase C checks it with the real API model.
+
+### Phase C: one paid API run (Jacob runs it)
+1. Prepare the single command and a cost estimate that includes the critic (DECISIONS items 7 and 7a, still to do). Jacob runs it at the `!` prompt.
+2. Measure the real cost per call from `writer.json` and the critic's cost lines. Compare it with files mode on the same topic.
+3. Optional, prepared but not run: Haiku for the script and fact check with Sonnet for the show (7a option b), and Haiku for everything (7a option c).
+- Done when: there is a measured cost per video, and Jacob has chosen a model mix that fits the $30 budget (see "Money").
+
+### Phase D: first real GitHub run, with no upload (Jacob pushes and sets a secret)
+1. Before the run, make the workflow changes:
+   - Commit `shows/<slug>/` back to the repo (item 7b), but never `out/` or music.
+   - Treat exit code 3 as a non-failure, or as a warning.
+   - Check that the 60-minute timeout covers the worst case (writer, then up to 3 renders and 3 mixes and QAs when the critic repairs twice).
+2. Decide how GitHub runs get music (item 4, still to do: a private repo with the files, a release asset, or no music on the 3D channel). The files must never go into this repo while it is public.
+3. Jacob pushes, adds the `ANTHROPIC_API_KEY` secret, and runs `produce.yml` with upload off. Look at the artifact: the video, `review.md`, the QA sheet and the log.
+- Done when: one green run, a video as good as a local one, and measured minutes. A public repo gets 4-vCPU runners with free, unlimited minutes. A private one gets 2 vCPU and about 2,000 minutes a month.
+
+### Phase E: the channel and the first upload (Jacob)
+1. Create the second channel and pick its name. The Pexels channel is also being renamed, so choose both names together.
+2. Follow `docs/CHANNEL_SETUP.md` steps 3 to 6: log in, set `channel_id`, check the guard, add the `YOUTUBE_TOKEN_B64` secret, and set the Google consent screen to "In production" so the login does not expire every 7 days.
+3. Run the workflow with upload on, then publish the private video by hand.
+- Done when: a video uploaded from GitHub sits privately on the right channel.
+
+### Phase F: hands-off running
+1. **Schedule:** add a `cron` to `produce.yml` at the cadence Jacob chooses (Q4). Keep it away from the Pexels run times, and keep the no-push-on-run-morning rule.
+2. **Publishing:** keep private uploads with manual publishing, or switch to scheduled public publishing (Q3). Truly hands-off needs the second option. It is also the riskiest one, because nobody looks at a video before viewers do.
+3. **Topic supply:** port the Pexels repo's queue-low warning and its topic suggester (a GitHub issue with checkboxes, then an "add-to-queue" label). Ask it for topics the catalogue can show.
+4. **Missing props:** a regular Claude Code session builds the most-requested items from `queue/needs-props/`, using the "build a missing mechanism" prompt in `docs/ASKING-CLAUDE.md` (item 7c).
+5. **Safety nets:** an Anthropic spending limit, a GitHub issue when a run fails or every topic needs props, and a weekly look at `review.md` critic lines.
+- Done when: the channel posts on schedule for a few weeks, and Jacob's only jobs are ticking topics and the occasional prop session.
+
+### Phase G: growth (only after F is stable)
+1. Cross-post the same file to Instagram and Facebook Reels. Upload-Post costs about $16 to $24 a month in the 16 Nov analysis, so check the price again before buying. TikTok comes last.
+2. Compare the two channels (Pexels and 3D) on views and watch time, as the two-channel test intended.
+3. Long-form videos from the same engine.
+
+## Open questions for Jacob
+
+- **Q1.** The repo is public, but your 13 Nov answer was "stay private". Was that on purpose? Public means free 4-vCPU runners, but music and secrets must never be committed. If it should be private, switch it back in Settings.
+- **Q2.** What is the quality bar for Phase B (how many fresh topics in a row, publishable as they are)?
+- **Q3.** Should videos stay private with you publishing by hand, or be published on a schedule automatically?
+- **Q4.** How often should it post (videos per week), and at what time?
+- **Q5.** What is the second channel's name, and when will you create it?
+- **Q6.** How should the ~$30 a month be split? Cross-posting may take $16 to $24 of it, which leaves little for paid writer calls if they turn out above the estimate.
+- **Q7.** Music on the 3D channel: get the files to GitHub runs some other way, or go without music (sound effects only)?
+
+## Risks
+
+- **Cost is unmeasured,** and the critic makes it bigger. If Sonnet with the critic ends up well above the estimate, the budget forces Haiku (weaker shows) or fewer critic repairs.
+- **GitHub time:** a critic repair re-renders the whole video, so the worst case is 3 renders in one job. It is untested against the 60-minute limit.
+- **The prompts are tuned on a few topics** (chameleon, volcano, battery, Earth, ice, desert). New topics may show new failures, and that is what Phase B is for.
+- **Platform policy:** YouTube's "inauthentic content" rules target repetitive, templated AI videos. Variety in props and environments and real explanations are the defence. Publishing on a schedule without anyone looking adds risk.
+- **Edge TTS has no commercial licence** (DECISIONS item 3). Kokoro is a sample still to be made, so it is not yet a ready fallback.
+- **Low memory on the PC** makes local QA and the browser tests skip or fail. GitHub runners avoid this.
+- **Music licensing:** only Audio Library tracks with a ledger line, and never in a public repo.
+
+## Small leftovers (not blocking the path)
+
+- The -16 and -20 LUFS comparison files and the Kokoro sample (DECISIONS items 3 and 5).
+- Check the exported project notes against AUDIT.md (item 10).
+- The docs acceptance test (task 9 below).
+- The visual gaps of the chameleon rebuild, and its stale render.
+- `docs/KNOWN-PROBLEMS.md` items: the writer's words-per-second mismatch, the QA crash reported as exit 1, and so on.
+
+---
+
+# Original plan (11 Nov) and history, kept for reference
 
 ## The decision
 
@@ -27,19 +151,19 @@ A video is a `show.json`: a list of **shots**. Each shot picks an **environment*
 
 ## Tasks
 
-Status is tracked in STATUS.md. "Working" = the test named here passes and I have looked at real output.
+Status was tracked in STATUS.md (last updated 17 Nov); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
 
-| # | Task | Who | Working means |
-|---|---|---|---|
-| 1 | Engine core: page, shots, anchors, actions, camera auto-framing, captions, overlays, checker, still tool, timeline tool, catalogue generator, starter props/envs, demo show | Opus | `node --test tests/` passes; demo show validates; I have looked at the contact sheet and it reads as 3D |
-| 2 | Audio: Edge voice + exact word times, own-made sound effects, mix, loudness, mux | Sonnet | pytest passes; a mixed MP4 measures at the target loudness |
-| 3 | Render tool (chunked, MP4) + prop gallery tool | Sonnet | a full 1080x1920 MP4 of the demo; time measured, also with 2 workers as a GitHub proxy |
-| 4 | Prop library, in batches (space; earth and nature; micro and physics; everyday objects and figures; info-graphics) and more environments | Sonnet x3-4 in parallel | every prop appears in the gallery image and I have looked at it; catalogue regenerated |
-| 5 | QA tool: black/frozen frames, props out of frame, text collisions, audio/video length, contact sheet | Sonnet | catches each deliberately broken test show |
-| 6 | Writer: topic → script → show.json using the catalogue; checker-driven repair loop; safe fallback. Paid API calls are behind one function and mocked in tests | Opus or Sonnet | mocked tests pass; a helper acting as "the LLM" with only the real prompt produces a valid show for 2 topics |
-| 7 | Pipeline runner + private upload with wrong-channel guard + GitHub workflow (manual trigger only) | Sonnet | dry run end to end with `--no-upload`; guard unit test refuses a wrong channel |
-| 8 | Sample videos: sky-blue remake (direct comparison with the old one), one "what if", one more | me + helpers | MP4 paths in STATUS.md; QA passes; I have watched frames and measured audio |
-| 9 | Docs written 2026-11-17; acceptance test (a fresh Sonnet helper adds a new prop and a new show using only the docs) still open. Docs for a weaker model: README, AUTHORING, HOW-IT-WORKS (one page), ASKING-CLAUDE, KNOWN-PROBLEMS | me + Sonnet | a fresh Sonnet helper adds a new prop and a new show using only the docs |
+| # | Task | Who | Working means | Status (30 Nov) |
+|---|---|---|---|---|
+| 1 | Engine core: page, shots, anchors, actions, camera auto-framing, captions, overlays, checker, still tool, timeline tool, catalogue generator, starter props/envs, demo show | Opus | `node --test tests/` passes; demo show validates; I have looked at the contact sheet and it reads as 3D | DONE (11 Nov) |
+| 2 | Audio: Edge voice + exact word times, own-made sound effects, mix, loudness, mux | Sonnet | pytest passes; a mixed MP4 measures at the target loudness | DONE (11 Nov) |
+| 3 | Render tool (chunked, MP4) + prop gallery tool | Sonnet | a full 1080x1920 MP4 of the demo; time measured, also with 2 workers as a GitHub proxy | DONE (12 Nov); GitHub timing still unmeasured (Phase D) |
+| 4 | Prop library, in batches (space; earth and nature; micro and physics; everyday objects and figures; info-graphics) and more environments | Sonnet x3-4 in parallel | every prop appears in the gallery image and I have looked at it; catalogue regenerated | DONE, and grown: 75 props, 14 environments by 29 Nov |
+| 5 | QA tool: black/frozen frames, props out of frame, text collisions, audio/video length, contact sheet | Sonnet | catches each deliberately broken test show | DONE; overlap checks added 26 Nov |
+| 6 | Writer: topic → script → show.json using the catalogue; checker-driven repair loop; safe fallback. Paid API calls are behind one function and mocked in tests | Opus or Sonnet | mocked tests pass; a helper acting as "the LLM" with only the real prompt produces a valid show for 2 topics | DONE in files mode; storyboard step added 18 Nov, picture critic 27-30 Nov; never run on the paid API (Phase C) |
+| 7 | Pipeline runner + private upload with wrong-channel guard + GitHub workflow (manual trigger only) | Sonnet | dry run end to end with `--no-upload`; guard unit test refuses a wrong channel | DONE locally; workflow never run (Phase D), no upload yet (Phase E) |
+| 8 | Sample videos: sky-blue remake (direct comparison with the old one), one "what if", one more | me + helpers | MP4 paths in STATUS.md; QA passes; I have watched frames and measured audio | DONE: round 3 samples restored with newer props 26 Nov; ice and desert test runs 30 Nov |
+| 9 | Docs written 2026-11-17; acceptance test (a fresh Sonnet helper adds a new prop and a new show using only the docs) still open. Docs for a weaker model: README, AUTHORING, HOW-IT-WORKS (one page), ASKING-CLAUDE, KNOWN-PROBLEMS | me + Sonnet | a fresh Sonnet helper adds a new prop and a new show using only the docs | PARTLY: docs written; acceptance test open; some docs now stale (Phase A) |
 
 Order: 1 and 2 run now, in parallel (they share no files). 3, 4, 5 start when 1 lands. 6 and 7 after the catalogue has grown. 8 and 9 throughout.
 
@@ -53,8 +177,8 @@ Order: 1 and 2 run now, in parallel (they share no files). 3, 4, 5 start when 1 
 ## Cost per video (estimate until measured)
 
 - Voice, render, mix, sound effects: free.
-- LLM: script (about 1 call) + show file (about 1-2 calls of roughly 6k tokens in, 2-3k out). REASONED estimate: **about $0.18 typical, about $0.70 worst case per video on a Sonnet-class model**, less on Haiku. Not measured: needs one paid test run that only Jacob can approve.
-- GitHub minutes: to be measured in task 3; budget allows about 150 minutes per video.
+- LLM: the 11 Nov estimate was **about $0.18 typical, about $0.70 worst case per video on a Sonnet-class model**, less on Haiku. `docs/WRITER.md` since raised it to about $0.28 typical and $0.96 worst case with the storyboard step (18 Nov). **Neither figure includes the picture critic** (27 Nov: one judge call with images, plus up to 2 repair calls and 2 more judge calls). Not measured: needs the one paid test run in Phase C, which only Jacob can approve.
+- GitHub minutes: still not measured on GitHub (Phase D). The local proxy measured 126 s for a 55 s video on 2 CPUs (`docs/RENDERING.md`). A critic repair adds a full re-render.
 
 ## Round 2 finding (2026-11-12): the kit can show things, but not yet explain them
 
