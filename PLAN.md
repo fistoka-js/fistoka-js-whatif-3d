@@ -1,6 +1,6 @@
 # PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30; music, writing and voice added 2026-12-01)
 
-Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on 17 Nov and does not cover anything from 18 to 30 Nov. Until it is updated, the "Where things stand" section below is the current picture.
+Read this first. Then `STATUS.md` (last updated 1 Dec). The "Where things stand" section below was checked on 30 Nov; its "(1 Dec: ...)" notes say what has changed since.
 
 ## The goal (from Jacob's decisions, not invented here)
 
@@ -12,8 +12,8 @@ Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on
 ## Where things stand (checked 2026-11-30 against the GitHub repo at commit `0084564`)
 
 **Built and working (checked in a fresh clone, 30 Nov):**
-- `npm test`: 387 of 387 passed. pytest: 365 passed, 1 deselected (network). The working tree stays clean after the tests (the catalogue regenerates the same).
-- Kit: 75 prop files and 14 environments. The 7 added on 29 Nov are desert, arctic, street, forest, beach, cave and mountains. The README still says 65 props and 7 environments.
+- `npm test`: 387 of 387 passed. pytest: 365 passed, 1 deselected (network) on 30 Nov; on 1 Dec, 366 passed with nothing deselected (`.venv/Scripts/python.exe -m pytest tests/py -q`). The working tree stays clean after the tests (the catalogue regenerates the same).
+- Kit: 74 prop files and 14 environments (`kit/props/` held 74 prop files plus `index.js` on 30 Nov, so 75 was wrong). The 7 added on 29 Nov are desert, arctic, street, forest, beach, cave and mountains. The README still says 65 props and 7 environments. (1 Dec: README now says 74 and 14, `f671470`.)
 - Writer: script, then fact check, then voice, then **storyboard**, then **storyboard review**, then show file, with repair loops (added 18 Nov). As of 30 Nov, only blocking review problems fail the storyboard, and it gets 2 repair rounds.
 - **Picture critic** (27 to 30 Nov): it looks at one frame per sentence of the finished video and judges it against 6 rules plus Jacob's own notes (`pipeline/prompts/critic_rubric_notes.md`). Then it repairs and re-renders up to 2 times and keeps the best version. Repair calls now see the failing frames.
 - Runner (`pipeline.run`) with a queue, resume and private upload behind a wrong-channel guard. GitHub workflow `produce.yml` (manual trigger only).
@@ -31,26 +31,27 @@ Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on
 - **No music at all yet** in the 3D videos (sound effects only). There is no track library, the pick is not by mood, and there is no route for GitHub runs. Now Phase B1, Jacob's priority.
 - **The writing needs better hooks and endings** (Jacob, 1 Dec). Now Phase B2.
 - The workflow does not commit `shows/<slug>/`, which Jacob approved on 13 Nov (DECISIONS item 7b). Scripts and voices disappear with the 7-day artifact.
-- No way to supply topics. The 6 topics in `queue/pending/` are from 12 Nov: four of them are the sample topics already made, and "black hole bends light" is known to need props. There is no topic suggester and no warning when the queue runs low. The Pexels repo has both.
-- The cost per video is not measured. The estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) **leaves out the picture critic**. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
+- No way to supply topics. Six topics were in `queue/pending/` from 12 Nov. On 1 Dec, `22bfb3e` moved the four made sample topics and "black hole bends light" (known to need props) to `queue/samples/`, and `40117e8` added the five topics Jacob picked. `queue/pending/` now holds those five and "what if the sun vanished for a week" from 12 Nov (`85c3f42`). There is no topic suggester and no warning when the queue runs low. The Pexels repo has both.
+- The cost per video is not measured. The estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) now has a picture critic estimate too (`fa077bd`, ESTIMATE rows): about $0.35 typical and about $1.62 worst case, both with the storyboard. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
 - Nothing posts to Instagram or Facebook.
 
 **Out of date or inconsistent (docs, not code):**
-- `STATUS.md` ends on 17 Nov.
-- The repo is **public** on GitHub, but DECISIONS item 9 and STATUS say private. See open question Q1.
-- The README's prop and environment counts are out of date. `docs/KNOWN-PROBLEMS.md` still says "both repos exist only on this PC" (they were pushed on 13 Nov). STATUS's "Not done" list still includes the doc fixes that `afcfd97` made on 18 Nov.
+- `STATUS.md` ends on 17 Nov. (1 Dec: fixed in `3240efd`.)
+- The repo is **public** on GitHub, but DECISIONS item 9 still says private. See open question Q1. (1 Dec: STATUS no longer says private; its line 103 says Q1 is open.)
+- The README's prop and environment counts are out of date. `docs/KNOWN-PROBLEMS.md` still says "both repos exist only on this PC" (they were pushed on 13 Nov). STATUS's "Not done" list still includes the doc fixes that `afcfd97` made on 18 Nov. (1 Dec: fixed in `f671470` and `3240efd`.)
 - `produce.yml` exits red on code 3 (every topic needs props). This is a known problem.
 
 ## Path to the automated channel (in order)
 
 Each phase needs the one before it unless it says otherwise. Order agreed 1 Dec: A, then B1 (music), then B2 (writing), then B3 (sign-off). Voice is later. "Jacob" means only Jacob can do it: pushes, paid calls, accounts, secrets and uploads.
 
-### Phase A: tidy up (free, Claude Code, about one session)
+### Phase A: tidy up (free, Claude Code, about one session), DONE 1 Dec
 1. Bring `STATUS.md` up to date with 18 to 30 Nov: storyboard, critic, new environments and props, the restored round 3 samples, and the ice and desert runs.
 2. Fix the stale docs listed above: README counts, KNOWN-PROBLEMS, STATUS's "Not done" list, and DECISIONS item 9 once Q1 is answered.
 3. Add the critic's calls to the cost table in `docs/WRITER.md`, marked as an estimate.
 4. Replace the 6 old pending topics with new ones. Move the four that were already made and the black-hole topic out of `pending/`, or keep them as known tests if Jacob prefers.
 - Done when: STATUS matches the repo, and the tests still pass.
+- Done 1 Dec: step 1 is `3240efd`; step 2 is `f671470` (README and KNOWN-PROBLEMS; DECISIONS item 9 waits for Q1, which is still open); step 3 is `fa077bd`; step 4 is `22bfb3e` and `40117e8`.
 
 ### Phase B1: music (PRIORITY, Jacob 1 Dec; starts right after Phase A)
 Today the 3D videos have sound effects only. `pipeline/mix.py` already mixes a music bed (19 dB under the voice, 1 s fade in, 2 s fade out) when the runner finds a track listed in `assets/music/LEDGER.csv`. What is missing:
@@ -156,7 +157,7 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 - Check the exported project notes against AUDIT.md (item 10).
 - The docs acceptance test (task 9 below).
 - The visual gaps of the chameleon rebuild, and its stale render.
-- `docs/KNOWN-PROBLEMS.md` items: the writer's words-per-second mismatch, the QA crash reported as exit 1, and so on.
+- `docs/KNOWN-PROBLEMS.md` items: the writer's words-per-second mismatch and so on.
 
 ## Script research (1 Dec, for Phase B2)
 
@@ -199,19 +200,19 @@ A video is a `show.json`: a list of **shots**. Each shot picks an **environment*
 
 ## Tasks
 
-Status was tracked in STATUS.md (last updated 17 Nov); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
+Status is tracked in STATUS.md (last updated 1 Dec); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
 
 | # | Task | Who | Working means | Status (30 Nov) |
 |---|---|---|---|---|
 | 1 | Engine core: page, shots, anchors, actions, camera auto-framing, captions, overlays, checker, still tool, timeline tool, catalogue generator, starter props/envs, demo show | Opus | `node --test tests/` passes; demo show validates; I have looked at the contact sheet and it reads as 3D | DONE (11 Nov) |
 | 2 | Audio: Edge voice + exact word times, own-made sound effects, mix, loudness, mux | Sonnet | pytest passes; a mixed MP4 measures at the target loudness | DONE (11 Nov) |
 | 3 | Render tool (chunked, MP4) + prop gallery tool | Sonnet | a full 1080x1920 MP4 of the demo; time measured, also with 2 workers as a GitHub proxy | DONE (12 Nov); GitHub timing still unmeasured (Phase D) |
-| 4 | Prop library, in batches (space; earth and nature; micro and physics; everyday objects and figures; info-graphics) and more environments | Sonnet x3-4 in parallel | every prop appears in the gallery image and I have looked at it; catalogue regenerated | DONE, and grown: 75 props, 14 environments by 29 Nov |
+| 4 | Prop library, in batches (space; earth and nature; micro and physics; everyday objects and figures; info-graphics) and more environments | Sonnet x3-4 in parallel | every prop appears in the gallery image and I have looked at it; catalogue regenerated | DONE, and grown: 74 props, 14 environments by 29 Nov |
 | 5 | QA tool: black/frozen frames, props out of frame, text collisions, audio/video length, contact sheet | Sonnet | catches each deliberately broken test show | DONE; overlap checks added 26 Nov |
 | 6 | Writer: topic → script → show.json using the catalogue; checker-driven repair loop; safe fallback. Paid API calls are behind one function and mocked in tests | Opus or Sonnet | mocked tests pass; a helper acting as "the LLM" with only the real prompt produces a valid show for 2 topics | DONE in files mode; storyboard step added 18 Nov, picture critic 27-30 Nov; never run on the paid API (Phase C) |
 | 7 | Pipeline runner + private upload with wrong-channel guard + GitHub workflow (manual trigger only) | Sonnet | dry run end to end with `--no-upload`; guard unit test refuses a wrong channel | DONE locally; workflow never run (Phase D), no upload yet (Phase E) |
 | 8 | Sample videos: sky-blue remake (direct comparison with the old one), one "what if", one more | me + helpers | MP4 paths in STATUS.md; QA passes; I have watched frames and measured audio | DONE: round 3 samples restored with newer props 26 Nov; ice and desert test runs 30 Nov |
-| 9 | Docs written 2026-11-17; acceptance test (a fresh Sonnet helper adds a new prop and a new show using only the docs) still open. Docs for a weaker model: README, AUTHORING, HOW-IT-WORKS (one page), ASKING-CLAUDE, KNOWN-PROBLEMS | me + Sonnet | a fresh Sonnet helper adds a new prop and a new show using only the docs | PARTLY: docs written; acceptance test open; some docs now stale (Phase A) |
+| 9 | Docs written 2026-11-17; acceptance test (a fresh Sonnet helper adds a new prop and a new show using only the docs) still open. Docs for a weaker model: README, AUTHORING, HOW-IT-WORKS (one page), ASKING-CLAUDE, KNOWN-PROBLEMS | me + Sonnet | a fresh Sonnet helper adds a new prop and a new show using only the docs | PARTLY: docs written; acceptance test open; stale docs fixed 1 Dec (Phase A) |
 
 Order: 1 and 2 run now, in parallel (they share no files). 3, 4, 5 start when 1 lands. 6 and 7 after the catalogue has grown. 8 and 9 throughout.
 
