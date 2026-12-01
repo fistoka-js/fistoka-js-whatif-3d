@@ -4,7 +4,7 @@ Last updated: 2026-12-01. Covers the work up to commit `8e25ec8` (its message sa
 
 ## Where work stopped (read this first)
 - **Next is PLAN.md Phase B:** quality sign-off in free files mode. New topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
-- Phase A step 1 (this STATUS update) is done. Phase A steps 2 to 4 (README counts, KNOWN-PROBLEMS and DECISIONS fixes, the critic cost line in `docs/WRITER.md`, the pending-topic swap) come as separate commits after this one. Check `git log` for them.
+- Phase A steps 1 and 2 are done (step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9). Phase A steps 3 and 4 (the critic cost line in `docs/WRITER.md`, the pending-topic swap) come as separate commits. Check `git log` for them.
 - The writer now has a storyboard step and a picture critic (sections below). Neither has been tried with a real paid model. Only files mode (a Claude Code session answers the prompts) has been used.
 - Tests measured 1 Dec 2026 on `8e25ec8`: pytest 366 passed; `npm test` 387 tests, 387 pass, 0 fail, 0 skipped.
 - Pushed: `origin/main` is at `0084564`. `1e6cf21` (critic notes, second desert run), `8e25ec8` (PLAN.md) and the later Phase A commits are local only; check `git status -sb`. GitHub repo: `fistoka-js/fistoka-js-whatif-3d`. Every push needs a new yes from Jacob.
@@ -59,7 +59,7 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 - The notes file is the standing record. The critic has only been tested with a Claude Code session answering the files, not with the real API model.
 
 ## Props and environments
-- Counted on 1 Dec: the catalogue (`kit/catalog.json`) lists 74 props and 14 environments. `kit/props/` has 74 prop files plus `index.js` and a `lib` folder. `kit/envs/` has 14 environment files plus `index.js` and a `lib` folder. (PLAN.md says 75 prop files. The README still says 65 props and 7 environments.)
+- Counted on 1 Dec: the catalogue (`kit/catalog.json`) lists 74 props and 14 environments. `kit/props/` has 74 prop files plus `index.js` and a `lib` folder. `kit/envs/` has 14 environment files plus `index.js` and a `lib` folder. (PLAN.md says 75 prop files. The README now says 74 props and 14 environments.)
 - 7 new environments (29 Nov, `e383695`, cave tweak `b5f420c`): desert, arctic, street, forest, beach, cave, mountains. Each has a ground for props, and notes on which topics it suits. Options: desert, beach and mountains `time` (day or sunset); arctic and street `time` (day or night); forest `season` (summer or autumn); cave `skylight` (a daylight shaft, on or off). The writer is told to pick the background that matches the place, and studio or lab only for abstract mechanism scenes. Approved shows render identically. The older 7 are space, studio, sky, underwater, micro, lab and planet_surface.
 - New props, all in `kit/props/` and the catalogue: `marshmallow` (23 Nov, toast and squish), `magma_chamber` (23 Nov, cutaway volcano), `haze` (the prop `kit/props/haze.js`, not the studio background haze), `debris`, `hail`, `sparks` (26 Nov; particles are now only for tiny things), `crater`, `bullet` (29 Nov).
 - Reworked: `rock` (chiselled boulder, own glow), `arrow` (flat 2D-style), `iceberg` (angular by default; `tank: true` shows the bulk under a soft see-through sea with no box), `planet` (ocean bump: `ocean`, `ocean_lon`, `ocean_lat`, `ocean_color`), `lattice` (arrangement `hex` for ice), `lightning` (`from`/`to` runs the bolt from the cloud underside to a target). Brain uses `pulse` and house uses `lit`. The battery has a small "-" mark on its base cap.
@@ -100,7 +100,7 @@ In `E:\Youtube Project\whatif-3d\shows\`.
 - Wire prop (`39b78fe`, 17 Nov): `kit/props/wire.js`, a cable between two points with a `lift` bend, a floor clamp, end caps, an animatable `current` that sends charge dots along it, recolouring and labels at the middle. Auto-framing includes the lift. The circuit facts (battery 0.79 x its size tall to the cap top, bulb exactly its size, filament 0.65 x) live in the per-prop `notes` (for example `kit/props/battery.js`). `tests/part3b.test.mjs` checks them against the real props and `tests/py/test_prompt_rules.py` checks the prompt side. Leftovers are in `docs/KNOWN-PROBLEMS.md`.
 
 ## Not done
-- Phase A steps 2 to 4 of PLAN.md (see "Where work stopped"). In particular: README counts (65 props and 7 environments is out of date), `docs/KNOWN-PROBLEMS.md` still says both repos exist only on this PC, DECISIONS item 9 and the repo public or private question (PLAN.md Q1), the critic's cost in `docs/WRITER.md`, and the 6 old topics in `queue/pending/`.
+- Phase A steps 3 and 4 of PLAN.md (see "Where work stopped"): the critic's cost in `docs/WRITER.md` and the 6 old topics in `queue/pending/`. Step 2 (README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9) is done (see "Known problems" below). The repo public or private question (PLAN.md Q1) is still open: Jacob has not answered.
 - Phase B onward (PLAN.md): the quality sign-off, one paid API run, scheduling, publishing, and the rest of Phases C to G.
 - Never run for real (details in PLAN.md, "Never run for real"): no paid API call, `produce.yml` and `render-test.yml` have never run on GitHub, no upload (the second channel does not exist and `channel_id` is empty), nobody has listened to the sound effects.
 - Missing for hands-off running (details in PLAN.md, "Missing"): no schedule, private uploads only, no music on GitHub runs, the workflow does not commit `shows/<slug>/`, no topic supply, cost not measured, nothing posted to Instagram or Facebook.
@@ -114,9 +114,10 @@ In `E:\Youtube Project\whatif-3d\shows\`.
 
 ## Known problems
 The list lives in `docs/KNOWN-PROBLEMS.md` (grouped: writer, engine and props, picture checks, audio, workflow). It includes the wire dark wedge, the missing wire label test, and the RAM item.
+- Removed from `docs/KNOWN-PROBLEMS.md` on 1 Dec as fixed: both repos only on this PC (pushed 13 Nov, `DECISIONS-FOR-JACOB.md` items 1 and 2; `git remote -v` shows the `origin` for this repo); the `qa.mjs` crash counted as a normal step (`44dfb5d`: `run.py` now fails the step when no new `qa.json` is written); floating props sinking into the ground (`061d965`, 12 Nov: `show_system.md` tells the writer to lift `[floats]` props); plain rocks (`318f01b`, new rock prop). Reworded: the picture-check wait on low memory (retry added in `44dfb5d`). The old 2-chunk render test line was a duplicate marked superseded, so it was dropped with no fix commit.
 
 ## How to continue
-Say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A steps 2 to 4 come as separate commits after the STATUS update; check git log for them. Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
+Say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A steps 3 and 4 come as separate commits; check git log for them. Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
 
 ## History
 Older statements, replaced by the sections above.

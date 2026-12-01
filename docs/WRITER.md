@@ -113,12 +113,12 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    hold still between the words that need a change, and a second prop is added only when the sentence names it or something visibly happens to it (a single hero is fine).
    Its reply is written to `show.json` and checked with
    `node tools/validate.mjs --story-rules` (SPEC section 14: every sentence needs a change, no still
-   stretch over 3.5 s). The writer accepts a show only with no errors, neither of the checker's
-   subject warning (`story.scenes`: more than 6 scenes; `story.subject`, the 30% rule, is only a warning now: the picture critic judges it
-   ) and at least one dial bound to two or more things in one scene (`story.dial`, checked in
+   stretch over 3.5 s). The writer accepts a show only with no errors, without the checker's
+   `story.scenes` warning (more than 6 scenes; `story.subject`, the 30% rule, and `story.env`, ground life in a space environment, are only warnings now: the picture critic judges them)
+   and at least one dial bound to two or more things in one scene (`story.dial`, checked in
    `writer.py`). With a storyboard it is also checked against it (`coverage_problems`, tolerant on
    purpose): every storyboard prop type (or a gap's stand-in) is in the show; every storyboard text is a
-   label, text or count that shows it. The PROMPTS ask for a text kept until the idea changes (at least {{TEXT_SECONDS}} s) for every
+   label, text or count that shows it. The PROMPTS ask for a text kept until the idea changes (at least 2.5 s) for every
    spoken number with a unit, and a count only for a number without a unit. The CHECKER is more tolerant
    and also accepts a count. For example "2000 °C" is covered by the text "2000 °C" or "2000", or by a
    count to 2000 with unit "°C" or " degrees" (see `_overlay_tokens` and `text_covers` in `writer.py`).
@@ -173,8 +173,8 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
   example and its OUTPUT JSON. A read tool in this setup replaced long reads with summaries, so read
   in chunks (for example under 100 lines). A re-test that skipped the example made a slideshow, while
   the same show step redone after the full read followed one subject.
-- **api** (paid). The Anthropic API through the official Python SDK (`pip install anthropic`; it is not
-  in `pipeline/requirements.txt` yet). The key is read only from the `ANTHROPIC_API_KEY` environment
+- **api** (paid). The Anthropic API through the official Python SDK (`anthropic` is listed in
+  `pipeline/requirements.txt`). The key is read only from the `ANTHROPIC_API_KEY` environment
   variable; it is never read from a file or printed. The long fixed part of each prompt (rules,
   catalogue, examples) is sent as a cached system block, so repair rounds pay about a twentieth for it.
   Overload and rate-limit errors are retried (the SDK's own 2 retries, then 4 more waiting 5, 10, 20, 40 s).

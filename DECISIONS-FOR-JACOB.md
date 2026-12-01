@@ -96,6 +96,8 @@ Rules Jacob restated: work only inside `E:\Youtube Project`; never touch the Pex
 - **What:** private repos get 2-CPU runners and about 2,000 free minutes a month; public repos get 4-CPU runners, free and unlimited.
 - **Recommendation:** stay private for now (13 videos fit easily). Revisit only if render time becomes a problem.
 
+The repo is public on GitHub as of 30 Nov; waiting on Jacob (PLAN.md Q1).
+
 ### 10. The Claude Project notes
 - **What:** your "Youtube Automation" project notes (animation research, channel research, music selection) are not on this disk, so I audited without them.
 - **If you want them used:** export them into `E:\Youtube Project\notes\`.
