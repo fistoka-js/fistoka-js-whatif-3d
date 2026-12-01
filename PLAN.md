@@ -1,4 +1,4 @@
-# PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30)
+# PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30; music, writing and voice added 2026-12-01)
 
 Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on 17 Nov and does not cover anything from 18 to 30 Nov. Until it is updated, the "Where things stand" section below is the current picture.
 
@@ -28,7 +28,8 @@ Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on
 **Missing for a channel that runs by itself:**
 - No schedule. Both workflows are manual only.
 - Uploads are always **private**. Someone has to publish each video by hand in YouTube Studio.
-- No music on GitHub runs. Music files are git-ignored, so the runner has none (DECISIONS item 4).
+- **No music at all yet** in the 3D videos (sound effects only). There is no track library, the pick is not by mood, and there is no route for GitHub runs. Now Phase B1, Jacob's priority.
+- **The writing needs better hooks and endings** (Jacob, 1 Dec). Now Phase B2.
 - The workflow does not commit `shows/<slug>/`, which Jacob approved on 13 Nov (DECISIONS item 7b). Scripts and voices disappear with the 7-day artifact.
 - No way to supply topics. The 6 topics in `queue/pending/` are from 12 Nov: four of them are the sample topics already made, and "black hole bends light" is known to need props. There is no topic suggester and no warning when the queue runs low. The Pexels repo has both.
 - The cost per video is not measured. The estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) **leaves out the picture critic**. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
@@ -42,7 +43,7 @@ Read this first. Then `STATUS.md`, but note that `STATUS.md` was last updated on
 
 ## Path to the automated channel (in order)
 
-Each phase needs the one before it unless it says otherwise. "Jacob" means only Jacob can do it: pushes, paid calls, accounts, secrets and uploads.
+Each phase needs the one before it unless it says otherwise. Order agreed 1 Dec: A, then B1 (music), then B2 (writing), then B3 (sign-off). Voice is later. "Jacob" means only Jacob can do it: pushes, paid calls, accounts, secrets and uploads.
 
 ### Phase A: tidy up (free, Claude Code, about one session)
 1. Bring `STATUS.md` up to date with 18 to 30 Nov: storyboard, critic, new environments and props, the restored round 3 samples, and the ice and desert runs.
@@ -51,12 +52,49 @@ Each phase needs the one before it unless it says otherwise. "Jacob" means only 
 4. Replace the 6 old pending topics with new ones. Move the four that were already made and the black-hole topic out of `pending/`, or keep them as known tests if Jacob prefers.
 - Done when: STATUS matches the repo, and the tests still pass.
 
-### Phase B: quality sign-off in free files mode (Jacob watches)
-1. Run 3 to 5 new topics end to end (`pipeline.run --llm files --no-upload`) with the storyboard and critic on, and with no hand edits. **This is a proposal; Jacob sets the number.**
-2. Jacob watches each one and adds standing notes to `critic_rubric_notes.md`, as he did for ice and desert. Fix the prompts or props only for problems that come up more than once.
+### Phase B1: music (PRIORITY, Jacob 1 Dec; starts right after Phase A)
+Today the 3D videos have sound effects only. `pipeline/mix.py` already mixes a music bed (19 dB under the voice, 1 s fade in, 2 s fade out) when the runner finds a track listed in `assets/music/LEDGER.csv`. What is missing:
+1. **Tracks.** Reuse the YouTube Audio Library tracks Jacob already downloaded for the Pexels repo (`music/` there, with measured `start_at`, `gain_db` and mood tags in `music/tracks.yaml`). Only Audio Library tracks, never the Pixabay-looking files (DECISIONS item 4). **Jacob confirms which files are Audio Library**, and each gets one ledger row. Leave out tracks that `tracks.yaml` marks `unusable`.
+2. **Pick by mood, not by name.** The runner now picks "by a fixed choice from the slug". Instead:
+   - the script step returns a `music_mood` (a short fixed list, the way the Pexels repo does it);
+   - the picker scores each track's tags against that mood (Pexels: +10 for a match) and avoids the track used last time;
+   - the mix starts each track at its measured `start_at` (mix.py has one global `music_start` today).
+   Copy the logic. Do not change the Pexels repo.
+3. **Get the files to GitHub runs** without committing them, because this repo is public. Proposal (Jacob decides, Q7): a small **private** repo (for example `fistoka-js/music-library`) holding the mp3s, `tracks.yaml` and the ledger. The workflow checks it out with a read-only token stored as a secret. Alternatives: a private release asset, or no music on GitHub runs.
+4. **Listen.** Remix the three round 3 samples (volcano, earth, battery) with music and no other changes. Jacob listens for track choice, level under the voice and a clean start and end. A track shorter than the video loops with a hard cut (KNOWN-PROBLEMS), so check the track lengths too.
+- Done when: every new video gets a mood-matched, ledgered track locally, Jacob approves the level by ear, and the GitHub route is decided. The route is built in Phase D.
+
+### Phase B2: better writing (hooks and endings; Jacob 1 Dec)
+The script prompt (`pipeline/prompts/script_system.md`) came from the Pexels pipeline. All later tuning went into the pictures. Two concrete weaknesses compared with the research below:
+- **The hook is answered too early.** The prompt's own example settles the belief in sentence 2 ("That's the thing, they actually don't."), and step 2 ("Here is what really happens") follows right after. That closes the viewer's question in the first seconds.
+- **The ending is a new question,** not the payoff of the first one.
+Steps:
+1. Turn the research below into prompt rules. Keep every existing rule (length, one subject, a visible change per sentence, facts, deliver the hook):
+   - the hook opens one specific question in the first sentence (short, naming the subject);
+   - the body explains the mechanism but holds back the full answer;
+   - a second, smaller question opens about a third of the way in;
+   - the payoff answers the hook in plain words near the end;
+   - then ONE call to action, the comment question, after the payoff, never before it.
+   Optional, to test: a last line that leads back into the first line, so a replay feels continuous.
+2. Add `pipeline/prompts/script_notes.md`: Jacob's standing notes on writing, read by the script step and the storyboard reviewer the same way `critic_rubric_notes.md` works for pictures. Start it from the research. Jacob can add his own sources and notes to it at any time.
+3. Add checks the writer can test in code where possible (for example: the payoff sentence names the hook's subject; the comment line comes after it). Everything else goes to the storyboard reviewer.
+4. Regenerate the same 3 sample topics' scripts only (files mode). Jacob compares old and new scripts side by side before anything is rendered.
+- Done when: Jacob prefers the new scripts. Real proof comes later, from YouTube's "viewed vs. swiped away" and retention numbers once the channel is live (Phase F).
+
+### Phase B3: quality sign-off in free files mode (Jacob watches)
+Needs B1 and B2.
+1. Run 3 to 5 new topics end to end (`pipeline.run --llm files --no-upload`) with music, the new script rules, the storyboard and the critic on, and with no hand edits. **This is a proposal; Jacob sets the number.**
+2. Jacob watches each one and adds standing notes to `critic_rubric_notes.md` (pictures) or `script_notes.md` (words). Fix the prompts or props only for problems that come up more than once.
 3. Write down the bar in this file. For example: "N fresh topics in a row that Jacob would publish as they are."
 - Done when: the bar is met. **This is the main gate.** Paying per video only makes sense after it.
 - Dependency: the critic's judgement has only been tested with Claude Code answering the files. Phase C checks it with the real API model.
+
+### Voice: later (Jacob 1 Dec)
+Not part of Phase B. Kept on the list:
+- the Kokoro comparison sample (DECISIONS item 3);
+- the words-per-second mismatch (KNOWN-PROBLEMS);
+- Edge TTS's missing commercial licence.
+Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 
 ### Phase C: one paid API run (Jacob runs it)
 1. Prepare the single command and a cost estimate that includes the critic (DECISIONS items 7 and 7a, still to do). Jacob runs it at the `!` prompt.
@@ -100,7 +138,7 @@ Each phase needs the one before it unless it says otherwise. "Jacob" means only 
 - **Q4.** How often should it post (videos per week), and at what time?
 - **Q5.** What is the second channel's name, and when will you create it?
 - **Q6.** How should the ~$30 a month be split? Cross-posting may take $16 to $24 of it, which leaves little for paid writer calls if they turn out above the estimate.
-- **Q7.** Music on the 3D channel: get the files to GitHub runs some other way, or go without music (sound effects only)?
+- **Q7.** How should music reach GitHub runs: a private music repo (proposed in Phase B1), a private release asset, or none on GitHub? And which of the Pexels repo's tracks are YouTube Audio Library tracks?
 
 ## Risks
 
@@ -119,6 +157,16 @@ Each phase needs the one before it unless it says otherwise. "Jacob" means only 
 - The docs acceptance test (task 9 below).
 - The visual gaps of the chameleon rebuild, and its stale render.
 - `docs/KNOWN-PROBLEMS.md` items: the writer's words-per-second mismatch, the QA crash reported as exit 1, and so on.
+
+## Script research (1 Dec, for Phase B2)
+
+Sources found by chat Claude. Jacob may add his own. Points are paraphrased, and figures from marketing blogs are their own claims, not checked.
+- **Curiosity is a gap.** In Loewenstein's 1994 "The Psychology of Curiosity", curiosity comes from attention focused on a gap in what we know. It needs some starting knowledge: we are not curious about things we know nothing about. Small, specific gaps make the strongest pull. So the hook should name a familiar thing and ask one sharp question about it. (PBS NOVA summary: pbs.org/wgbh/nova/article/how-to-stimulate-curiosity/)
+- **The first one to two seconds decide the swipe.** Shorts guides agree on this: the first frame plus the first line is the hook. vidIQ suggests a spoken hook of about 5 to 10 words. The first frame must show what the words say; one case study blames lost viewers on a first frame that contradicted the narration. (vidiq.com/blog/post/viral-video-hooks-youtube-shorts/, hookproof blog)
+- **Open loops.** Open a question early and close it late. A second, smaller loop opened partway through keeps attention in the middle. Closing loops is what separates this from clickbait: the gap must close inside the video. (descript.com curiosity-gap guide, socialync open-loops guide)
+- **Endings: payoff, then (optionally) loop, then one call to action.** Answer the opening question in plain words; this is the part most often squeezed out when a script runs long. Put any request after the payoff, never before it, and use one request rather than a stack. (kineclip.com, how to end a short video)
+- **Loop endings.** Shorts replay automatically, so a last line that leads back into the first can win rewatches. It must still make sense on the first watch. Replays are not guaranteed to raise views, so test it. (vidiq.com looping guide; faceless.so loop guide)
+- **How to measure it once live:** YouTube Studio's "Viewed (vs. swiped away)" for Shorts measures the hook. Average percentage viewed and the retention graph measure the middle and the end. (support.google.com/youtube/answer/9314355)
 
 ---
 
