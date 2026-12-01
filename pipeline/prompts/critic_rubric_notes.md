@@ -16,3 +16,6 @@
 - When the words say day turns to night (after dark, at sunset, at night), the sky visibly darkens on those words, for example by cutting to the sky scene with time sunset or night; a bright day sky under words about night is wrong.
 - For layers under the ground (sand, soil, rock), use the terrain prop's own soil cross-section, not a stack of separate floating blocks.
 - Do not swing or spin a prop back and forth unless the words give a reason.
+- Good: the terrain prop's soil cross-section as a backdrop that spans the frame from side to side, with the main prop (for example a thermometer) standing in front of it.
+- Props in front of a ground backdrop must be fully visible above its surface: arrows are seen whole, never sinking into the sand, and the sun sits up in the sky, never on the ground. If they overlap, move the ground down or the props up.
+- A prop changes on the words that describe that change, never on an unrelated line (for example a thermometer drops from hot to cold on the word for cold, not on the closing "comment below" line).
