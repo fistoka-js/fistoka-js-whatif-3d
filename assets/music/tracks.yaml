@@ -42,16 +42,14 @@ rapid-unscheduled-disassembly.mp3:
   gain_db: -3.5
 red-shift.mp3:
   tags: [mysterious, dramatic, dark, space]
-  start_at: 25.3
-  gain_db: -3.3
+  unusable: true  # owner 1 Dec: too dark and ominous for an explainer; never picked
 singularity.mp3:
   tags: [cosmic, ambient, calm, space, wonder]
   start_at: 16.1
   gain_db: -3.2
 spaghettification.mp3:
   tags: [hopeful, wonder, bright, space]
-  start_at: 15.6
-  gain_db: -4.6
+  unusable: true  # owner 1 Dec: too dark and ominous for an explainer; never picked
 turn-in-the-sun.mp3:
   tags: [hopeful, wonder, inspirational, cinematic]
   start_at: 1.7
