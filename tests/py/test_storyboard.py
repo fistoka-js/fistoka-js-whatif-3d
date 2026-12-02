@@ -948,3 +948,12 @@ def test_code_check_problems_have_a_capped_budget_of_their_own(tmp_path):
     assert code == 1 and fake.purposes.count("storyboard-review") == 0
     assert fake.purposes.count(f"storyboard-repair{n}") == 1 and f"storyboard-repair{n + 1}" not in fake.purposes
     assert f"after {n} repair round(s)" in result(folder)["error"]
+
+
+def test_storyboard_step_gives_the_notes_to_the_review_call(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "script_notes", lambda: "- UNIQUE-NOTE-XYZ")
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-review": [REVIEW_PASS],
+                                           "show": [good_show]})
+    assert code == 0
+    system = next(c.system for c in fake.calls if c.purpose == "storyboard-review")
+    assert "UNIQUE-NOTE-XYZ" in system and "{{" not in system

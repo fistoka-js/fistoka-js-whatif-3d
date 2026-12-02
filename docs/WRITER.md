@@ -17,20 +17,21 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
 1. **Script and picture plan, together.** The model gets the topic, the script shape, the rules and the
    list of props (with what each can vary), and replies with `title`, `script`, `beats`, `description`,
    `tags`, `music_mood`, `feasible`, `mechanism_prop`, `missing`, `claims`.
-   - Script shape: hook (a belief or the question) -> "here is what really happens" -> ONE mechanism
-     followed through 2-3 zoom levels or stages -> one analogy shown as an object -> why it matters ->
-     closing question, then one required last line asking the viewer to comment their answer ("Comment your answer below."). One subject, one chain of cause and effect, 180-195 words counting that last line (the voice reads about
+   - Script shape: hook (ONE short question in the first sentence, at most 14 words, naming the subject; not answered) -> ONE mechanism
+     followed through 2-3 zoom levels or stages, holding back the full answer -> a second, smaller question about a third of the way in -> one analogy shown as an object ->
+     the payoff (answers the hook in plain words, naming its subject) -> ONE call to action, the required last line asking the viewer to comment their answer ("Comment your answer below."), never before the payoff. An optional loop-back (the comment line echoing the hook's words) is allowed only if it costs no words. One subject, one chain of cause and effect, 180-195 words counting that last line (the voice reads about
      3.3 words a second: voice stats of the sample shows ran 3.13 to 3.45 words a second, so 180 words is about 52 to 58 s and 195 words about 56 to 62 s; the aim is 186 words, which is about 54 to 59.5 s at those speeds, and a script over the 60 s limit is shortened).
    - `beats` has one entry per sentence: `subject` (the thing that stays on screen), `change` (what
      visibly changes while the sentence is spoken, as a verb; a camera move, a label, spin, bob, orbit, pulse or shake does not count) and `dial` (the number that drives it, if any).
-     The check is tiny on purpose: it flags a change only when it is empty or exactly one of a short fixed list of phrases (`NO_VISIBLE_CHANGE` in `pipeline/writer.py`: "none", "nothing happens", "stays the same", "spins", "zoom in", "the camera pulls back", "a label appears", ...), ignoring case, apostrophes and end punctuation (any non-letter, non-digit at either end).
+     Two shape checks run with it (`hook_and_comment_problems`): the first sentence must end with a question mark and be at most 18 words (`HOOK_MAX_WORDS`, a number picked by the author, not from a source; the prompt asks for 14 or fewer, `HOOK_PROMPT_WORDS`, and the problem text sent to the rewrite quotes 14, so the model sees one limit), and no sentence before the last may ask for a comment. A payoff check (a late sentence naming the hook's subject) is NOT in code: the beat "subject" is often a stand-in prop and the payoff may use a pronoun or a synonym, so it would give false alarms; the storyboard reviewer judges it using `script_notes.md`.
+     The beat check is tiny on purpose: it flags a change only when it is empty or exactly one of a short fixed list of phrases (`NO_VISIBLE_CHANGE` in `pipeline/writer.py`: "none", "nothing happens", "stays the same", "spins", "zoom in", "the camera pulls back", "a label appears", ...), ignoring case, apostrophes and end punctuation (any non-letter, non-digit at either end).
      Everything else passes, even when it is weak ("tilts up", "nothing moves except the lattice"); the show call and the story rules judge those.
      This is deliberate: a false alarm would use up the run's one rewrite, while a miss only gives a slightly weaker plan.
      If a sentence has no showable change, or the list
      does not match the sentences (a sentence ends at . ? or !, but not after a common abbreviation or a dotted initialism such as "U.S.", "U.S.A.", "Dr.", "Mr.", "e.g." or "etc."; the script prompt asks for none, so a real sentence ending in one joins the next; a wrong count, or a beat whose copied `sentence` is clearly another sentence, judged on whole words, so "No dye." is not "No paint." and a sentence under 5 words must be copied almost exactly; case, quotes and apostrophes of any kind, spacing, punctuation ("U.S." is "US"), a thousands separator ("1,000" is "1000"), curly quotes after a full stop, a beat's own number and a cut-short copy of a longer sentence are fine; one changed word such as "black" for "white" is not, and a sentence that is only a number is matched as that text), the script is sent back (`script-rewrite`) before it is voiced. The
      same check runs on the fact-check redraft and on a shortened script, but there is ONE rewrite per
      run in total. If it is still wrong, review.md and `writer.json` (`beats_note`) say "script has
-     sentences with no visible change" (or "the picture plan does not fit the script" for a wrong beat count or a missing subject), and the show call gets no plan (a wrong plan is worse than none).
+     sentences with no visible change" (or "the picture plan does not fit the script" for a wrong beat count or a missing subject), and the show call gets no plan (a wrong plan is worse than none). A script whose hook or comment line is still wrong after the rewrite is reported separately (review.md "STILL WRONG, the script shape", `writer.json` `shape_note` and `shape_problems`); the picture plan is fine then, and the show call still gets it.
    - If no prop can show the topic's central mechanism changing, the model answers `feasible: false` and
      one paragraph in `mechanism_prop` (what the needed prop looks like and what varies). Icons and bar
      charts are not allowed as a stand-in for the mechanism. The writer writes `NEEDS-PROPS.md` with that
@@ -39,7 +40,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
      a shorten) answers `feasible: false`. Then `review.md` says which call stopped the run, that no show
      was made and no voice is used, and shows the last script the run accepted (never an unchecked redraft
      or rewrite) with its own claims and fact check (NEEDS FACT CHECK if that check flagged anything). If no script was accepted yet (the first call, or the beat rewrite of the first script, answered not feasible), `review.md` is headed with the slug and says "No script was accepted", and `writer.json` has no title, description, tags or beats;
-     `writer.json` has no `beats_note` or `beat_problems` for it. Voice files left from an earlier run
+     `writer.json` has `beats_note` and `shape_note` as null and `beat_problems` and `shape_problems` as empty lists for it (nothing is reported about a script that is not used). Voice files left from an earlier run
      (a reset in files mode) are voiced again to match that script, and an old `show.json` is not listed
      under Files.
    Square-bracket notes are removed from the script.
@@ -64,8 +65,8 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
      question, the one-sentence answer, the hero prop, a plain summary, the scenes, and for EVERY sentence its
      scene, the objects on screen (catalogue prop, look, place, what it stands for), the change (a visible event on a named object: it appears, moves, breaks, flips, fills), the camera,
      on-screen texts (`words`, the phrase that `starts` it, the sentence at whose start it `ends`: kept until the idea changes, at least
-     2.5 s, the minimum always wins) and flows (`what`, `by` which prop, `from` and `to` prop names), plus the ending (closing
-     question, comment line, what the picture does in the 2.5 s tail). An object the catalogue cannot draw well
+     2.5 s, the minimum always wins) and flows (`what`, `by` which prop, `from` and `to` prop names), plus the ending (the payoff
+     sentence, comment line, what the picture does in the 2.5 s tail). An object the catalogue cannot draw well
      is a gap: `{"missing", "stand_in", "central"}`.
    - A code check (`storyboard_problems`): one entry per sentence; hook and answer not empty; hero is a prop
      the board uses (or a central gap's name); every ending field filled; objects on every sentence (at most 2
@@ -224,6 +225,8 @@ missing uses the default). The writer reads only these keys:
  "beat_rewrite": false,
  "beats_note": "script has sentences with no visible change, or the picture plan does not fit the script (when still wrong, else null)",
  "beat_problems": [],
+ "shape_note": "the script shape is still wrong (hook or comment line) (when still wrong, else null)",
+ "shape_problems": [],
  "needs_fact_check": false, "voice_seconds": 41.5,
  "voice_note": "empty text normally; says if the voice was shortened or accepted a little over 60 s",
  "mode": "api", "model": "claude-sonnet-5-5",
@@ -245,9 +248,9 @@ A run removes an old `writer.json`, `NEEDS-PROPS.md`, `review.md`, `storyboard.j
 ## Changing the prompts
 
 All model-facing text is in `pipeline/prompts/`. Edit it there; no code change is needed. The only sentences typed in `writer.py` are the short problem lines the code check adds to a repair prompt (for example "your last reply could not be read: ..." and the storyboard coverage misses).
-- `script_system.md`, `script_user.md`: the script shape and rules (hook, one mechanism, length, facts),
+- `script_system.md`, `script_user.md`: the script shape and rules (hook question, mechanism, second question, payoff, one call to action, length, facts),
   the beat list, the feasibility rule and the JSON shape. `{{CATALOG_NAMES}}` is filled with prop and
-  environment names and what each prop can vary. `script_rewrite_user.md`: the one send-back when a
+  environment names and what each prop can vary; `{{NOTES}}` is filled with `script_notes.md` (the owner's standing notes on writing, started from the research in PLAN.md; Jacob can add his own; a missing or empty file is fine; lines starting with `#` are ignored; `writer.script_notes()`). The storyboard review prompt (`storyboard_review_system.md`) gets the same notes. `script_rewrite_user.md`: the one send-back when a
   sentence has no showable change. `script_redraft_user.md`: the fact-check redraft (current script and
   beats plus the corrections).
 - `show_system.md`: the heart. How the engine works, a "how to think" procedure (the chain and the hero ->

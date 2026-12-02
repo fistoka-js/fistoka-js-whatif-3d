@@ -140,6 +140,46 @@ def read_prompt(name):
     return (PROMPTS / name).read_text(encoding="utf-8")
 
 
+NOTES_MAX_CHARS = 6000   # a chosen limit with no external source: far above a page of notes, far below a runaway file
+NOTES_MAX_BYTES = 65536  # 64 KB, a number picked by the author: only this much of the file is ever read
+
+
+def script_notes():
+    """The owner's writing notes (prompts/script_notes.md) without its '#' header lines. A missing or empty
+    file gives an empty string: the prompts still work."""
+    try:
+        with open(PROMPTS / "script_notes.md", "rb") as f:
+            raw = f.read(NOTES_MAX_BYTES + 1)
+    except OSError:
+        return ""
+    if len(raw) > NOTES_MAX_BYTES:                      # too big: keep whole lines, so no character is cut in half
+        raw = raw[:NOTES_MAX_BYTES]
+        raw = raw[:raw.rfind(b"\n")] if b"\n" in raw else raw
+        if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            raw = raw[:len(raw) // 2 * 2]               # UTF-16 needs an even byte count
+    try:
+        if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            text = raw.decode("utf-16")                 # Notepad "Unicode": the BOM picks the byte order
+        else:
+            text = raw.decode("utf-8-sig")              # -sig drops a BOM
+    except UnicodeDecodeError:
+        loose = raw.decode("utf-8", errors="replace")
+        if any(ord(c) > 127 and c != "\ufffd" for c in loose):
+            text = loose.replace("\ufffd", "")          # real UTF-8 with a stray bad byte: keep the good text
+        else:
+            try:
+                text = raw.decode("cp1252")             # a file saved as "ANSI" in Notepad
+            except UnicodeDecodeError:
+                return ""
+    if "\x00" in text:
+        return ""                                       # not a text file (e.g. UTF-16 without a BOM)
+    text = re.sub(r"[\x01-\x08\x0b-\x1f\x7f]", "", text)   # other control characters (\n and \t stay; \r goes with splitlines)
+    out = chr(10).join(l for l in text.splitlines() if not l.lstrip().startswith("#")).strip()
+    if len(out) > NOTES_MAX_CHARS:                      # the notes go into every script call
+        out = out[:NOTES_MAX_CHARS].rsplit(chr(10), 1)[0] + chr(10) + f"[notes cut at {NOTES_MAX_CHARS} characters]"
+    return out
+
+
 def fill(template, **values):
     for k, v in values.items():
         template = template.replace("{{" + k + "}}", str(v))
@@ -271,15 +311,52 @@ def _same_sentence(got, real):
     return False                                         # a changed key word ("black" for "white") is a different sentence
 
 
-def beat_problems(script, beats):
-    """Why a beat list cannot be used: missing, the wrong length, or a sentence with nothing that changes."""
+HOOK_MAX_WORDS = 18   # a chosen limit with no external source: looser than the prompt's 14, so a close call never costs the rewrite
+HOOK_PROMPT_WORDS = 14   # what script_system.md asks for ("at most 14 words"; the shorten and rewrite prompts say "one short question"); the problem text quotes THIS
+# A call to action in a body sentence: "comment" as the first word ("Comment now."), or "comment" in an imperative
+# position (after a comma, "please", "and" or "then") followed by one space-separated your/below/answer/guess/thoughts
+# ("..., comment your guess."). "Critics comment, your tea cools", "Tests of the comment answer many things" and
+# "Scientists comment that the answer lies below" do not match.
+_CTA_EARLY = re.compile(r"^\W*comment\b|(?:,\s*|\b(?:please|and|then)\s+)comment\s+(?:your|below|answer|guess|thoughts)\b", re.I)
+
+
+def hook_and_comment_problems(sents):
+    """Two small shape checks: the first sentence is a short question; the comment line is the last
+    sentence only (no earlier sentence asks for a comment, so the call to action never comes before the payoff)."""
+    problems = []
+    if sents and not (re.search(r"\?[!.?]*$", sents[0].rstrip("\"')”’ ")) and len(sents[0].split()) <= HOOK_MAX_WORDS):
+        problems.append(f"the first sentence \"{sents[0]}\" is the hook: it must be ONE short question "
+                        f"(at most {HOOK_PROMPT_WORDS} words) that names the subject")   # the check above only fails above HOOK_MAX_WORDS
+    for s in sents[:-1]:
+        if _CTA_EARLY.search(s):
+            problems.append(f"\"{s}\" asks for a comment before the end: the comment line comes only AFTER the "
+                            f"payoff, as the final sentence")
+    return problems
+
+
+def shape_problems(script):
+    """Script shape problems the rewrite should fix, but that do not make the beats wrong (one beat per sentence
+    stays valid): the last sentence does not ask for a comment, the hook is not a short question, a comment line comes early."""
     sents = script_sentences(script)
     problems = []
     if sents and "comment" not in sents[-1].lower():
         problems.append(f"the last sentence \"{sents[-1]}\" must ask viewers to answer in the comments "
                         f"(for example \"Comment your answer below.\")")
+    return problems + hook_and_comment_problems(sents)
+
+
+def beat_problems(script, beats):
+    """Why the script needs a rewrite: its shape problems, plus why a beat list cannot be used (missing, the wrong
+    length, or a sentence with nothing that changes). beats_block withholds the plan only for the beat-list part."""
+    return shape_problems(script) + beat_list_problems(script, beats)
+
+
+def beat_list_problems(script, beats):
+    """Only the beat-list problems: missing, the wrong length, a sentence mismatch, no subject or no change."""
+    sents = script_sentences(script)
+    problems = []
     if not beats:
-        return ["there is no beat list: give one beat per sentence"] + problems
+        return ["there is no beat list: give one beat per sentence"]
     if len(beats) != len(sents):
         problems.append(f"the beat list has {len(beats)} entries but the script has {len(sents)} sentences "
                         f"(a sentence ends at . ? or !): give exactly one beat per sentence, in order")
@@ -299,7 +376,7 @@ def beat_problems(script, beats):
 def beats_block(script, beats, n_sentences=None):
     """The beat list for the show prompt, one line per sentence; or a note when it is not usable.
     n_sentences: the number of sentences in the voiced words (the S numbers of the show prompt)."""
-    if not beats or beat_problems(script, beats) or (n_sentences is not None and len(beats) != n_sentences):
+    if not beats or beat_list_problems(script, beats) or (n_sentences is not None and len(beats) != n_sentences):
         return "(no usable picture plan came with this script: plan one change per sentence yourself)"
     lines = []
     for n, b in enumerate(beats, 1):
@@ -378,7 +455,7 @@ def show_system_prompt(cat=None):
 
 def script_system_prompt(cat=None):
     cat = cat or catalog_text.load_catalog()
-    return fill(read_prompt("script_system.md"), CATALOG_NAMES=catalog_names(cat))
+    return fill(read_prompt("script_system.md"), CATALOG_NAMES=catalog_names(cat), NOTES=script_notes())
 
 
 def show_user_prompt(title, words, script="", beats=None, board=None):
@@ -563,6 +640,7 @@ class NotFeasible(Exception):
 # Shown in writer.json and review.md when the beat check still fails after the one rewrite.
 BEATS_NOTE = "script has sentences with no visible change"
 BEATS_NOTE_OTHER = "the picture plan does not fit the script"
+SHAPE_NOTE = "the script shape is still wrong (hook or comment line)"   # the plan itself is fine; see shape_problems
 
 
 def beats_note(problems):
@@ -652,9 +730,16 @@ def check_beats(run, complete, system, draft, after, max_words=None):
 
 
 def left_beat_problems(run):
-    """What is still wrong with the final script's beat list (empty when it is usable)."""
+    """What is still wrong with the final script's beat list (empty when it is usable). Shape problems are
+    separate: left_shape_problems."""
     d = run.draft
-    return beat_problems(d.get("script", ""), d.get("beats") or []) if d.get("script") else []
+    return beat_list_problems(d.get("script", ""), d.get("beats") or []) if d.get("script") else []
+
+
+def left_shape_problems(run):
+    """What is still wrong with the final script's shape (hook, comment line); the picture plan is not at fault."""
+    script = run.draft.get("script", "")
+    return shape_problems(script) if script else []
 
 
 def write_script_step(run, complete, cat):
@@ -1217,7 +1302,7 @@ def storyboard_md(run, words):
             lines.append(f"- Flow: {f['what']} along the {f['by']}, from {f['from']} to {f['to']}")
         lines.append("")
     e = b["ending"]
-    lines += ["## Ending", f"- Closing question: {e['closing_question']}", f"- Comment line: {e['comment_line']}",
+    lines += ["## Ending", f"- Payoff (answers the hook): {e['closing_question']}", f"- Comment line: {e['comment_line']}",
               f"- After the last word: {e['tail']}", ""]
     if not sb["fresh"]:
         lines += ["NOTE: the last repair reply could not be read, so this is an older version of the plan.", ""]
@@ -1237,6 +1322,10 @@ def _save_storyboard(run, words):
     (run.folder / "storyboard.md").write_text(storyboard_md(run, words), encoding="utf-8")
 
 
+def review_system_prompt(names, nums):
+    return fill(read_prompt("storyboard_review_system.md"), CATALOG_NAMES=names, NOTES=script_notes(), **nums)
+
+
 def storyboard_step(run, complete, cat, words):
     """Storyboard call -> code check -> review call -> up to storyboard_repairs repair rounds. Accepted:
     run.storyboard["board"] is the plan the show call builds. Still failing: RuntimeError (exit 1). A central
@@ -1247,7 +1336,7 @@ def storyboard_step(run, complete, cat, words):
     names = catalog_names(cat)
     nums = dict(TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}", TAIL=f"{TAIL_SECONDS:g}")
     system = fill(read_prompt("storyboard_system.md"), CATALOG=catalog_text.props_text(cat).strip(), **nums)
-    review_system = fill(read_prompt("storyboard_review_system.md"), CATALOG_NAMES=names, **nums)
+    review_system = review_system_prompt(names, nums)
     lines = sentence_lines(words)
     original = fill(read_prompt("storyboard_user.md"), TITLE=run.draft.get("title") or run.topic, TOPIC=run.topic,
                     SENTENCES=lines, BEATS=beats_block(run.draft.get("script", ""), run.draft.get("beats"),
@@ -1693,6 +1782,12 @@ def _beats_md(run):
         # Only say what the show call got when there was one (run.history has one line per show attempt).
         lines.append(f"- STILL WRONG, {beats_note(left)}"
                      + (" (the show call got no plan)" if run.history else "") + ": " + "; ".join(left))
+    shape = reported_shape_problems(run)
+    if shape:
+        # The plan is withheld only for beat-list problems, so the show call got it when `left` is empty.
+        lines.append(f"- STILL WRONG, {SHAPE_NOTE}"
+                     + (" (the show call still got the picture plan)" if run.history and not left else "")
+                     + ": " + "; ".join(shape))
     return "\n".join(lines)
 
 
@@ -1718,6 +1813,11 @@ def reported_beat_problems(run):
     """left_beat_problems, except when the run stopped for props: then no show is made from this script,
     so its beat list does not matter and nothing is reported (review.md, writer.json beats_note)."""
     return [] if run.status == "needs_props" else left_beat_problems(run)
+
+
+def reported_shape_problems(run):
+    """left_shape_problems, with the same rule: nothing is reported when the run stopped for props."""
+    return [] if run.status == "needs_props" else left_shape_problems(run)
 
 
 def _audit_md(audit):
@@ -1749,6 +1849,8 @@ def review_text(run):
         lines += ["NEEDS FACT CHECK", ""]
     if reported_beat_problems(run):
         lines += [beats_note(reported_beat_problems(run)).upper() + " (see Picture plan)", ""]
+    if reported_shape_problems(run):
+        lines += [SHAPE_NOTE.upper() + " (see Picture plan)", ""]
     stopped = run.status == "needs_props"
     # no accepted script: the title would come from a rejected reply, so head the page with the slug instead
     lines += [f"# Review: {run.slug if stopped and no_audited_script(run) else d.get('title') or run.topic}", "",
@@ -1850,6 +1952,9 @@ def writer_json(run):
         # Never set when the run stopped for props (no show is made from this script).
         "beats_note": beats_note(reported_beat_problems(run)),
         "beat_problems": reported_beat_problems(run),
+        # Set when the final script's hook or comment line is still wrong (the picture plan is not at fault).
+        "shape_note": SHAPE_NOTE if reported_shape_problems(run) else None,
+        "shape_problems": reported_shape_problems(run),
         "qa": run.qa.get("result"),
         # True when the picture check was tried but never ran: pipeline/run.py then uploads only after a fresh,
         # passing final check of the video.

@@ -3,10 +3,10 @@
 Last updated: 2026-12-01. Covers the work up to commit `8e25ec8` (its message says "current state (30 Nov)"; its commit date is 1 Dec). Task numbers match PLAN.md. The master plan is PLAN.md, section "Path to the automated channel".
 
 ## Where work stopped (read this first)
-- **Next is PLAN.md Phase B:** quality sign-off in free files mode. New topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
+- **Next is PLAN.md Phase B2 step 4** (regenerate three scripts for comparison), then B3. Phase B is the quality sign-off in free files mode: new topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
 - Phase A is done (step 1: this file; step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9; step 3: the critic cost estimate in `docs/WRITER.md`; step 4, the pending-topic swap: five old topics moved to `queue/samples/`, and Jacob picked five new ones, now in `queue/pending/` with the Sun topic, 6 pending). Steps come as separate commits. Check `git log` for them.
 - The writer now has a storyboard step and a picture critic (sections below). Neither has been tried with a real paid model. Only files mode (a Claude Code session answers the prompts) has been used.
-- Tests measured 1 Dec 2026 on `8e25ec8`: pytest 366 passed; `npm test` 387 tests, 387 pass, 0 fail, 0 skipped.
+- Tests: pytest 396 passed (measured 2 Dec 2026 on the working tree with the uncommitted Phase B2 changes); `npm test` (measured 1 Dec 2026 on `8e25ec8`) 387 tests, 387 pass, 0 fail, 0 skipped.
 - Pushed: `origin/main` is at `0084564`. `1e6cf21` (critic notes, second desert run), `8e25ec8` (PLAN.md) and the later Phase A commits are local only; check `git status -sb`. GitHub repo: `fistoka-js/fistoka-js-whatif-3d`. Every push needs a new yes from Jacob.
 - The approved chameleon video for side-by-side comparison: `E:\Youtube Project\youtube-3d-pipeline\kit\render\chameleon-1080-stage2-final.mp4` (61 s, 1080x1920, Andrew +12% voice at about -32 LUFS). Read only; never write in that folder.
 
@@ -67,7 +67,7 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 
 ## Longer scripts and bigger captions (18 Nov, `eabff15`)
 - Scripts are 180 to 195 words (aim 186). The voice is about 55 to 59 s, capped at 60 s. Up to 62 s is accepted with a note. Over 62 s fails clearly. A word floor stops the shorten step (and a rewrite after it) from cutting a script too short. The floor is checked in code with a 5-word tolerance.
-- The script ends with the closing question and then a spoken "comment your answer below" line. The beat rules check it.
+- The script ends with the payoff that answers the hook and then a spoken "comment your answer below" line. The beat rules check it.
 - The video keeps a 2.5 s tail after the last word. `demo-sky` and `demo-dial` keep 0.4 and the gallery pins 0.4. The longest video is 64.5 s.
 - Captions: font about 15 percent bigger, raised about 7 percent of the frame. The safe area at the bottom is 28 percent. Caption chunks are at most 19 characters, so they cannot wrap to 3 rows.
 - A new test checks every non-scratch show folder, with tests for the floor, the 62 s rule and the tail constants.
@@ -97,6 +97,7 @@ In `E:\Youtube Project\whatif-3d\shows\`.
 - If no prop can show the mechanism (`feasible: false`), the writer writes `NEEDS-PROPS.md`, exits with code 3, and the topic goes to `queue/needs-props/`.
 - A fallback (slideshow) show counts as a failed topic in `run.py` unless `--allow-fallback` is given, and upload refuses a fallback show.
 - Files mode (no API) works. A fresh agent must read the whole worked example; `docs/WRITER.md` says so.
+- Script shape (Phase B2 steps 1-3 are done; step 4, regenerating three scripts for comparison, is next): hook = ONE short question, payoff answers it, the comment line comes last; `shape_problems` (which includes the comment-last check; `hook_and_comment_problems` covers the hook and an early comment request) sends a script back for a rewrite if not. Jacob's own writing notes live in `pipeline/prompts/script_notes.md` and are read by the script step and the storyboard reviewer.
 - Wire prop (`39b78fe`, 17 Nov): `kit/props/wire.js`, a cable between two points with a `lift` bend, a floor clamp, end caps, an animatable `current` that sends charge dots along it, recolouring and labels at the middle. Auto-framing includes the lift. The circuit facts (battery 0.79 x its size tall to the cap top, bulb exactly its size, filament 0.65 x) live in the per-prop `notes` (for example `kit/props/battery.js`). `tests/part3b.test.mjs` checks them against the real props and `tests/py/test_prompt_rules.py` checks the prompt side. Leftovers are in `docs/KNOWN-PROBLEMS.md`.
 
 ## Not done

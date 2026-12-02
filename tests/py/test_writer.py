@@ -11,7 +11,9 @@ from types import SimpleNamespace
 import pytest
 
 from pipeline import fallback, llm, writer
-from pipeline import music
+from pipeline import catalog_text, music
+
+REAL_PROMPTS = Path(writer.__file__).parent / "prompts"
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 
@@ -571,7 +573,7 @@ def test_an_old_needs_props_file_is_removed_at_the_start(tmp_path):
 
 
 # Ten short sentences (5 words each, 1.75 s with fake_voice), for a one-shot-per-sentence slideshow.
-TEN = " ".join([f"The {w} slowly glows now." for w in
+TEN = " ".join([f"The {w} slowly glows now?" if w == "moon" else f"The {w} slowly glows now." for w in
                 ("moon", "sea", "sky", "rock", "tide", "wave", "sand", "star", "wind")] + ["Please comment your answer below."])
 TEN_CLAIM = {"claim": "c", "quote": "The moon slowly glows now", "verdict": "supported", "note": ""}
 
@@ -663,11 +665,11 @@ def test_validate_show_passes_the_story_flag(monkeypatch):
 
 def test_script_prompt_has_the_shape_beats_and_mechanism_rules():
     text = writer.script_system_prompt()
-    for must in ("SCRIPT SHAPE", "HOOK", "ONE mechanism", "2 or 3 zoom levels", "ONE ANALOGY", "WHY IT MATTERS",
-                 "closing question", "180 to 195 words", "3.3 words per second", "before 60 seconds", '"beats"', '"subject"', '"change"',
+    for must in ("SCRIPT SHAPE", "HOOK", "ONE mechanism", "2 or 3 zoom levels", "ONE ANALOGY", "PAYOFF",
+                 "ONE call to action", "180 to 195 words", "3.3 words per second", "before 60 seconds", '"beats"', '"subject"', '"change"',
                  '"dial"', '"mechanism_prop"', "icons, bar charts", "[can vary: spacing"):
         assert must in text, must
-    assert "{{" not in text
+    assert "{{" not in text and "STANDING NOTES ON WRITING" in text
 
 
 # ---------------------------------------------------------------- files mode
@@ -1031,7 +1033,7 @@ def test_beats_note_names_the_real_problem():
 
 # ---------------------------------------------------------------- round-5 review fixes
 
-LONG_SCRIPT = " ".join(["The Moon pulls the oceans every single day."] * 25 + ["Please comment your answer below every single day."])   # 208 words, about 66 s
+LONG_SCRIPT = " ".join(["Does the Moon pull the oceans every day?"] + ["The Moon pulls the oceans every single day."] * 24 + ["Please comment your answer below every single day."])   # 208 words, about 66 s
 MOON_CLAIM = {"claim": "c", "quote": "The Moon pulls the oceans", "verdict": "supported", "note": ""}
 MOON_BAD = dict(MOON_CLAIM, verdict="unsupported", note="needs a source")
 
@@ -1134,7 +1136,7 @@ def test_beat_sentences_match_whole_words_and_short_sentences_must_be_copied():
     assert match("2 moons collide.", "2 moons collide.", 2)
     assert match("Earths tilt would wobble.", "Earth's tilt would wobble.", 1)
     # The chameleon script with every beat shifted by one is caught.
-    script = "No paint. No dye. Comment below."
+    script = "No paint? No dye. Comment below."
     sents = writer.script_sentences(script)
     shifted = [{"sentence": s, "subject": "skin", "change": "the lattice spreads", "dial": ""}
                for s in sents[1:] + sents[:1]]
@@ -1278,6 +1280,20 @@ def test_not_feasible_rewrite_after_a_shorten_does_not_report_a_voice_or_show(tm
     assert r["beats_note"] is None and r["beat_problems"] == [] and r["needs_fact_check"] is False
 
 
+def test_a_needs_props_stop_reports_no_shape_problem(tmp_path):
+    script = SCRIPT.replace("What if the Moon vanished tonight?", "The Moon vanished tonight.")   # hook is not a question
+    assert writer.shape_problems(script)
+    code, folder, fake = run_writer(tmp_path, {
+        "script": [script_reply(script)], "script-rewrite": [script_reply(script)],                # the one rewrite fixes nothing
+        "audit": [audit_reply(GOOD_CLAIM, dict(BAD_CLAIM, verdict="contradicted"))], "script-redraft": [NOT_FEASIBLE]})
+    assert code == 3 and fake.purposes == ["script", "script-rewrite", "audit", "script-redraft"]
+    review = (folder / "review.md").read_text(encoding="utf-8")
+    assert script in review                                                 # the script with the shape problem is the one shown
+    assert "script shape" not in review.lower() and writer.SHAPE_NOTE.upper() not in review
+    r = result(folder)
+    assert r["status"] == "needs_props" and r["shape_note"] is None and r["shape_problems"] == []
+
+
 def test_not_feasible_rewrite_of_the_first_script_says_nothing_was_accepted(tmp_path):
     bad = beats_for(SCRIPT)
     bad[3]["change"] = "none"
@@ -1346,7 +1362,7 @@ def _shorten_target(tmp_path, script):
 def _one_sentence(n):
     """A script of exactly n words, in short sentences (so the test show's shots stay short)."""
     whole, rest = divmod(n - 2, 5)           # the last 2 words are the comment line every script must end with
-    return " ".join(["The Moon pulls the oceans."] * whole + ([" ".join(["Tides"] * (rest - 1) + ["fall."])]
+    return " ".join(["Does the Moon pull tides?"] + ["The Moon pulls the oceans."] * (whole - 1) + ([" ".join(["Tides"] * (rest - 1) + ["fall."])]
                                                                if rest else []) + ["Comment below."])
 
 
@@ -1547,11 +1563,11 @@ def test_the_shorten_target_is_never_above_the_script_nor_below_the_floor(tmp_pa
 
 
 def test_the_last_sentence_must_ask_for_a_comment(tmp_path):
-    problems = writer.beat_problems("The tide rises. Follow for more.", beats_for("The tide rises. Follow for more."))
+    problems = writer.beat_problems("Why does the tide rise? Follow for more.", beats_for("Why does the tide rise? Follow for more."))
     assert len(problems) == 1 and "comment" in problems[0] and "Follow for more." in problems[0]
-    assert writer.beat_problems("The tide rises. Comment below.", beats_for("The tide rises. Comment below.")) == []
-    bad = "The Moon pulls the oceans. Follow for more science."
-    good = "The Moon pulls the oceans. Comment your answer below."
+    assert writer.beat_problems("Why does the tide rise? Comment below.", beats_for("Why does the tide rise? Comment below.")) == []
+    bad = "Does the Moon pull the oceans? Follow for more science."
+    good = "Does the Moon pull the oceans? Comment your answer below."
     code, folder, fake = run_writer(tmp_path, {
         "script": [script_reply(bad)], "script-rewrite": [script_reply(good)],
         "audit": [audit_reply(MOON_CLAIM)], "show": [good_show]})
@@ -1671,3 +1687,196 @@ def test_qa_off_in_settings_is_not_flagged(tmp_path):
     code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
                                                "show": [good_show]}, settings={"qa": False})
     assert code == 0 and result(folder)["qa_not_run"] is False
+
+
+# ---------------------------------------------------------------- script shape checks and the writing notes
+
+def test_the_hook_must_be_one_short_question():
+    ok = ["Why is the sky blue?", "The air scatters blue light.", "Comment your answer below."]
+    assert writer.hook_and_comment_problems(ok) == []
+    belief = writer.hook_and_comment_problems(["Chameleons match their surroundings.", "Comment below."])
+    assert len(belief) == 1 and "must be ONE short question" in belief[0]
+    long_q = " ".join(["word"] * writer.HOOK_MAX_WORDS) + " more?"
+    assert writer.hook_and_comment_problems([long_q, "Comment below."])
+    at_limit = " ".join(["word"] * (writer.HOOK_MAX_WORDS - 1)) + " more?"
+    assert writer.hook_and_comment_problems([at_limit, "Comment below."]) == []
+    assert writer.hook_and_comment_problems(['Why is it "blue"?"', "Comment below."]) == []
+    for q in ("What if the Moon vanished?!", "What if the Moon vanished?.", "What if the Moon vanished??"):
+        assert writer.hook_and_comment_problems([q, "Comment below."]) == []
+    assert writer.hook_and_comment_problems(["What if the Moon vanished!", "Comment below."])
+    assert writer.hook_and_comment_problems(["What if the Moon vanished?! Yes", "Comment below."])
+
+
+def test_the_comment_line_comes_only_at_the_end():
+    early = ["Why is the sky blue?", "Comment your answer below.", "Air scatters blue light.", "Comment below."]
+    found = writer.hook_and_comment_problems(early)
+    assert len(found) == 1 and "AFTER the payoff" in found[0]
+    # a plain use of the word is not a false alarm
+    assert writer.hook_and_comment_problems(["Why is the sky blue?", "A comment in a book is no cause.", "Comment below."]) == []
+    assert writer.hook_and_comment_problems([]) == []
+    for fine in ("Scientists comment that the answer lies below the surface.", "Divers comment on what is below.",
+                 "The reviewers comment that your tea cools."):
+        assert writer.hook_and_comment_problems(["Why is the sky blue?", fine, "Comment below."]) == []
+    for fine in ("Critics comment, your tea cools.", "Tests of the comment answer many things."):
+        assert writer.hook_and_comment_problems(["Why is the sky blue?", fine, "Comment below."]) == [], fine
+    for cta in ("Comment your answer below.", "Tell me below, comment your guess.", "Comment now.", "Below, comment your answer.",
+                "Please comment below."):
+        assert writer.hook_and_comment_problems(["Why is the sky blue?", cta, "Comment below."]), cta
+
+
+def test_beat_problems_reports_the_shape_checks_too():
+    script = "Chameleons change colour. Comment below."
+    found = writer.beat_problems(script, beats_for(script))
+    assert len(found) == 1 and "hook" in found[0]
+
+
+def test_a_shape_only_problem_still_gives_the_picture_plan_and_triggers_the_rewrite(tmp_path):
+    script = SCRIPT.replace("What if the Moon vanished tonight?", "The Moon vanished tonight.")    # hook is not a question
+    beats = beats_for(script)
+    assert writer.shape_problems(script) and writer.beat_problems(script, beats)
+    assert writer.beat_list_problems(script, beats) == []
+    assert "no usable picture plan" not in writer.beats_block(script, beats)
+    no_comment = "Why is it so? The skin shifts."                              # no comment line at all
+    assert writer.shape_problems(no_comment)
+    assert "no usable picture plan" not in writer.beats_block(no_comment, beats_for(no_comment))
+    # the rewrite is still asked for; a rewrite that leaves the shape wrong keeps the plan for the show step
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply(script)], "script-rewrite": [script_reply(script)],
+                                               "audit": [audit_reply(GOOD_CLAIM)], "show": [good_show]})
+    assert code == 0
+    assert fake.purposes[:2] == ["script", "script-rewrite"]
+    assert "no usable picture plan" not in fake.calls[-1].user
+    # review.md and writer.json blame the shape, never the picture plan (the show call DID get the plan)
+    r = result(folder)
+    review = (folder / "review.md").read_text(encoding="utf-8")
+    assert r["beats_note"] is None and r["beat_problems"] == []
+    assert r["shape_note"] == writer.SHAPE_NOTE and any("hook" in p for p in r["shape_problems"])
+    assert "STILL WRONG, the script shape is still wrong" in review
+    assert "the show call still got the picture plan" in review
+    assert "does not fit" not in review.lower() and "got no plan" not in review
+    assert writer.SHAPE_NOTE.upper() in review
+
+
+def test_a_beat_list_only_leftover_is_not_called_a_shape_problem(tmp_path):
+    bad = beats_for(SCRIPT)
+    bad[3]["change"] = "none"
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply(beats=bad)], "script-rewrite": [script_reply(beats=bad)],
+                                               "audit": [audit_reply(GOOD_CLAIM)], "show": [good_show]})
+    assert code == 0
+    r = result(folder)
+    review = (folder / "review.md").read_text(encoding="utf-8")
+    assert r["beats_note"] == writer.BEATS_NOTE and r["beat_problems"]
+    assert r["shape_note"] is None and r["shape_problems"] == []
+    assert "STILL WRONG, script has sentences with no visible change (the show call got no plan)" in review
+    assert "script shape" not in review.lower()
+
+
+def test_a_shape_and_beat_list_leftover_are_both_reported_truthfully(tmp_path):
+    script = SCRIPT.replace("What if the Moon vanished tonight?", "The Moon vanished tonight.")
+    bad = beats_for(script)
+    bad[3]["change"] = "none"
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply(script, beats=bad)],
+                                               "script-rewrite": [script_reply(script, beats=bad)],
+                                               "audit": [audit_reply(GOOD_CLAIM)], "show": [good_show]})
+    assert code == 0
+    r = result(folder)
+    review = (folder / "review.md").read_text(encoding="utf-8")
+    assert r["beats_note"] == writer.BEATS_NOTE and r["beat_problems"]
+    assert r["shape_note"] == writer.SHAPE_NOTE and r["shape_problems"]
+    assert "STILL WRONG, script has sentences with no visible change (the show call got no plan)" in review
+    assert "STILL WRONG, the script shape is still wrong" in review
+    assert "the show call still got the picture plan" not in review      # the plan was withheld here
+    assert writer.BEATS_NOTE.upper() in review and writer.SHAPE_NOTE.upper() in review
+
+
+def test_the_hook_problem_text_quotes_the_prompt_limit_but_the_check_uses_the_loose_one():
+    assert writer.HOOK_PROMPT_WORDS == 14 and writer.HOOK_MAX_WORDS == 18
+    text = writer.hook_and_comment_problems(["The Moon vanished tonight.", "Comment below."])[0]
+    assert "at most 14 words" in text and "18" not in text
+    q16 = " ".join(["word"] * 15) + " more?"                                     # 16 words: over the prompt's 14, within 18
+    assert writer.hook_and_comment_problems([q16, "Comment below."]) == []
+
+
+def test_a_beat_list_problem_still_withholds_the_picture_plan():
+    script = "Why is it so? The skin shifts. Comment below."
+    assert "no usable picture plan" in writer.beats_block(script, beats_for(script)[:2])        # wrong count
+    assert "no usable picture plan" in writer.beats_block(script, beats_for(script, change="none"))
+    assert "no usable picture plan" in writer.beats_block(script, [])
+    assert "no usable picture plan" not in writer.beats_block(script, beats_for(script))
+    assert writer.beat_problems(script, [])[0].startswith("there is no beat list")
+
+
+def test_script_notes_file_present_empty_and_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "PROMPTS", tmp_path)
+    assert writer.script_notes() == ""                                   # missing
+    (tmp_path / "script_notes.md").write_text("", encoding="utf-8")
+    assert writer.script_notes() == ""                                   # empty
+    (tmp_path / "script_notes.md").write_text("# header for Jacob\n- one note\n  # another header\n- two\n", encoding="utf-8")
+    assert writer.script_notes() == "- one note\n- two"                 # present: '#' lines dropped
+
+
+def test_script_notes_reach_the_script_and_review_prompts(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "PROMPTS", tmp_path)
+    for name in ("script_system.md", "storyboard_review_system.md"):
+        shutil.copy(REAL_PROMPTS / name, tmp_path / name)
+    (tmp_path / "script_notes.md").write_text("# header\n- UNIQUE-NOTE-XYZ\n", encoding="utf-8")
+    cat = catalog_text.load_catalog()
+    nums = dict(TEXT_SECONDS="2", TAIL="1")
+    for text in (writer.script_system_prompt(cat), writer.review_system_prompt(writer.catalog_names(cat), nums)):
+        assert "UNIQUE-NOTE-XYZ" in text and "{{" not in text and "# header" not in text
+
+
+def test_script_notes_strip_control_characters_keep_utf8_and_cap_the_length(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "PROMPTS", tmp_path)
+    (tmp_path / "script_notes.md").write_bytes("- a\x07b\x1bc\x7f\td\r\n- caf\u00e9\n".encode("utf-8"))
+    assert writer.script_notes() == "- abc\td\n- caf\u00e9"                 # control characters gone, tab and accents kept
+    (tmp_path / "script_notes.md").write_bytes("- caf\u00e9 note ".encode("utf-8") + b"\x81 here\n")
+    assert writer.script_notes() == "- caf\u00e9 note  here"                  # one stray bad byte in a UTF-8 file: no mojibake
+    (tmp_path / "script_notes.md").write_text("\n".join(f"- note number {i}" for i in range(2000)), encoding="utf-8")
+    cut = writer.script_notes()
+    assert cut.endswith(f"[notes cut at {writer.NOTES_MAX_CHARS} characters]")
+    assert len(cut) <= writer.NOTES_MAX_CHARS + 60 and cut.splitlines()[-2].startswith("- note number ")
+    assert cut.splitlines()[-2].split()[-1].isdigit()                       # cut at a line boundary, not mid-line
+
+
+def test_script_notes_read_only_a_bounded_part_of_a_huge_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "PROMPTS", tmp_path)
+    line = "- caf\u00e9 note\n"
+    (tmp_path / "script_notes.md").write_bytes((line * (writer.NOTES_MAX_BYTES // 5)).encode("utf-8"))   # several times the bound
+    out = writer.script_notes()
+    assert out.startswith("- caf\u00e9 note") and "\ufffd" not in out and out.endswith(f"[notes cut at {writer.NOTES_MAX_CHARS} characters]")
+    big16 = (line * (writer.NOTES_MAX_BYTES // 4)).encode("utf-16")                                    # UTF-16 over the bound
+    (tmp_path / "script_notes.md").write_bytes(big16)
+    assert writer.script_notes().startswith("- caf\u00e9 note")
+
+
+def test_the_shipped_script_notes_file_is_not_empty():
+    notes = writer.script_notes()                                         # the real pipeline/prompts folder
+    assert notes.startswith("- ") and "Curiosity is a gap" in notes
+
+
+def test_script_notes_survive_a_bom_and_bad_bytes(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "PROMPTS", tmp_path)
+    (tmp_path / "script_notes.md").write_bytes(b"\xef\xbb\xbf# header\n- note\n")
+    assert writer.script_notes() == "- note"                             # BOM before the header is dropped
+    (tmp_path / "script_notes.md").write_bytes(b"- caf\xe9 not utf-8\n")
+    assert writer.script_notes() == "- café not utf-8"               # saved as ANSI: read as cp1252, not dropped
+    (tmp_path / "script_notes.md").write_bytes(b"- bad \x81 byte\n")     # undefined in cp1252 too: no crash
+    assert writer.script_notes() == ""
+
+
+def test_rewrite_prompts_allow_fixing_a_wrong_hook():
+    for name in ("script_rewrite_user.md", "shorten_user.md", "script_system.md"):
+        text = (REAL_PROMPTS / name).read_text(encoding="utf-8")
+        assert "into one short question about the same subject" in text, name
+        assert "keeping the idea" in text, name
+
+
+def test_script_notes_utf16_file_is_decoded_and_nul_garbage_is_dropped(tmp_path, monkeypatch):
+    monkeypatch.setattr(writer, "PROMPTS", tmp_path)
+    text = "# header\n- caf\u00e9 note\n"
+    (tmp_path / "script_notes.md").write_bytes(text.encode("utf-16"))                   # Notepad "Unicode": BOM FF FE
+    assert writer.script_notes() == "- caf\u00e9 note"
+    (tmp_path / "script_notes.md").write_bytes(b"\xfe\xff" + text.encode("utf-16-be"))   # big-endian BOM
+    assert writer.script_notes() == "- caf\u00e9 note"
+    (tmp_path / "script_notes.md").write_bytes(text.encode("utf-16-le"))                # no BOM: NULs, not injected
+    assert writer.script_notes() == ""

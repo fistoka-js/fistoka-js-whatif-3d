@@ -17,7 +17,7 @@ GOOD TO KNOW when planning:
 - "wire", "arrow" and "beam" are drawn between two points or props. A wire's charge dots run from its "from" end to its "to" end; an arrow points at its "to".
 - "planet" turns by itself (its "turn" param, default 0.02 turns/s, clouds faster); to show it stopping or starting, place it with "turn": 0 and drive all turning with "spin" (speed 0 stops it).
 
-THE ENDING: the script ends with a closing question, then the line asking viewers to comment their answer below. Say what the picture shows on each, and what it does in the {{TAIL}} seconds of silence after the last word (still changing, or settled; never cut off).
+THE ENDING: the script ends with the payoff sentence that answers the hook question, then the line asking viewers to comment their answer below. Say what the picture shows on each, and what it does in the {{TAIL}} seconds of silence after the last word (still changing, or settled; never cut off).
 
 REPLY with strict JSON only, no other text, in exactly this shape:
 {
@@ -27,7 +27,7 @@ REPLY with strict JSON only, no other text, in exactly this shape:
   "summary": "3 to 5 plain sentences: the story the pictures tell, for the channel owner",
   "scenes": [{"scene": 1, "env": "environment name (pick the env that matches the place in the story: desert, arctic, street, forest, beach, cave, mountains, sky with grass/ocean/ice, underwater, space; abstract mechanism scenes may use studio or lab)", "idea": "what this scene shows"}],
   "sentences": [{"scene": 1, "objects": [{"prop": "battery", "look": "...", "place": "...", "stands_for": "..."}], "change": "...", "camera": "...", "texts": [{"words": "...", "starts": "...", "ends": 3}], "flows": [{"what": "current", "by": "wire", "from": "battery", "to": "lightbulb"}]}],
-  "ending": {"closing_question": "copied from the script", "comment_line": "copied from the script", "tail": "what the picture does after the last word"}
+  "ending": {"closing_question": "the payoff sentence that answers the hook, copied from the script (the key name is kept for compatibility)", "comment_line": "copied from the script", "tail": "what the picture does after the last word"}
 }
 
 PROPS (3D objects the video can show; one line each: name [flags] (params the prop takes) anim: the values that can change smoothly with their range -- what it is, "inside:" whether things can be placed inside it (see-through, cutaway, open, solid), "notes:" what it cannot do). Plan a change only through those params, and a "gap" for what no prop can do. Then ENVIRONMENTS (backgrounds):

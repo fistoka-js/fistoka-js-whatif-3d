@@ -33,13 +33,11 @@ def once_everywhere(phrase):
 
 def test_hook_rules_in_script_prompt():
     once(SCRIPT, "DELIVER what its hook sets up")
-    once(SCRIPT, "Two cases. (1) The hook asks a question")
-    once(SCRIPT, "answer it with what really happens and why")
-    once(SCRIPT, "(2) The hook states a belief")
-    once(SCRIPT, "say whether the belief is true, and why")
-    once(SCRIPT, "the hook names its subject with a noun")
+    once(SCRIPT, "The hook is one question")
+    once(SCRIPT, "The payoff answers exactly that question with what really happens and why")
+    assert "states a belief" not in SCRIPT
+    once(SCRIPT, "The hook names its subject with a noun")
     once(SCRIPT, "it must not bring in a new subject")
-    once(SCRIPT, "answer the question and also say whether the belief is true")
     once(SCRIPT, "never ask for a different one")
 
 
