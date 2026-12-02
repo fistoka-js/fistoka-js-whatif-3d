@@ -21,7 +21,7 @@
 - A prop changes on the words that describe that change, never on an unrelated line (for example a thermometer drops from hot to cold on the word for cold, not on the closing "comment below" line).
 - Sizes stay in proportion to the things around them: a hailstone or ice pellet is far smaller than a tree or a cloud. When it must be shown big to be seen, show it close up with no tree, car or cloud beside it to compare against.
 - Hail and ice pellets look like small rounded lumps of ice, never giant ice cubes or boxes piled together, and hail falls out of a cloud.
-- Water droplets that form in a cloud are tiny and sit inside the cloud, never large drops hanging far below it.
+- Water droplets that form in a cloud are tiny and sit at the cloud (just in front of and around its underside), never large drops hanging far below it.
 - Rising air or wind runs visibly from where it starts to where it goes (ground up to the cloud or up to the pellet), moving, not a still rectangle of particles. When the thing it lifts moves up, the draft stays connected to it.
 - A prop leaves the screen when the words move on: no updraft, arrows or particles left over without the object they belonged to.
 - An everyday object built from several parts (for example a hair dryer) reads as ONE object: its parts touch.

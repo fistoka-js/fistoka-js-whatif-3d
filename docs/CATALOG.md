@@ -74,6 +74,8 @@ Animatable with `set` (also usable as a starting value):
 
 A glowing star with a halo and soft turning rays. Animate "brightness" to flare or dim it.
 
+Notes: In any scene with a ground or sky the sun is high: well above the ground and the horizon ("at" y at least 1.5, better 2 or more) and higher than every cloud in the picture. Only a sunset (environment "time": "sunset") has a low sun.
+
 Floats: yes
 
 | field | type | what |
@@ -87,9 +89,9 @@ Animatable with `set` (also usable as a starting value):
 
 ### particles
 
-A cloud of small balls or glowing dots in a box, sphere, ring or stream (molecules, atoms, gas flow).
+A cloud of small balls or glowing dots in a box, sphere, ring or stream (molecules, atoms, electrons).
 
-Notes: Only for things too small to see as objects: molecules, electrons, air or gas flow, eruption spray. For dust or smoke use haze, rock bits debris, hail hail, sparks or embers sparks.
+Notes: Only for things too small to see as objects: molecules, electrons, eruption spray. For wind, updrafts or other moving air use wind. For dust or smoke use haze, rock bits debris, hail hail, sparks or embers sparks.
 
 Floats: yes
 
@@ -1127,6 +1129,25 @@ Animatable with `set` (also usable as a starting value):
 
 - `open` 0..1, default 1: 0 = a small scar, 1 = full-width crater with a tall rim
 - `melt` 0..1, default 0.6: glowing molten rock on the floor
+
+### wind
+
+Flowing air streaks from "from" to "to" (slot, [x,y,z] or prop id). Animate "strength" 0..1.
+
+Notes: Use for wind, updrafts and rising or blowing air (not particles). Set "from" at the ground (a point [x, 0, z]) and "to" at the cloud or the thing being lifted, by its prop id, so the draft follows it and ends at its underside. Give it the same shot lifetime as the thing it moves, and remove it when the words move on. Animate "strength" 0 -> 1 to start the air.
+
+Floats: yes. Stage-space: drawn between its points.
+
+| field | type | what |
+|---|---|---|
+| `from` | point: a slot, [x, y, z], or the id of a prop in this shot; default [0,0,0] | where the air starts: a slot, [x,y,z] or a prop id |
+| `to` | point: a slot, [x, y, z], or the id of a prop in this shot; default [0,3,0] | where the air goes: a slot, [x,y,z] or a prop id (the draft stops at its near side) |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#bfe6ff" | colour of the streaks |
+| `width` | number 0.1..3; default 0.8 | how wide the bundle of streaks is, stage units |
+
+Animatable with `set` (also usable as a starting value):
+
+- `strength` 0..1, default 1: how strong the air is: 0 = nothing, 1 = full streaks
 
 ## Environments
 

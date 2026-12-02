@@ -326,3 +326,26 @@ test('lightning without from/to is the approved bolt: default colour and no end-
   let shown = 0; pr.inst.object.traverseVisible(o => { if (o.isMesh) shown++; });
   assert.equal(shown, 66, 'the approved bolt: 18 joints x 2 balls + 15 segments x 2 cylinders');
 });
+
+test('wind: spans from -> to, follows a moved end, and strength 0 draws nothing', () => {
+  const { show, errors } = resolve(showWith('wind', { from: [0, 0, 0], to: [0, 3, 0] }), words);
+  assert.deepEqual(errors, []);
+  const shot = show.shots[0];
+  const pr = buildProp(shot.props[0], shot, catalog, '#ffe14d');
+  const st = makeShotState(shot, catalog).propAt('it', 0);
+  const box = () => {
+    const b = new THREE.Box3();
+    for (const m of pr.inst.object.children) { m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox); }
+    return b;
+  };
+  pr.inst.update(1, st);
+  assert.ok(box().min.y < 0.1 && box().max.y > 2.9, 'reaches both ends');
+  pr.inst.update(1, { ...st, points: { ...st.points, to: { at: [0, 5, 0], radius: 0.5, half: 0.4 } } });
+  assert.ok(Math.abs(box().max.y - 4.6) < 0.1, `stops at the underside of the moved end, got ${box().max.y}`);
+  pr.inst.update(1, { ...st, params: { ...st.params, strength: 0 } });
+  assert.equal(pr.inst.object.visible, false);
+  const mat = pr.inst.object.children[0].material, dim = mat.emissiveIntensity;
+  pr.inst.setColor(0xff0000); pr.inst.setGlow(1);
+  assert.ok(mat.emissiveIntensity > dim && mat.color.getHex() === 0xff0000, 'colour and glow apply');
+  pr.inst.dispose();
+});

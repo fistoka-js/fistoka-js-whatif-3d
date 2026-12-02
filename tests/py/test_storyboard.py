@@ -957,3 +957,24 @@ def test_storyboard_step_gives_the_notes_to_the_review_call(tmp_path, monkeypatc
     assert code == 0
     system = next(c.system for c in fake.calls if c.purpose == "storyboard-review")
     assert "UNIQUE-NOTE-XYZ" in system and "{{" not in system
+
+
+def test_coverage_wind_direction():
+    board = circuit_board([], objects=("volcano", "cloud", "wind"))
+    board["sentences"][0]["flows"] = [{"what": "air", "by": "wind", "from": "volcano", "to": "cloud"}]
+
+    def found(a, b):
+        show = {"shots": [{"id": "s0", "env": "sky", "props": [
+            {"id": "v", "type": "volcano", "at": [-2, 0, 0]}, {"id": "c", "type": "cloud", "at": [0, 3, 0]},
+            {"id": "w", "type": "wind", "from": a, "to": b}], "actions": []}]}
+        return [p["path"] for p in writer.coverage_problems(board, show, CIRCUIT_WORDS, {})]
+
+    assert found("v", "c") == []
+    assert found("c", "v") == ["storyboard.flow"]
+    assert found([0, 0, 0], "c") == []   # a draft from bare ground under the cloud is not a miss
+    assert found("c", [0, 0, 0]) == ["storyboard.flow"]   # down to the ground under the cloud is reversed
+
+
+def test_a_low_sun_warning_goes_to_the_repair():
+    warning = {"path": "story.sun", "message": "m", "hint": "h"}
+    assert warning in writer.story_problems({}, {"ok": True, "warnings": [warning]})

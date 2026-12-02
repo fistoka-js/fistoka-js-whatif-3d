@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { resolveShow } from '../kit/engine/show.js';
 import { catalog } from '../kit/engine/registry.js';
 import { storyRules, sentencesOf, changeEvents, STORY_RULES_DEFAULT } from '../tools/lib/story-rules.mjs';
-import { REPO, miniShow, resolveMini } from './helpers.mjs';
+import { REPO, miniShow, resolveMini, MINI_WORDS } from './helpers.mjs';
 
 const FIX = path.join(REPO, 'tests/fixtures/story');
 function fixture(name) {
@@ -134,4 +134,42 @@ test('an earthbound prop the narration names is a thought experiment: a warning,
   assert.equal(run('dinosaur', 'Dinosaurs').e.length, 0, 'plural');
   assert.match(named.w[0].message, /the narration names the bird.*check it is intended/);
   assert.equal(run('house', 'our home planet').w[0].message.includes('cannot float'), true, '"home" does not name a house');
+});
+
+test('story.sun: a sun low over the ground or under a cloud is flagged; a high sun, a sunset and space are not', () => {
+  const run = (env, y, cloudY) => {
+    const raw = miniShow();
+    raw.shots[0].env = env;
+    raw.shots[0].props.push({ id: 'sun', type: 'sun', at: [1, y, -1] });
+    if (cloudY) raw.shots[0].props.push({ id: 'cl', type: 'cloud', at: [-1, cloudY, -1] });
+    const r = resolveMini(raw); assert.deepEqual(r.errors, []);
+    return storyRules(r.show, catalog).warnings.filter(q => q.path === 'story.sun');
+  };
+  const day = { type: 'sky', time: 'day', ground: 'grass' };
+  assert.match(run(day, 0.4)[0].message, /low over the ground/);
+  assert.match(run(day, 2.4, 2.9)[0].message, /not above cloud "cl"/);
+  assert.equal(run(day, 3.4, 2.4).length, 0);
+  assert.equal(run({ ...day, time: 'sunset' }, 0.4).length, 0);
+  assert.equal(run({ type: 'space' }, 0).length, 0);
+  assert.equal(run('studio', 0.4).length, 0);   // a sun in a studio or lab is an object in a diagram
+  assert.equal(run('lab', 0.4).length, 0);
+});
+
+test('story.sun: cloud size does not hide a sun inside it; a sunset sentence and a moving sun are exempt; the hint is valid', () => {
+  const run = (env, sun, { words = MINI_WORDS, props = [], actions = [] } = {}) => {
+    const raw = miniShow();
+    raw.shots[0].env = env;
+    raw.shots[0].props.push({ id: 'sun', type: 'sun', at: [1, 0.4, -1], ...sun }, ...props);
+    raw.shots[0].actions.push(...actions);
+    const r = resolveShow(raw, words, catalog); assert.deepEqual(r.errors, []);
+    return storyRules(r.show, catalog).warnings.filter(q => q.path === 'story.sun');
+  };
+  const big = { props: [{ id: 'cl', type: 'cloud', at: [-1, 3.2, -1], size: 2.2 }] };
+  assert.match(run('sky', { at: [1, 3.3, -1] }, big)[0].message, /not above cloud "cl"/);
+  assert.doesNotMatch(run('forest', {})[0].hint, /"time": "sunset"/);
+  assert.match(run('sky', {})[0].hint, /"time": "sunset"/);
+  const dusk = MINI_WORDS.map((w, i) => (i === 1 ? { ...w, text: 'sunset' } : w));
+  assert.equal(run('forest', {}, { words: dusk }).length, 0);
+  const sets = { at: 'sky is blue', do: 'move', prop: 'sun', to: [1, 0.4, -1], over: 1 };
+  assert.equal(run('sky', { at: [1, 3, -1] }, { actions: [sets] }).length, 0);
 });

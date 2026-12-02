@@ -7,6 +7,7 @@ import * as THREE from 'three';
 export const meta = {
   name: 'sun',
   summary: 'A glowing star with a halo and soft turning rays. Animate "brightness" to flare or dim it.',
+  notes: 'In any scene with a ground or sky the sun is high: well above the ground and the horizon ("at" y at least 1.5, better 2 or more) and higher than every cloud in the picture. Only a sunset (environment "time": "sunset") has a low sun.',
   tags: ['space', 'light'],
   floats: true,
   params: {

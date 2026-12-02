@@ -29,6 +29,7 @@ const IDLE = new Set(['spin', 'bob', 'orbit']);
 const EMPHASIS = new Set(['pulse', 'shake']);
 // Ground life and its things: never in a "space" environment. Not person (astronauts) and not chameleon (the approved
 // chameleon video ends with one in space on purpose).
+const OUTDOOR = new Set(['sky', 'desert', 'arctic', 'street', 'forest', 'beach', 'mountains']);   // Earth, open air
 export const EARTHBOUND = new Set(['dinosaur', 'tree', 'house', 'fish', 'bird']);
 // Things that are usually on the ground but have real uses in space (a ship or car launched, a city seen from orbit,
 // a crowd or plane in a thought experiment): a warning, not an error.
@@ -189,6 +190,34 @@ export function storyRules(show, catalog) {
         path: 'story.env', time: shot.start,
         message: `prop "${p.id}" (${p.type}) is in shot "${shot.id}", whose environment is "space"; ${named ? `the narration names the ${p.type}, so this may be a thought experiment: check it is intended.` : `a ${p.type} cannot float in space.`}`,
         hint: `Show it in a scene with a ground ("planet_surface", "desert", "arctic", "street", "forest", "beach", "cave", "mountains", "sky", "underwater", "studio" or "lab"), or show the planet itself (a "planet" prop) when the point is the whole Earth.`,
+      });
+    }
+  }
+
+  // 5. The sun is high: outside space and sunset, a visible sun prop is not below or level with a visible cloud, and
+  // outdoors on Earth it is not near the ground. A shot whose words name a sunrise or sunset, or a moving sun, is left alone.
+  // 1.5 = the lowest centre that clears an ordinary size-1 prop standing on the ground (a judgement, not measured).
+  const sunTold = new Set();
+  for (const g of grid) {
+    const si = shotIndexAt(g.t), shot = show.shots[si];
+    if (!shot.env || shot.env.type === 'space' || shot.env.params?.time === 'sunset') continue;
+    const said = show.words.filter(w => w.start >= shot.start - 0.01 && w.start < shot.end).map(w => w.text).join(' ');
+    if (/\b(sunsets?|sunrises?|sundown|dusk|dawn|(setting|rising) sun|sun (sets|rises|goes down|comes up))\b/i.test(said)) continue;
+    const seen = type => shot.props.filter(p => p.type === type).map(p => ({ p, id: p.id, at: states[si].propAt(p.id, g.t, true) })).filter(q => q.at.visible);
+    const clouds = seen('cloud');
+    for (const sun of seen('sun')) {
+      if (sun.p.bind?.at || shot.actions.some(a => a.prop === sun.id && (a.do === 'move' || a.do === 'orbit'))) continue;
+      const y = sun.at.position[1], bottom = y - 0.5 * sun.p.size * sun.at.scale;
+      const cloud = clouds.find(c => bottom <= c.at.position[1]);
+      const low = OUTDOOR.has(shot.env.type) && shot.env.ground && y < 1.5;
+      const key = `${shot.scene ? shot.scene.first : si}/${sun.id}`;
+      if (!(low || cloud) || sunTold.has(key)) continue;
+      sunTold.add(key);
+      const sunset = catalog.envs[shot.env.type]?.meta.params?.time?.values?.includes('sunset');
+      warnings.push({
+        path: 'story.sun', time: g.t,
+        message: `sun "${sun.id}" in shot "${shot.id}" is at height ${fmt(y)} at ${fmt(g.t)} s, ${cloud ? `its lower edge (${fmt(bottom)}) not above cloud "${cloud.id}" (${fmt(cloud.at.position[1])})` : 'low over the ground'}.`,
+        hint: `Raise the "at" y of the sun: at least 1.5, better 2 or more, with its lower edge (y minus half its size) above every cloud on screen with it.${sunset ? ' For a real sunset set the environment "time": "sunset".' : ''}`,
       });
     }
   }

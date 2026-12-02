@@ -84,7 +84,7 @@ QA_TRIES = 3                       # picture check runs at most this often when 
 QA_RETRY_WAIT = 60                 # seconds between those tries (so at most 2 minutes of waiting)
 TEXT_START_TOLERANCE = 1.5         # coverage check: the show's text may start this far from the storyboard's phrase
 TEXT_END_TOLERANCE = 0.5           # coverage check: ... and may go away this much before the storyboard says
-FLOW_PROPS = ("wire", "arrow", "beam")   # drawn from "from" to "to", so their direction can be checked
+FLOW_PROPS = ("wire", "arrow", "beam", "wind")   # drawn from "from" to "to", so their direction can be checked
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_NEEDS_PROPS, EXIT_WAITING = 0, 1, 2, 3, 4
 
@@ -913,7 +913,7 @@ def _finding_lines(findings, limit=30):
 
 # Story warnings that a model-written show may not have (the checker only warns, so that hand-made
 # shows and the fallback stay valid; the writer treats them like errors and sends them to the repair).
-BLOCKING_WARNINGS = ("story.scenes",)   # story.subject (30%) and story.env are judged by the picture critic now
+BLOCKING_WARNINGS = ("story.scenes", "story.sun")   # story.subject (30%) and story.env are judged by the picture critic now
 
 
 def dial_reach(show):
@@ -1531,7 +1531,8 @@ def _flow_pairs(show):
     """Counter of (prop type, from type, to type) for every wire, arrow and beam whose two ends can be tied to
     a prop: a prop id, or an [x, y, z] point within 1 unit (x and z) of a prop's "at" in the same scene.
     Known weak spot (accepted): a prop with no "at" counts as sitting at [0, 0, 0], so a wire end near the
-    origin can be tied to the wrong prop."""
+    origin can be tied to the wrong prop.
+    A wind end at ground level is never tied to a high prop; tied to nothing, it counts as "(ground)"."""
     pairs, scene = Counter(), []
     shots = show.get("shots") if isinstance(show.get("shots"), list) else []
     for shot in [s for s in shots if isinstance(s, dict)]:
@@ -1539,20 +1540,23 @@ def _flow_pairs(show):
             scene = []
         scene = scene + [p for p in shot.get("props") or [] if isinstance(p, dict)]
 
-        def end_type(v):
+        def end_type(v, wind):
             if isinstance(v, str):
                 return next((p.get("type") for p in scene if p.get("id") == v), None)
             if isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v):
                 near = [(math.hypot(at[0] - v[0], at[2] - v[2]), p.get("type")) for p in scene
                         if p.get("type") not in FLOW_PROPS
                         for at in [p.get("at", [0, 0, 0])] if isinstance(at, list) and len(at) == 3
-                        and all(isinstance(x, (int, float)) for x in at)]
+                        and all(isinstance(x, (int, float)) for x in at)
+                        and not (wind and v[1] <= 0.5 and at[1] > 1.5)]
                 best = min(near, key=lambda t: t[0], default=None)
-                return best[1] if best and best[0] <= 1.0 else None
+                if best and best[0] <= 1.0:
+                    return best[1]
+                return "(ground)" if wind and v[1] <= 0.5 else None
             return None
         for p in shot.get("props") or []:
             if isinstance(p, dict) and p.get("type") in FLOW_PROPS:
-                a, b = end_type(p.get("from")), end_type(p.get("to"))
+                a, b = (end_type(p.get(k), p["type"] == "wind") for k in ("from", "to"))
                 if a and b:
                     pairs[(p["type"], a, b)] += 1
     return pairs
@@ -1624,13 +1628,17 @@ def coverage_problems(board, show, words, result):
             need[k] = max(need.get(k, 0), c)
     for (by, a, b), count in sorted(need.items()):
         forward, backward = pairs[(by, a, b)], pairs[(by, b, a)]
+        if by == "wind":   # a bare ground end stands for the ground thing: its height still gives the direction
+            forward += pairs[(by, "(ground)", b)]
+            backward += pairs[(by, b, "(ground)")]
         if forward >= count:
             continue
         if backward > (need.get((by, b, a), 0)):
             out.append({"path": "storyboard.flow", "message": f'the storyboard sends a {by} from the {a} to the {b}, '
                         f'but the show\'s {by} runs from the {b} to the {a}.',
                         "hint": f'Swap that {by}\'s "from" and "to" (charge and arrows run from "from" to "to").'})
-        elif forward == 0 and backward == 0 and {a, b} <= types:
+        # wind ends are often bare points, which tie to no planned prop: only a reversed wind is reported
+        elif forward == 0 and backward == 0 and by != "wind" and {a, b} <= types:
             out.append({"path": "storyboard.flow", "message": f'the storyboard sends a {by} from the {a} to the {b}, '
                         f'but no {by} in the show could be matched to run between them (the wire ends could not '
                         f'be tied to the planned props, or there is none).',
