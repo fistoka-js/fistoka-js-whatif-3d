@@ -15,8 +15,7 @@ event-horizon.mp3:
   gain_db: -4.9
 false-vacuum-decay.mp3:
   tags: [mysterious, dramatic, dark, space]
-  start_at: 16.4
-  gain_db: -4.8
+  unusable: true  # owner 2 Dec: too dark for an explainer; never picked
 frame-dragging.mp3:
   tags: [hopeful, wonder, bright, space]
   start_at: 25.7
@@ -38,8 +37,7 @@ pulsar.mp3:
   gain_db: -5.3
 rapid-unscheduled-disassembly.mp3:
   tags: [mysterious, dramatic, dark, space]
-  start_at: 17.8
-  gain_db: -3.5
+  unusable: true  # owner 2 Dec: too dark for an explainer; never picked
 red-shift.mp3:
   tags: [mysterious, dramatic, dark, space]
   unusable: true  # owner 1 Dec: too dark and ominous for an explainer; never picked
