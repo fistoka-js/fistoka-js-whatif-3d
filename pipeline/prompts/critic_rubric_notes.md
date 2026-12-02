@@ -19,3 +19,11 @@
 - Good: the terrain prop's soil cross-section as a backdrop that spans the frame from side to side, with the main prop (for example a thermometer) standing in front of it.
 - Props in front of a ground backdrop must be fully visible above its surface: arrows are seen whole, never sinking into the sand, and the sun sits up in the sky, never on the ground. If they overlap, move the ground down or the props up.
 - A prop changes on the words that describe that change, never on an unrelated line (for example a thermometer drops from hot to cold on the word for cold, not on the closing "comment below" line).
+- Sizes stay in proportion to the things around them: a hailstone or ice pellet is far smaller than a tree or a cloud. When it must be shown big to be seen, show it close up with no tree, car or cloud beside it to compare against.
+- Hail and ice pellets look like small rounded lumps of ice, never giant ice cubes or boxes piled together, and hail falls out of a cloud.
+- Water droplets that form in a cloud are tiny and sit inside the cloud, never large drops hanging far below it.
+- Rising air or wind runs visibly from where it starts to where it goes (ground up to the cloud or up to the pellet), moving, not a still rectangle of particles. When the thing it lifts moves up, the draft stays connected to it.
+- A prop leaves the screen when the words move on: no updraft, arrows or particles left over without the object they belonged to.
+- An everyday object built from several parts (for example a hair dryer) reads as ONE object: its parts touch.
+- The sun is high in the sky, well above the ground and the horizon, and never lower than a cloud in the same picture.
+- Good: a cloud that appears and then grows while the words say it builds; a pellet that visibly grows and changes colour layer by layer; a thermometer moving on the temperature words.
