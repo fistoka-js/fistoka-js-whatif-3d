@@ -1061,6 +1061,23 @@ Animatable with `set` (also usable as a starting value):
 
 - `amount` 0..1, default 1: share of the stones showing (0 = none, 1 = all)
 
+### hailstone
+
+One lumpy layered lump of ice. Animate "grow" 0..1 to add layers. A single hailstone or ice pellet.
+
+Notes: Use for a single hailstone or ice pellet; for many falling stones use hail. Keep it much smaller than any tree, cloud, car or person beside it. When it must be large to be seen, show it close up with none of those in the shot. Animate grow 0 -> 1 for a pellet getting bigger, layer by layer. In envs with a ground it rests on it at at.y 0; raise at.y to hold it in the air.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#7fb6ee" | colour of the clear ice layers (the layers between them stay milky white) |
+| `layers` | whole number 2..6; default 4 | how many ice layers the full-grown stone has |
+
+Animatable with `set` (also usable as a starting value):
+
+- `grow` 0..1, default 1: size growth: 0 = small milky pellet, 1 = full size; new layers (clear, then milky, in turn) form on the way
+
 ### sparks
 
 Glowing streaks flying outward and fading: sparks, embers, hot bits. Animate "burst" 0..1.

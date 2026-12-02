@@ -51,7 +51,7 @@ export const INSIDE = {
   ...Object.fromEntries(['ball', 'box', 'planet', 'sun', 'magnet', 'black_hole', 'asteroid', 'comet', 'rocket', 'satellite', 'cloud', 'tree', 'city',
     'house', 'rock', 'island', 'fire', 'water_drop', 'crystal', 'person', 'chameleon', 'brain', 'heart', 'eye', 'virus', 'fish', 'bird',
     'skeleton_bone', 'dinosaur', 'car', 'plane', 'ship', 'submarine', 'battery', 'clock', 'bars', 'gauge', 'coin_stack', 'phone', 'gear', 'tuner',
-    'mountain', 'marshmallow', 'bullet'].map(k => [k, X])),
+    'mountain', 'marshmallow', 'bullet', 'hailstone'].map(k => [k, X])),
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
