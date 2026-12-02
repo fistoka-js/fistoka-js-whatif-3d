@@ -80,6 +80,7 @@ Steps:
 2. Add `pipeline/prompts/script_notes.md`: Jacob's standing notes on writing, read by the script step and the storyboard reviewer the same way `critic_rubric_notes.md` works for pictures. Start it from the research. Jacob can add his own sources and notes to it at any time.
 3. Add checks the writer can test in code where possible (for example: the payoff sentence names the hook's subject; the comment line comes after it). Everything else goes to the storyboard reviewer.
 4. Regenerate the same 3 sample topics' scripts only (files mode). Jacob compares old and new scripts side by side before anything is rendered.
+- DONE 2 Dec (e21b7f6; Jacob compared the three scripts and prefers the new ones).
 - Done when: Jacob prefers the new scripts. Real proof comes later, from YouTube's "viewed vs. swiped away" and retention numbers once the channel is live (Phase F).
 
 ### Phase B3: quality sign-off in free files mode (Jacob watches)
