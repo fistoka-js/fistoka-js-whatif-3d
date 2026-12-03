@@ -135,12 +135,15 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 ## Open questions for Jacob
 
 - **Q1.** The repo is public, but your 13 Nov answer was "stay private". Was that on purpose? Public means free 4-vCPU runners, but music and secrets must never be committed. If it should be private, switch it back in Settings.
+  - Answer (Jacob, 2 Dec): prefers private; public is acceptable. Not changed yet: Jacob switches it. Claude works on the local folder, so privacy does not limit it.
 - **Q2.** What is the quality bar for Phase B (how many fresh topics in a row, publishable as they are)?
+  - Answer (Jacob, 2 Dec): ideally 10 fresh publishable videos in a row; 5 is the acceptable minimum.
 - **Q3.** Should videos stay private with you publishing by hand, or be published on a schedule automatically?
 - **Q4.** How often should it post (videos per week), and at what time?
 - **Q5.** What is the second channel's name, and when will you create it?
 - **Q6.** How should the ~$30 a month be split? Cross-posting may take $16 to $24 of it, which leaves little for paid writer calls if they turn out above the estimate.
 - **Q7.** How should music reach GitHub runs: a private music repo (proposed in Phase B1), a private release asset, or none on GitHub? And which of the Pexels repo's tracks are YouTube Audio Library tracks?
+  - Jacob, 2 Dec: open to a music library. Claude's suggestion, not yet decided: once the repo is private, commit the approved tracks into it (no second repo, no extra token). Never while the repo is public.
 
 ## Risks
 
@@ -153,6 +156,8 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 - **Music licensing:** only Audio Library tracks with a ledger line, and never in a public repo.
 
 ## Small leftovers (not blocking the path)
+
+- POSTPONED (Jacob, 2 Dec; do not start until asked): fix the hail pictures, starting from `shows/hail-v2` (local only), which Jacob rated clearly better than version 3.
 
 - The -16 and -20 LUFS comparison files and the Kokoro sample (DECISIONS items 3 and 5).
 - Check the exported project notes against AUDIT.md (item 10).
