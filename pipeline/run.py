@@ -233,7 +233,8 @@ class Show:
         try:
             state = critic_mod.critic_step(self.dir, self.final, self.complete, writer.validate_show, rebuild,
                                            repairs=int(self.settings.get("critic_repairs", critic_mod.MAX_REPAIRS)),
-                                           qa_ok=lambda: self.qa_result() != "fail")
+                                           qa_ok=lambda: self.qa_result() != "fail",
+                                           judge_tries=2 if (self.args.llm or self.settings["llm_mode"]) == "api" else 1)
         except llm.WaitingForReply as e:
             raise WaitingForReply(f"the critic is waiting for a reply file: {e.reply_path}")
         if not state.get("done"):

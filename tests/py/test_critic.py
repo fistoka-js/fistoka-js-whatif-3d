@@ -697,3 +697,14 @@ def test_parse_reply_never_reads_an_unclear_or_repeated_verdict_as_pass():
             critic.parse_reply(bad, frames)
     twice = '{"sentences": [{"n": 1, "verdict": "fail", "problems": ["x"]}, {"n": 1, "verdict": "pass"}]}'
     assert critic.parse_reply(twice, frames)["sentences"][0]["verdict"] == "fail"
+
+
+@pytest.mark.parametrize("tries, calls, done", [(2, 2, True), (1, 1, False)])
+def test_the_judge_asks_again_only_when_given_a_second_try(tmp_path, tries, calls, done):
+    d, answers = make_show(tmp_path), ["not json", reply()]
+    fake = Fake(critic=None)
+    def complete(*a, **k):
+        fake.answers["critic"] = answers[len(fake.calls)]
+        return fake(*a, **k)
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", complete, OK, lambda: 1 / 0, judge_tries=tries)
+    assert len(fake.calls) == calls and bool(state.get("done")) is done

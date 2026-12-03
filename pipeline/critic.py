@@ -224,7 +224,7 @@ def _skip_calls(complete, n):
         owner.count += n
 
 
-def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None):
+def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None, judge_tries=1):
     """Judge; then up to `repairs` rounds (MAX_REPAIRS at most) of: repair, rebuild the video (rebuild() runs
     timeline, render, mix, qa), judge again. A rebuild that fails qa is not judged: its qa findings go to the next
     repair. At the end the best version stays: fewest failing sentences + transitions among the original and the
@@ -253,14 +253,18 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
         """The verdict, or None when the reply cannot be read (then state["error"] is set and saved)."""
         timeline = json.loads((folder / "out" / "timeline.json").read_text(encoding="utf-8"))
         frames = grab(final, words, timeline, cdir)
-        reply = complete(system_prompt(), user_prompt(frames, cdir), purpose=purpose, max_tokens=CRITIC_MAX_TOKENS,
-                         images=image_paths(frames, cdir))
-        try:
-            result = dict(parse_reply(reply.text, frames), frames=frames)
-        except writer.BadReply as e:
-            state["error"] = str(e)      # not counted: the rerun asks for the same call number again
-            save()
-            return None
+        # judge_tries is 2 in api mode (no person can fix a reply there); files mode waits for a fixed file.
+        for attempt in range(1, judge_tries + 1):
+            reply = complete(system_prompt(), user_prompt(frames, cdir), purpose=purpose, max_tokens=CRITIC_MAX_TOKENS,
+                             images=image_paths(frames, cdir))
+            try:
+                result = dict(parse_reply(reply.text, frames), frames=frames)
+                break
+            except writer.BadReply as e:
+                if attempt == judge_tries:
+                    state["error"] = str(e)  # not counted: the rerun asks for the same call number again
+                    save()
+                    return None
         state["calls"] = state.get("calls", 0) + 1
         return result
 
