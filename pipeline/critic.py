@@ -105,11 +105,19 @@ def parse_reply(text, frames):
 
     def rows(key, wanted):
         got = {}
-        for r in obj.get(key) or []:
+        entries = obj.get(key) or []
+        if not isinstance(entries, list):
+            raise writer.BadReply(f'"{key}" is not a list')
+        for r in entries:
             if isinstance(r, dict) and isinstance(r.get("n"), int):
                 problems = writer.as_list(r.get("problems"))
-                fail = str(r.get("verdict", "")).strip().lower() == "fail"
-                got[r["n"]] = {"n": r["n"], "verdict": "fail" if fail else "pass",
+                verdict = str(r.get("verdict", "")).strip().lower()
+                if verdict not in ("pass", "fail"):       # never read an unclear verdict as a pass
+                    raise writer.BadReply(f'{key} {r["n"]}: verdict must be "pass" or "fail"')
+                if got.get(r["n"], {}).get("verdict") == "fail":
+                    continue                              # a repeated number must not hide a fail
+                fail = verdict == "fail"
+                got[r["n"]] = {"n": r["n"], "verdict": verdict,
                                "problems": (problems or ["(no reason given)"]) if fail else problems}
         lost = [str(n) for n in wanted if n not in got]
         if lost:

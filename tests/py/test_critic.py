@@ -687,3 +687,13 @@ def test_files_mode_prompt_lists_the_failing_frame_paths(tmp_path):
     assert "=== IMAGES (open each file and look at it) ===" in text
     c = d / "out" / "critic"
     assert str(c / "s02.jpg") in text and str(c / "t02.jpg") in text and str(c / "s01.jpg") not in text
+
+
+def test_parse_reply_never_reads_an_unclear_or_repeated_verdict_as_pass():
+    frames = {"sentences": [{"n": 1}], "transitions": []}
+    for bad in ('{"sentences": [{"n": 1}]}', '{"sentences": [{"n": 1, "verdict": "failed"}]}',
+                '{"sentences": true}', '{"sentences": [{"n": 1, "verdict": "pass"}], "transitions": true}'):
+        with pytest.raises(writer.BadReply):
+            critic.parse_reply(bad, frames)
+    twice = '{"sentences": [{"n": 1, "verdict": "fail", "problems": ["x"]}, {"n": 1, "verdict": "pass"}]}'
+    assert critic.parse_reply(twice, frames)["sentences"][0]["verdict"] == "fail"
