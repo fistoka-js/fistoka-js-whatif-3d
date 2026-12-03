@@ -89,8 +89,10 @@ jobs:
           python -m pipeline.run --llm api "${args[@]}"
           code=$?
           echo "pipeline exit code: $code"
-          # 0 = made a video; 5 = queue was empty. Anything else is a problem worth a red run.
-          if [ "$code" -ne 0 ] && [ "$code" -ne 5 ]; then exit "$code"; fi
+          # 0 = made a video; 5 = queue was empty; 3 = every topic tried needs new props (a warning, not a failure).
+          # Anything else is a problem worth a red run.
+          if [ "$code" -eq 3 ]; then echo "::warning::No video: the topics tried need new props. See queue/needs-props/."; fi
+          if [ "$code" -ne 0 ] && [ "$code" -ne 3 ] && [ "$code" -ne 5 ]; then exit "$code"; fi
 
       - name: Save the video and reports
         if: always()
@@ -105,13 +107,16 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      # Stage queue files by name only. Moved files show up as deleted + added, so list both.
-      - name: Commit queue state
+      # Stage files by name only. Moved queue files show up as deleted + added, so list both. From shows/ only the
+      # small text files and the voice are kept (DECISIONS-FOR-JACOB.md 7b): never out/, llm/ or music.
+      - name: Commit queue state and show files
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git ls-files -m -d -o --exclude-standard -- queue | while IFS= read -r f; do git add -- "$f"; done
-          git diff --staged --quiet || git commit -m "Auto: queue state update from workflow run"
+          git ls-files -m -d -o --exclude-standard -- queue | sort -u | while IFS= read -r f; do git add -- "$f"; done
+          keep='^shows/[^/]+/(script\.txt|voice\.mp3|voice\.stats\.json|words\.json|show\.json|storyboard\.json|storyboard\.md|writer\.json|music\.json|upload\.json|review\.md|NEEDS-PROPS\.md)$'
+          git ls-files -m -o --exclude-standard -- shows | grep -E "$keep" | while IFS= read -r f; do git add -- "$f"; done
+          git diff --staged --quiet || git commit -m "Auto: queue state and show files from workflow run"
           git pull --rebase origin ${{ github.ref_name }}
           git push
