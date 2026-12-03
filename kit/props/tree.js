@@ -5,11 +5,11 @@ import { buildTree } from './lib/plants.js';
 
 export const meta = {
   name: 'tree',
-  summary: 'A chunky low-poly tree: round, pine, palm or bare. Good for forests, seasons, deforestation, carbon.',
+  summary: 'Low-poly tree, or "crops" (rows of farm plants). Forests, seasons, farms.',
   tags: ['nature', 'earth', 'plant'],
   floats: false,
   params: {
-    style: { type: 'enum', values: ['round', 'pine', 'palm', 'bare'], default: 'round', doc: 'kind of tree' },
+    style: { type: 'enum', values: ['round', 'pine', 'palm', 'bare', 'crops'], default: 'round', doc: 'kind; crops = a small farm field' },
     color: { type: 'color', default: null, doc: 'tint the leaves (bare tree: the wood); default natural colours' },
     seed: { type: 'int', min: 0, max: 999, default: 1, doc: 'which variant of the shape' },
   },

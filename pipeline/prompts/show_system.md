@@ -82,7 +82,8 @@ Real-world sense:
 - Sizes stay in proportion: a hailstone, ice pellet or droplet is far smaller than a tree, cloud, car or person. If it must be big to be seen, shoot it close with none of those in the picture.
 - Use "hailstone" for one hailstone and "hail" for many falling.
 - Droplets that form in a cloud are tiny "particles" at the cloud: just in front of it and around its underside, where they show (never inside it: the cloud is solid), never big drops hanging far below it.
-- Parts of ONE object built from several props (a hair dryer from boxes) must touch or barely overlap, so it reads as one thing.
+- "water_drop" is for one close-up drop only; cloud droplets are "particles" with "dot" 0.08. "hail" falls under a cloud that is in the same shot.
+- Parts of ONE object built from several props (a machine from boxes; a hair dryer is the `hair_dryer` prop) must touch or barely overlap, so it reads as one thing.
 - A prop leaves ("disappear") when the words move on: no arrow, wind or particles left without the thing they belong to.
 
 Overlays (label, text, count, icon):

@@ -1,6 +1,6 @@
 // Shared low-poly trees for the tree and island props.
 // Exports: buildTree(style, ctx, seed) -> { object, setTint(hex), sway(t), dispose() }
-//   style: round | pine | palm | bare. The base of the trunk sits at y = 0, about 1 unit tall.
+//   style: round | pine | palm | bare | crops (rows of low leafy plants on soil). The base of the trunk sits at y = 0, about 1 unit tall.
 //   setTint(hex): multiplies the leaf colour (white = natural colours).
 
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { jitter, paint, facetMat } from './facets.js';
 import { hash } from './noise.js';
 
 const BROWN = 0x8a5a3a;
-const LEAF = { round: 0x58b04a, pine: 0x23703f, palm: 0x1f8f3a, bare: 0xffffff };
+const LEAF = { round: 0x58b04a, pine: 0x23703f, palm: 0x1f8f3a, bare: 0xffffff, crops: 0x7cc23f };
 
 // A cylinder from point a to point b (used for trunks and branches).
 function stick(a, b, r0, r1, mat, sides = 7) {
@@ -60,6 +60,15 @@ export function buildTree(style, ctx, seed = 1) {
     }
     for (let i = 0; i < 3; i++) add(new THREE.IcosahedronGeometry(0.045, 0), woodMat).position.set(top.x + Math.cos(i * 2.1) * 0.06, top.y - 0.05, Math.sin(i * 2.1) * 0.06);
     leafMat.side = THREE.DoubleSide;
+  } else if (style === 'crops') {
+    add(new THREE.BoxGeometry(1.1, 0.05, 0.7), woodMat).position.y = 0.025;
+    for (const z of [-0.24, 0, 0.24]) for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) { // one plant: a fan of broad pointed leaves
+        const g = leafPaint(new THREE.IcosahedronGeometry(1, 1).scale(0.055, 0.1, 0.018).translate(0, 0.09, 0), 0.15);
+        const m = add(g, leafMat), a = j * 1.2566 + rng() * 0.5;
+        m.position.set(-0.42 + i * 0.21, 0.04, z); m.rotation.order = 'YXZ'; m.rotation.set(0.75, a, 0);   // leaf tipped outward
+      }
+    }
   } else { // bare: a trunk that forks three times
     const grow = (from, dir, len, r, depth) => {
       const to = from.clone().addScaledVector(dir, len);

@@ -48,8 +48,8 @@ export function build(params, ctx) {
     group.add(mesh);
     return {
       geo,
-      angle: (i + ctx.rng() * 0.6) / STREAKS * Math.PI * 2, reach: 0.35 + 0.65 * ctx.rng(),
-      sway: ctx.rng() * Math.PI * 2, turns: 0.7 + ctx.rng() * 0.8, phase: ctx.rng(),
+      angle: (i + ctx.rng() * 0.6) / STREAKS * Math.PI * 2, reach: 0.6 + 0.4 * ctx.rng(),
+      sway: ctx.rng() * Math.PI * 2, turns: 0.3 + ctx.rng() * 0.3, phase: ctx.rng(),
     };
   });
 
@@ -75,15 +75,16 @@ export function build(params, ctx) {
     mid.addVectors(a, b).multiplyScalar(0.5);
     u.crossVectors(axis, Math.abs(axis.z) < 0.9 ? Z : UP).normalize();
     v.crossVectors(axis, u);
-    const thick = params.width * 0.06 * (0.5 + 0.5 * s);
+    const thick = params.width * 0.045 * (0.5 + 0.5 * s);
+    const tidy = Math.min(1, a.distanceTo(b) / 2);   // short runs stay narrow, not a tangle
 
     for (const k of streaks) {
       const pos = k.geo.attributes.position, nor = k.geo.attributes.normal, col = k.geo.attributes.color;
       for (let i = 0; i <= SEG; i++) {
         const f = i / SEG;
-        // Wide where it starts, narrow where it arrives, curling on the way.
-        const spread = params.width / 2 * k.reach * (1 - 0.8 * f);
-        const swirl = k.angle + 0.9 * Math.sin(f * k.turns * Math.PI * 2 + k.sway);
+        // Near-parallel streaks with one gentle bend.
+        const spread = params.width / 2 * k.reach * (1 - 0.3 * f) * tidy;
+        const swirl = k.angle + 0.15 * tidy * Math.sin(f * k.turns * Math.PI * 2 + k.sway);
         p.lerpVectors(a, b, f).addScaledVector(u, Math.cos(swirl) * spread).addScaledVector(v, Math.sin(swirl) * spread);
         // Comet: grows toward its head and stops sharply, so one still frame shows the direction.
         const c = (((f * COMETS - t * SPEED + k.phase) % 1) + 1) % 1;
@@ -95,7 +96,7 @@ export function build(params, ctx) {
           n.copy(u).multiplyScalar(Math.cos(q)).addScaledVector(v, Math.sin(q));
           nor.setXYZ(at, n.x, n.y, n.z);
           pos.setXYZ(at, p.x + n.x * r, Math.max(p.y + n.y * r, floorY), p.z + n.z * r);
-          col.setW(at, s * (0.3 + 0.65 * head) * (0.3 + 0.7 * ends));
+          col.setW(at, s * (0.5 + 0.45 * head) * (0.3 + 0.7 * ends));
         }
       }
       pos.needsUpdate = nor.needsUpdate = col.needsUpdate = true;

@@ -15,7 +15,7 @@ Read `docs/HELPER-RULES.md` first if you are an AI helper. It is binding.
 
 | Folder or file | What is in it |
 |---|---|
-| `kit/` | The 3D engine, `kit/props/` (76 props), `kit/envs/` (14 environments), `kit/catalog.json` |
+| `kit/` | The 3D engine, `kit/props/` (77 props), `kit/envs/` (14 environments), `kit/catalog.json` |
 | `shows/<slug>/` | One video: `script.txt`, `voice.mp3`, `words.json`, `show.json`, and `out/` (results) |
 | `pipeline/` | Python: writer, voice, mix, runner (`run.py`), upload, prompts in `pipeline/prompts/` |
 | `tools/` | Node scripts: `validate`, `timeline`, `render`, `qa`, `still`, `catalog`, `gallery` |

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 export const meta = {
   name: 'particles',
   summary: 'A cloud of small balls or glowing dots in a box, sphere, ring or stream (molecules, atoms, electrons).',
-  notes: 'Only for things too small to see as objects: molecules, electrons, eruption spray. For wind, updrafts or other moving air use wind. For dust or smoke use haze, rock bits debris, hail hail, sparks or embers sparks.',
+  notes: 'Only for things too small to see as objects: molecules, electrons, eruption spray. For wind, updrafts or other moving air use wind. For dust or smoke use haze, rock bits debris, hail hail, sparks or embers sparks. Cloud droplets: dot 0.08.',
   tags: ['basic', 'science'],
   floats: true,
   params: {

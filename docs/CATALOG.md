@@ -91,7 +91,7 @@ Animatable with `set` (also usable as a starting value):
 
 A cloud of small balls or glowing dots in a box, sphere, ring or stream (molecules, atoms, electrons).
 
-Notes: Only for things too small to see as objects: molecules, electrons, eruption spray. For wind, updrafts or other moving air use wind. For dust or smoke use haze, rock bits debris, hail hail, sparks or embers sparks.
+Notes: Only for things too small to see as objects: molecules, electrons, eruption spray. For wind, updrafts or other moving air use wind. For dust or smoke use haze, rock bits debris, hail hail, sparks or embers sparks. Cloud droplets: dot 0.08.
 
 Floats: yes
 
@@ -195,19 +195,20 @@ Animatable with `set` (also usable as a starting value):
 
 ### cloud
 
-A puffy low-poly cloud, fair or storm. Animate "rain" 0..1 to make it rain. For weather and water cycle.
+Cloud: fair, storm or tall storm "tower". Animate "rain"; tower "grow". Weather.
 
 Floats: yes
 
 | field | type | what |
 |---|---|---|
-| `style` | one of: fair \| storm; default "fair" | white fair-weather cloud or dark storm cloud |
+| `style` | one of: fair \| storm \| tower; default "fair" | tower: one tall thundercloud, flat dark base |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | override the cloud colour |
 | `seed` | whole number 0..999; default 1 | which variant of the puffs |
 
 Animatable with `set` (also usable as a starting value):
 
 - `rain` 0..1, default 0: how hard it rains (0 = dry)
+- `grow` 0..1, default 1: tower only: builds upward
 
 ### black_hole
 
@@ -381,13 +382,13 @@ Floats: yes
 
 ### tree
 
-A chunky low-poly tree: round, pine, palm or bare. Good for forests, seasons, deforestation, carbon.
+Low-poly tree, or "crops" (rows of farm plants). Forests, seasons, farms.
 
 Floats: no (stands on the ground)
 
 | field | type | what |
 |---|---|---|
-| `style` | one of: round \| pine \| palm \| bare; default "round" | kind of tree |
+| `style` | one of: round \| pine \| palm \| bare \| crops; default "round" | kind; crops = a small farm field |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | tint the leaves (bare tree: the wood); default natural colours |
 | `seed` | whole number 0..999; default 1 | which variant of the shape |
 
@@ -480,6 +481,8 @@ Animatable with `set` (also usable as a starting value):
 ### water_drop
 
 A glossy teardrop of water (any colour), optionally with a splash ripple. For rain, water, liquids.
+
+Notes: ONE close-up drop only; cloud droplets are "particles".
 
 Floats: no (stands on the ground)
 
@@ -1046,7 +1049,7 @@ Animatable with `set` (also usable as a starting value):
 
 Falling glassy blue-white hailstones. Animate "amount" 0..1 to start or stop it. Hailstorms, ice falling.
 
-Notes: Use for hail and icy pellets (not particles). Put it under a storm cloud: set at.y about half its size below the cloud underside, so the top of its box meets the cloud; it falls from the top of its box to the bottom, over and over. Animate amount 0 -> 1 when the hail starts. Stones start at the top of the box. In an env with a ground they fall to the ground (even below the box) and then start again at the top; in an env without a ground (space, empty) they stop at the bottom of the box and start again at the top.
+Notes: Use for hail and icy pellets (not particles). Put it under a storm cloud: set at.y about half its size below the cloud underside, so the top of its box meets the cloud; it falls from the top of its box to the bottom, over and over. Animate amount 0 -> 1 when the hail starts. Always with its cloud in the shot. Stones start at the top of the box. In an env with a ground they fall to the ground (even below the box) and then start again at the top; in an env without a ground (space, empty) they stop at the bottom of the box and start again at the top.
 
 Floats: yes
 
@@ -1148,6 +1151,18 @@ Floats: yes. Stage-space: drawn between its points.
 Animatable with `set` (also usable as a starting value):
 
 - `strength` 0..1, default 1: how strong the air is: 0 = nothing, 1 = full streaks
+
+### hair_dryer
+
+Hair dryer blowing toward +x.
+
+Notes: Air: "wind" from this id to a point at +x.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8486b" | colour of the body |
 
 ## Environments
 

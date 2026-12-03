@@ -6,6 +6,7 @@ import * as THREE from 'three';
 export const meta = {
   name: 'water_drop',
   summary: 'A glossy teardrop of water (any colour), optionally with a splash ripple. For rain, water, liquids.',
+  notes: 'ONE close-up drop only; cloud droplets are "particles".',
   tags: ['nature', 'water'],
   floats: false,
   params: {

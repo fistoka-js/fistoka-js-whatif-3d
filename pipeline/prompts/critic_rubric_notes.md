@@ -24,6 +24,6 @@
 - Water droplets that form in a cloud are tiny and sit at the cloud (just in front of and around its underside), never large drops hanging far below it.
 - Rising air or wind runs visibly from where it starts to where it goes (ground up to the cloud or up to the pellet), moving, not a still rectangle of particles. When the thing it lifts moves up, the draft stays connected to it.
 - A prop leaves the screen when the words move on: no updraft, arrows or particles left over without the object they belonged to.
-- An everyday object built from several parts (for example a hair dryer) reads as ONE object: its parts touch.
+- An everyday object built from several parts (for example a machine) reads as ONE object: its parts touch.
 - The sun is high in the sky, well above the ground and the horizon, and never lower than a cloud in the same picture.
 - Good: a cloud that appears and then grows while the words say it builds; a pellet that visibly grows and changes colour layer by layer; a thermometer moving on the temperature words.
