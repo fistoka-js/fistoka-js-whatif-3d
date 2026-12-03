@@ -44,3 +44,13 @@ def test_bad_file_is_skipped(tmp_path):
     (tmp_path / "pending" / "junk.json").write_text("{not json")
     q.add("Good one")
     assert [s for s, _ in q.pending()] == ["good-one"]
+
+
+def test_samples_block_duplicates_and_slugs_but_are_never_worked_on(tmp_path):
+    q = Queue(tmp_path)
+    (tmp_path / "samples").mkdir()
+    sample = tmp_path / "samples" / "a-topic.json"
+    sample.write_text(json.dumps({"topic": "Another wording"}))
+    assert q.add("another wording!") is None
+    assert q.add("A topic") == "a-topic-2"
+    assert [s for s, _ in q.pending()] == ["a-topic-2"] and q.in_progress() == [] and sample.exists()

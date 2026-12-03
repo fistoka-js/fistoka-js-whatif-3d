@@ -3,6 +3,7 @@
 pending -> in-progress -> done | failed | needs-props.
 A topic file is {"topic": "...", "added": "YYYY-MM-DD", "notes": ""}.
 The file name is the show slug (shows/<slug>/), so it is also the resume key.
+samples/ is read only by add() (duplicate and slug check); the runner never works on or moves it.
 """
 import datetime
 import json
@@ -11,6 +12,7 @@ import unicodedata
 from pathlib import Path
 
 FOLDERS = ("pending", "in-progress", "done", "failed", "needs-props")
+TAKEN = FOLDERS + ("samples",)
 MAX_SLUG = 40
 
 
@@ -46,11 +48,12 @@ class Queue:
         return data
 
     def add(self, topic, notes="", today=None):
-        """Write a pending file. Returns its slug, or None if the topic is already anywhere in the queue."""
+        """Write a pending file. Returns its slug, or None if the topic is already anywhere in the queue,
+        samples/ included."""
         topic = " ".join(topic.split())
         if not topic:
             raise ValueError("empty topic")
-        for f in FOLDERS:
+        for f in TAKEN:
             for p in (self.root / f).glob("*.json"):
                 try:
                     if _key(self._read(p)["topic"]) == _key(topic):
@@ -59,7 +62,7 @@ class Queue:
                     continue
         slug = slugify(topic)
         n, base = 2, slug
-        while any(self.path(f, slug).exists() for f in FOLDERS):
+        while any(self.path(f, slug).exists() for f in TAKEN):
             slug = f"{base}-{n}"
             n += 1
         data = {"topic": topic, "added": (today or datetime.date.today()).isoformat(), "notes": notes}

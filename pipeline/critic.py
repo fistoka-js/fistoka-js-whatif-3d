@@ -99,8 +99,9 @@ def image_paths(frames, out_dir):
 
 def parse_reply(text, frames):
     """{"sentences": [{n, verdict, problems}], "transitions": [...]}: every sentence and transition present, verdict
-    pass or fail. A bad reply raises writer.BadReply."""
+    pass or fail. A bad reply, or one that skips an asked number, raises writer.BadReply."""
     obj = writer.parse_loose_json(text)
+    missing = []
 
     def rows(key, wanted):
         got = {}
@@ -110,12 +111,18 @@ def parse_reply(text, frames):
                 fail = str(r.get("verdict", "")).strip().lower() == "fail"
                 got[r["n"]] = {"n": r["n"], "verdict": "fail" if fail else "pass",
                                "problems": (problems or ["(no reason given)"]) if fail else problems}
-        return [got.get(n, {"n": n, "verdict": "pass", "problems": []}) for n in wanted]
+        lost = [str(n) for n in wanted if n not in got]
+        if lost:
+            missing.append(f"{key} {', '.join(lost)}")
+        return [got[n] for n in wanted if n in got]
 
     if not isinstance(obj.get("sentences"), list):
         raise writer.BadReply('the reply has no "sentences" list')
-    return {"sentences": rows("sentences", [s["n"] for s in frames["sentences"]]),
-            "transitions": rows("transitions", [t["n"] for t in frames["transitions"]])}
+    result = {"sentences": rows("sentences", [s["n"] for s in frames["sentences"]]),
+              "transitions": rows("transitions", [t["n"] for t in frames["transitions"]])}
+    if missing:
+        raise writer.BadReply("the reply is missing " + "; ".join(missing))
+    return result
 
 
 def failed(result):

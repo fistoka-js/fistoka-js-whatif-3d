@@ -33,10 +33,11 @@ def make_show(tmp_path):
 
 
 def reply(*fails):
-    """A critic reply: sentences 1..3, those in fails fail; one failing transition when any sentence fails."""
+    """A critic reply: sentences 1..3, those in fails fail; transition 2 fails when any sentence fails."""
     sents = [{"n": n, "verdict": "fail" if n in fails else "pass", "problems": ["the iceberg is a sphere"] if n in fails else []}
              for n in (1, 2, 3)]
-    return json.dumps({"sentences": sents, "transitions": [{"n": 2, "verdict": "fail" if fails else "pass",
+    return json.dumps({"sentences": sents, "transitions": [{"n": 1, "verdict": "pass", "problems": []},
+                                                  {"n": 2, "verdict": "fail" if fails else "pass",
                                                              "problems": ["old label left over"] if fails else []}]})
 
 
@@ -80,11 +81,17 @@ def test_prompt_has_the_six_rules_and_the_owner_notes():
     assert "thermometer" in system and "orbiting camera" in system and "water box or cube" in system
 
 
-def test_reply_parsing_is_strict_about_shape_but_fills_gaps():
+def test_reply_parsing_is_strict_about_shape_and_coverage():
     f = {"sentences": [{"n": 1}, {"n": 2}], "transitions": [{"n": 1}]}
-    r = critic.parse_reply('```json\n{"sentences": [{"n": 2, "verdict": "FAIL", "problems": []}]}\n```', f)
+    full = {"sentences": [{"n": 1, "verdict": "pass"}, {"n": 2, "verdict": "FAIL", "problems": []}],
+            "transitions": [{"n": 1, "verdict": "pass"}]}
+    r = critic.parse_reply("```json\n" + json.dumps(full) + "\n```", f)
     assert [x["verdict"] for x in r["sentences"]] == ["pass", "fail"] and r["sentences"][1]["problems"] == ["(no reason given)"]
     assert r["transitions"] == [{"n": 1, "verdict": "pass", "problems": []}]
+    with pytest.raises(writer.BadReply, match="missing sentences 1; transitions 1"):
+        critic.parse_reply('{"sentences": [{"n": 2, "verdict": "pass"}]}', f)
+    with pytest.raises(writer.BadReply, match="missing sentences 1, 2$"):
+        critic.parse_reply(json.dumps(dict(full, sentences=[])), f)
     with pytest.raises(writer.BadReply):
         critic.parse_reply('{"x": 1}', f)
 
@@ -278,7 +285,8 @@ def test_qa_fail_before_the_critic_skips_it_with_no_call(tmp_path):
 def test_a_failed_transition_alone_triggers_a_repair(tmp_path):
     d = make_show(tmp_path)
     only_transition = json.dumps({"sentences": [{"n": n, "verdict": "pass", "problems": []} for n in (1, 2, 3)],
-                                  "transitions": [{"n": 1, "verdict": "fail", "problems": ["jump"]}]})
+                                  "transitions": [{"n": 1, "verdict": "fail", "problems": ["jump"]},
+                                                  {"n": 2, "verdict": "pass", "problems": []}]})
     fake = Fake(critic=only_transition, **{"critic-repair": NEW_SHOW, "critic-after": reply()})
     critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None)
     assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-after"]
@@ -540,6 +548,16 @@ def test_a_bad_critic_reply_is_not_done_and_the_fixed_reply_is_read_on_rerun(tmp
     (d / "llm" / "01-critic.reply.md").write_text(reply(), encoding="utf-8")
     state = critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, lambda: 1 / 0)
     assert state["done"] and "error" not in state and state["calls"] == 1
+
+
+def test_a_partial_second_look_is_not_a_pass(tmp_path):
+    d = make_show(tmp_path)
+    partial = json.dumps({"sentences": [{"n": 1, "verdict": "pass"}], "transitions": []})
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": partial})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None, repairs=1)
+    assert not state.get("done") and "after" in state and state["after"] is None
+    assert state["error"] == "the reply is missing sentences 2, 3; transitions 1, 2"
+    assert "could not be read" in "\n".join(critic.review_lines(state))
 
 
 # ---- image support in the api call (mocked), the storyboard's catalogue lines, the needs-props build plan
