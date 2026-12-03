@@ -4,6 +4,7 @@ Last updated: 2026-12-01. Covers the work up to commit `8e25ec8` (its message sa
 
 ## Where work stopped (read this first)
 - Phase B2 is done (2 Dec: Jacob prefers the new scripts). **Next is PLAN.md Phase B3.** Phase B is the quality sign-off in free files mode: new topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
+- **B3 is paused (2 Dec, Jacob).** One topic tried (hail), three versions. Jacob: version 2 (`shows/hail-v2`, local only) is clearly better than version 3, including the first 15 seconds and the hair dryer's placement and background (the new `hair_dryer` prop itself is good). Version 3 got no accepted critic repair. No more videos for now (weekly usage limit).
 - Phase A is done (step 1: this file; step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9; step 3: the critic cost estimate in `docs/WRITER.md`; step 4, the pending-topic swap: five old topics moved to `queue/samples/`, and Jacob picked five new ones, now in `queue/pending/` with the Sun topic, 6 pending). Steps come as separate commits. Check `git log` for them.
 - The writer now has a storyboard step and a picture critic (sections below). Neither has been tried with a real paid model. Only files mode (a Claude Code session answers the prompts) has been used.
 - Tests: pytest 396 passed (measured 2 Dec 2026 on the working tree with the uncommitted Phase B2 changes); `npm test` (measured 1 Dec 2026 on `8e25ec8`) 387 tests, 387 pass, 0 fail, 0 skipped.
