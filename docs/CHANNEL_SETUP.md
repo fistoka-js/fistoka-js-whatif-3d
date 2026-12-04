@@ -1,7 +1,7 @@
 # CHANNEL SETUP: the second channel and private uploads
 
 Videos are always uploaded as **private**; you publish them yourself in YouTube Studio. The uploader will not upload to any channel except the one whose ID is in `settings.yaml`.
-Everything here is done by you; nothing is automatic. Windows PowerShell, from the `whatif-3d` folder, with the virtual environment on (`(.venv)` in the prompt: `.\.venv\Scripts\Activate.ps1`).
+Everything here is done by you; nothing is automatic. Windows PowerShell, from the `whatif-3d` folder, with the virtual environment on (`(.venv312)` in the prompt: `.\.venv312\Scripts\Activate.ps1`).
 
 ## 1. Create the second channel
 1. Open youtube.com signed in to your Google account.

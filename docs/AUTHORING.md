@@ -19,7 +19,7 @@ node tools/catalog.mjs
 npm test
 ```
 
-`node tools/catalog.mjs` rewrites `docs/CATALOG.md` (for people) and `kit/catalog.json` (the list the script-writing model sees). Never edit those two by hand. `npm test` runs the same tool again and checks that every registered prop builds in Node and fits the unit box. Also run `.\.venv\Scripts\python.exe -m pytest tests/py -q`.
+`node tools/catalog.mjs` rewrites `docs/CATALOG.md` (for people) and `kit/catalog.json` (the list the script-writing model sees). Never edit those two by hand. `npm test` runs the same tool again and checks that every registered prop builds in Node and fits the unit box. Also run `.\.venv312\Scripts\python.exe -m pytest tests/py -q`.
 
 6. Look at it. Make a scratch show `shows/zz-<name>/` (the `zz-` prefix is git-ignored, so scratch shows are never committed; delete the folder when you are done): copy `voice.mp3` and `words.json` from `shows/demo-sky/`, and write a `show.json` with a few shots that each show your prop, none longer than 12 s. The shots must cover the whole show (56.8 s: the 54.3 s voice plus the 2.5 s tail), so you need at least 5 shots; if you have fewer than 5 props, repeat a prop in the extra shots. Follow the 5-shot example in "Write a show by hand" below. Then:
 
@@ -41,7 +41,7 @@ Check free memory before a browser job (`docs/HELPER-RULES.md`).
 2. `build(params, ctx)` must return `{ object, lights, fog, background, update(t, cam) }`. There must be at least three directional lights (key first, then fill, rim), a `fog`, and `background` must be a number such as `0x2ec4b6`. Build in Node (no canvas, no DOM). The env test checks all of this, and builds every `enum` value too.
 3. Add an import line and an entry to `ENVS` in `kit/envs/index.js`.
 4. Add one line for it to `ENV_GROUND` in `pipeline/catalog_text.py`, saying in words what the ground is (for example `"studio": "ground (floor), unless floor: false"`). A Python test fails if you forget. The writer's prompt uses this line so the model knows whether props float.
-5. Run `node tools/catalog.mjs`, then `npm test`, then `.\.venv\Scripts\python.exe -m pytest tests/py -q`.
+5. Run `node tools/catalog.mjs`, then `npm test`, then `.\.venv312\Scripts\python.exe -m pytest tests/py -q`.
 6. Look at it: put it in a scratch show (`shows/zz-<name>/`; the `zz-` prefix is git-ignored; delete it afterwards) with a prop on it, with `env` written as an object to set its params, and run `node tools/still.mjs zz-<name> --sheet`. Check the light, the horizon, and that the prop is not buried in the floor.
 
 ## Write a show by hand
@@ -80,4 +80,4 @@ node tools/still.mjs <slug> --sheet
 
 For a real story, also run `node tools/validate.mjs <slug> --story-rules`. A test show like the one above fails the story rules on purpose (nothing changes while words are spoken). Unknown fields are errors and the message suggests the right name. The story rules (SPEC section 14) want the picture to change with every spoken sentence, so give each sentence an action or a dial change. A good worked example is `shows/chameleon/show.json`.
 
-To go on to a video: `node tools/timeline.mjs <slug>`, `node tools/render.mjs <slug>`, then mix and check: `.\.venv\Scripts\python.exe -m pipeline.mix --video V --voice A --timeline T --out O` (all flags in `docs/AUDIO.md`) and `node tools/qa.mjs <slug>` (`docs/QA.md`). Rendering takes minutes and needs Chrome and free memory.
+To go on to a video: `node tools/timeline.mjs <slug>`, `node tools/render.mjs <slug>`, then mix and check: `.\.venv312\Scripts\python.exe -m pipeline.mix --video V --voice A --timeline T --out O` (all flags in `docs/AUDIO.md`) and `node tools/qa.mjs <slug>` (`docs/QA.md`). Rendering takes minutes and needs Chrome and free memory.

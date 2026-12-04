@@ -11,7 +11,7 @@ pytestmark = pytest.mark.network
 def test_real_edge_voice(tmp_path):
     text = ("What if the Moon vanished tonight? At first — nothing. "
             "Over 10,000 years, our planet's tilt starts to wobble... and the seasons go wild.")
-    stats = make_voice(text, tmp_path)
+    stats = make_voice(text, tmp_path, voice="en-US-AndrewNeural", rate="+12%")
     words = json.loads((tmp_path / "words.json").read_text(encoding="utf-8"))
     assert (tmp_path / "voice.mp3").stat().st_size > 5000
     assert [w["text"] for w in words] == text.split() or len(words) == len(

@@ -1,11 +1,11 @@
 # AUDIO
 
-Code: `pipeline/voice.py`, `sfx.py`, `mix.py`, `audio_util.py`. Tests: `tests/py/` (run `.venv\Scripts\python -m pytest tests/py -m "not network"`; add `-m network` for the real Edge test).
+Code: `pipeline/voice.py`, `sfx.py`, `mix.py`, `audio_util.py`. Tests: `tests/py/` (run `.venv312\Scripts\python -m pytest tests/py -m "not network"`; add `-m network` for the real Edge test).
 
 ## Voice and word timings (`voice.py`)
 - `python -m pipeline.voice shows/<slug>` reads `script.txt`, writes `voice.mp3` and `words.json` in that folder.
-- Code: `make_voice(text, out_dir, voice="en-US-AndrewNeural", rate="+12%")` returns `{duration, word_count, words_per_second, longest_pause}`.
-- Timings come from Edge's own WordBoundary events (no Whisper). Edge's words have no punctuation, so each one is matched back to the script's whitespace tokens, which keep their punctuation (`ocean.`, `That's`). Pure-punctuation tokens (`—`) join the previous word (`first —`). Edge splitting `10,000` or `two-thirds` into pieces, or merging words, is handled. Any other mismatch raises `AlignmentError` showing both word lists around the problem; nothing is guessed.
+- Code: `make_voice(text, out_dir, voice="am_michael", rate="+22%")` returns `{duration, word_count, words_per_second, longest_pause}`.
+- Timings come from the voice engine itself (Kokoro's token times, or Edge's WordBoundary events; no Whisper). The engine's words have no punctuation, so each one is matched back to the script's whitespace tokens, which keep their punctuation (`ocean.`, `That's`). Pure-punctuation tokens (`—`) join the previous word (`first —`). An engine splitting `10,000` or `two-thirds` into pieces, or merging words, is handled. Any other mismatch raises `AlignmentError` showing both word lists around the problem; nothing is guessed.
 - `words.json`: `[{"text","start","end"}]`, seconds, 3 decimals.
 - Retries: 3 attempts, waiting 1 s then 2 s.
 
@@ -53,5 +53,5 @@ Inputs: `timeline.json` = `{"duration", "shots": [{id,start,end}], "events": [{"
 - Music loops with a hard cut at the seam (use a track longer than the video).
 - Sfx RMS, not true LUFS; very short sounds are approximate.
 - `loudnorm` linear mode needs headroom; very peaky mixes fall back to dynamic mode.
-- Edge TTS needs internet and is an unofficial service; it can change.
+- The voice is Kokoro (`hexgrad/Kokoro-82M`, Apache-2.0), run on this machine; it needs Python 3.12 and downloads its model once (about 330 MB). A voice name ending in `Neural` still uses Edge TTS (unofficial, needs internet, no commercial licence).
 - Works with the ffmpeg that Ubuntu ships (the filter text is passed inline).

@@ -52,6 +52,8 @@ jobs:
       - name: Install packages
         run: |
           npm ci
+          # CPU-only torch for Kokoro: the default Linux wheel pulls gigabytes of GPU libraries.
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -r pipeline/requirements.txt
 
       - name: Install Chromium with system libraries

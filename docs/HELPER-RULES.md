@@ -11,7 +11,7 @@ Read this first. These are safety rules, not style.
 
 ## Secrets and money
 - Never read, open or print any file with `token`, `secret` or `config.json` in its name, or anything in a `.verticals` folder, or any key.
-- No paid API calls (no Anthropic/OpenAI API, no paid services). No YouTube uploads. Free tools (Edge TTS, ffmpeg, npm, pip) are fine.
+- No paid API calls (no Anthropic/OpenAI API, no paid services). No YouTube uploads. Free tools (Kokoro, Edge TTS, ffmpeg, npm, pip) are fine.
 - Code that would call a paid API must be written so tests use a fake, and must never run for real in your session.
 
 ## Git

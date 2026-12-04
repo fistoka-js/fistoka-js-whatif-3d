@@ -5,7 +5,7 @@ Things only you can decide or do. Nothing here blocks the build; work continues 
 ## Jacob's answers (received 2026-11-13). These are decided.
 1. Old 3D repo: Jacob pushed it himself. DONE. Do not touch that working folder.
 2. This repo: pushed on 13 Nov to the private repo `fistoka-js/fistoka-js-whatif-3d` (commits up to `bb86990`). Every later push needs a new yes.
-3. Voice: keep Edge `en-US-AndrewNeural` at +12%. Keep the voice step swappable. If there is spare time, make a free Kokoro sample of the same script so Jacob can compare by ear. Do not switch.
+3. Voice: keep Edge `en-US-AndrewNeural` at +12%. Keep the voice step swappable. If there is spare time, make a free Kokoro sample of the same script so Jacob can compare by ear. Do not switch. (Replaced 3 Dec: Jacob switched to Kokoro `am_michael`, no sample first.)
 4. Music: only YouTube Audio Library tracks that Jacob downloads himself, each with one line in `assets/music/LEDGER.csv`. TO DO for Claude: music files are git-ignored, so propose and document the simplest legal way for a GitHub run to get them (for example a private repo that holds the files, or a release asset), with the trade-off written here. Do not touch the Pexels repo.
 5. Loudness: -16 LUFS for now, as ONE named setting. TO DO: make one short file at -16 and one at -20 from the same sample video so Jacob can compare by ear.
 6. Length: voice capped at 60 s, plus a 2.5 s ending (video about 62 s; superseded 18 Nov, was 55 s). The writer enforces it.
@@ -52,8 +52,8 @@ Rules Jacob restated: work only inside `E:\Youtube Project`; never touch the Pex
 
 ### 3. Edge TTS has no commercial licence (risk, not an emergency)
 - **What:** Microsoft has no terms that allow the Edge read-aloud voice in monetised videos, and one Microsoft answer says it "could be a violation". The service has also blocked old clients before. Both channels depend on it.
-- **Options:** (a) keep Edge + Andrew and accept the risk; (b) switch to Kokoro (free, Apache-2.0 licence, runs on GitHub runners; different voice); (c) pay for Azure TTS with the same Andrew voice (from memory, not checked today: about $16 per million characters; a 60 s script is about 900 characters, so roughly 1.5 cents per video).
-- **Recommendation:** (a) now, and listen to a Kokoro sample before monetisation matters. The voice step is built to be swappable.
+- **Options:** (a) keep Edge + Andrew and accept the risk; (b) switch to Kokoro (CHOSEN by Jacob 3 Dec) (free, Apache-2.0 licence, runs on GitHub runners; different voice); (c) pay for Azure TTS with the same Andrew voice (from memory, not checked today: about $16 per million characters; a 60 s script is about 900 characters, so roughly 1.5 cents per video).
+- **Recommendation (old):** (a) now, and listen to a Kokoro sample before monetisation matters. Done: Kokoro is the voice since 3 Dec.
 
 ### 4. Music files have no licence record, and they sit in the public Pexels repo
 - **What:** `music/` (26 MP3s) has no list of where each file came from. Some names look like Pixabay downloads; Pixabay's licence forbids redistributing the files on their own, and a public repo arguably does that. Pixabay tracks can also get Content ID claims.
