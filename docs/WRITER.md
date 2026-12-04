@@ -50,7 +50,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    again. A redraft that answers `feasible: false` stops the run like step 1 (exit 3). Anything still
    flagged goes into `review.md` under **NEEDS FACT CHECK**. "simplified" never flags. The fact check
    itself never stops the run.
-3. **Voice.** Free Kokoro voice, run on this machine (`pipeline.voice.make_voice`), makes `voice.mp3` and `words.json`. If the
+3. **Voice.** Free Edge TTS (`pipeline.voice.make_voice`) makes `voice.mp3` and `words.json`. If the
    voice is longer than `max_seconds` (60 s), the model is asked once to shorten the script by the needed
    number of words (the prompt gives a word target; the target is never below 180 words (`WORD_FLOOR` in writer.py, also written in the shorten prompt as "never below N words") and wins over the usual 180-195 range at the top; with a new beat list, checked as in step 1; the shortened words always get their own fact check, `audit-shorten`, before they are voiced, so `final_audit`, the claims list and `review.md` describe the script that is voiced. The rewrite, redraft and shorten prompts each ask for a new `claims` list, because a reply with no `claims` does not keep the old list: the list is empty and `review.md` says so. If a redraft failed but the shortened script's audit is clean, nothing is marked NEEDS FACT CHECK; if the review cannot list a flagged claim it says so instead of printing an empty list), then it is voiced again. If that shortened script needs the one beat rewrite, the rewrite is told the same word target (it wins over the 180-195 word length). Two rules follow: a shortened script over the target is still used (it is shorter than the long one), and review.md's Voice line says it was over the target; a rewrite over the target is used only when it is no longer than the shortened script it replaces (review.md says so), otherwise it is not used: the shortened script is kept, voiced, and review.md says so. The finished video is the voice plus the 2.5 s ending tail (default `tail` in show.json; the music fades out after the last word), so about 57.5 to 62.5 s for a 55 to 60 s voice, 64.5 s at the very most (62 s voice plus the tail). The writer only re-voices when the script text changed
    (`voice.stats.json` keeps a fingerprint, also of the long script a shorten replaced), so a resumed run
@@ -196,8 +196,8 @@ missing uses the default). The writer reads only these keys:
 | `qa` | `true` | run the picture check |
 | `qa_repair` | `true` | one repair round when the picture check fails |
 | `max_seconds` | `60` | the voice should end before this; up to 2 s over is accepted with a note, more fails the run (the 2.5 s ending tail then makes the video 64.5 s at the very most) |
-| `voice` | `am_michael` | Kokoro voice (a name ending in `Neural` uses Edge) |
-| `rate` | `+22%` | speaking rate |
+| `voice` | `en-US-AndrewNeural` | Edge voice |
+| `rate` | `+12%` | Edge speaking rate |
 | `fallback_seed` | `0` | which variant of the fallback show |
 | `storyboard` | `true` | plan and review every sentence's picture before the show call (step 4); `false` gives the old steps exactly |
 | `storyboard_repairs` | `2` | storyboard repair rounds after a failed review (or an unreadable reply); code-check problems first use their own 2 (`CODE_CHECK_REPAIRS`); still failing ends the run (exit 1); only a whole number counts (anything else gives 2), below 0 gives 0; `0` means no repair calls at all, so the code-check repairs are 0 too |

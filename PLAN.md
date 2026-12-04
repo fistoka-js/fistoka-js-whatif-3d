@@ -91,7 +91,7 @@ Needs B1 and B2.
 - Done when: the bar is met. **This is the main gate.** Paying per video only makes sense after it.
 - Dependency: the critic's judgement has only been tested with Claude Code answering the files. Phase C checks it with the real API model.
 
-### Voice: Kokoro since 3 Dec (Jacob). The notes below are from 1 Dec
+### Voice: later (Jacob 1 Dec)
 Not part of Phase B. Kept on the list:
 - the Kokoro comparison sample (DECISIONS item 3);
 - the words-per-second mismatch (KNOWN-PROBLEMS);
@@ -151,7 +151,7 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 - **GitHub time:** a critic repair re-renders the whole video, so the worst case is 3 renders in one job. It is untested against the 60-minute limit.
 - **The prompts are tuned on a few topics** (chameleon, volcano, battery, Earth, ice, desert). New topics may show new failures, and that is what Phase B is for.
 - **Platform policy:** YouTube's "inauthentic content" rules target repetitive, templated AI videos. Variety in props and environments and real explanations are the defence. Publishing on a schedule without anyone looking adds risk.
-- **Voice licence:** the voice is Kokoro (Apache-2.0) since 3 Dec. Edge TTS, still available as a fallback, has no commercial licence (DECISIONS item 3).
+- **Edge TTS has no commercial licence** (DECISIONS item 3). Kokoro is a sample still to be made, so it is not yet a ready fallback.
 - **Low memory on the PC** makes local QA and the browser tests skip or fail. GitHub runners avoid this.
 - **Music licensing:** only Audio Library tracks with a ledger line, and never in a public repo.
 

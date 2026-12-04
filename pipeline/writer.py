@@ -10,7 +10,7 @@ Steps (docs/WRITER.md explains each in plain words):
      runs on a redraft and on a shortened script; one rewrite per run in total.
   2. Fact check (pipeline/fact_check.py): flagged claims -> one redraft (it may also answer
      not feasible) -> anything still flagged is listed under NEEDS FACT CHECK in review.md.
-  3. Voice (pipeline.voice.make_voice, Kokoro on this machine). Longer than the limit -> one "shorten" call
+  3. Voice (pipeline.voice.make_voice, free Edge TTS). Longer than the limit -> one "shorten" call
      (its script is beat-checked and fact-audited, "audit-shorten", before it is voiced), then voice again.
   4. Storyboard (setting "storyboard", on by default): a "storyboard" call plans every sentence's picture
      (storyboard.json, storyboard.md), a code check and a separate "storyboard-review" call judge it, and
@@ -65,8 +65,8 @@ DEFAULTS = {
     "qa_repair": True,            # one repair round when the picture check fails
     "qa": True,                   # run the picture check at all (needs Chrome and 2 GB free RAM)
     "max_seconds": 60.0,          # the voice must end before this; up to 62 s is accepted; the 2.5 s tail makes the video 64.5 s at most
-    "voice": "am_michael",
-    "rate": "+22%",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+12%",
     "fallback_seed": 0,
     "storyboard": True,           # plan and review every sentence's picture before the show call
     "storyboard_repairs": 2,      # storyboard repair rounds after a failed review
@@ -839,7 +839,7 @@ def voice_step(run, complete, voice_fn, cat):
                 # earlier does not matter any more: only a flag on these words needs a check.
                 run.fact["needs_fact_check"] = not run.fact["final_audit"]["ok"]
                 stats = _voice_if_needed(folder, run.draft["script"], voice_fn, run.settings,
-                                         shortened_from={"sha256": _fingerprint(script, run.settings), "stats": stats})
+                                         shortened_from={"sha256": _fingerprint(script), "stats": stats})
                 n_short = len(run.draft["script"].split())     # the script actually voiced (a beat rewrite may differ)
                 run.voice_note = f"shortened once ({cut} words asked)" + (
                     f"; the shortened script had {n_short} words, over the {target}-word target"
@@ -868,10 +868,8 @@ def voice_step(run, complete, voice_fn, cat):
     return stats
 
 
-def _fingerprint(script, settings):
-    """Voice and rate are part of the key: a changed voice must not keep the old recording."""
-    key = chr(10).join([str(settings.get("voice")), str(settings.get("rate")), script])
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+def _fingerprint(script):
+    return hashlib.sha256(script.encode("utf-8")).hexdigest()
 
 
 def _voice_if_needed(folder, script, voice_fn, settings, shortened_from=None, exact=False):
@@ -880,7 +878,7 @@ def _voice_if_needed(folder, script, voice_fn, settings, shortened_from=None, ex
     script and, after a shorten, the long script it replaced (that one is not voiced again while the
     shorten step replays). exact: only the script whose voice is on disk counts, so the long script is
     voiced again when the shortened one is not used after all."""
-    digest = _fingerprint(script, settings)
+    digest = _fingerprint(script)
     marker = folder / "voice.stats.json"
     (folder / "script.txt").write_text(script + "\n", encoding="utf-8")
     if marker.exists() and (folder / "words.json").exists():

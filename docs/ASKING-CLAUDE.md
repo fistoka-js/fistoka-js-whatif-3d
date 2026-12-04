@@ -32,7 +32,7 @@ Read first: [docs/AUTHORING.md, docs/PROP-BRIEF.md, the example file, ...]
 
 Done means:
 - [what Jacob will see, for example "a still sheet where the cat is recognisable"]
-- .\.venv312\Scripts\python.exe -m pytest tests/py -q passes
+- .\.venv\Scripts\python.exe -m pytest tests/py -q passes
 - npm test passes (never run node --test tests/)
 
 Report (under 350 words): files changed with line counts, the real final test lines, the path of any picture you made, and anything you could not check. Paste the output; do not say "works" without running it.
@@ -51,7 +51,7 @@ Read, in this order: docs/AUTHORING.md (the add-a-prop steps), docs/PROP-BRIEF.m
 
 Do: follow "Add a prop" in docs/AUTHORING.md exactly. Make a scratch show shows/zz-[name]/ and look at stills of the prop at the low and the high value of every animatable param. Be a harsh art director: fix it until it is recognisable at phone size. Run node tools/catalog.mjs after the prop is registered.
 
-Done means: the prop is registered in kit/props/index.js; docs/CATALOG.md and kit/catalog.json are regenerated; .\.venv312\Scripts\python.exe -m pytest tests/py -q and npm test pass; node tools/validate.mjs zz-[name] passes; you looked at the sheet and say honestly how good it is (1 to 10).
+Done means: the prop is registered in kit/props/index.js; docs/CATALOG.md and kit/catalog.json are regenerated; .\.venv\Scripts\python.exe -m pytest tests/py -q and npm test pass; node tools/validate.mjs zz-[name] passes; you looked at the sheet and say honestly how good it is (1 to 10).
 
 Report (under 350 words): files changed with line counts, the real final test lines, the path of your sheet, your look score, and anything you dropped or could not check.
 ```
@@ -63,7 +63,7 @@ After the prop is built and reviewed, run the pipeline again (see `docs/HOW-IT-W
 ```text
 Read and obey docs/HELPER-RULES.md first. Work only in E:\Youtube Project\whatif-3d. No paid calls, no uploads.
 
-Run: .\.venv312\Scripts\python.exe -m pipeline.run --topic "[topic]" --slug [slug] --llm files --no-upload
+Run: .\.venv\Scripts\python.exe -m pipeline.run --topic "[topic]" --slug [slug] --llm files --no-upload
 It stops with exit code 4 and says only that it waits for a reply file in shows/[slug]/llm/. Open that folder and find the .prompt.md file that has no matching .reply.md (the newest one; shows/[slug]/out/run.log also shows it). Read that whole prompt file in chunks of under 100 lines, including any worked example and the JSON shape the prompt asks for (not every prompt has a worked example). Write only the answer (for example the JSON) to the reply file with the same name but ending .reply.md. Run the same command again. Repeat until it finishes or exits 3 (needs props) or 1 (failed). Report the last output lines.
 ```
 

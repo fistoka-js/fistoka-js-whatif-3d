@@ -29,25 +29,25 @@ Read `docs/HELPER-RULES.md` first if you are an AI helper. It is binding.
 Open PowerShell in the repo folder (the folder that holds this README), then run:
 
 ```powershell
-py -3.12 -m venv .venv312
-.\.venv312\Scripts\python.exe -m pip install -r pipeline\requirements.txt
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r pipeline\requirements.txt
 npm install
 ```
 
-The `.venv312` folder is git-ignored, so a fresh clone needs the first line; skip it if `.venv312` already exists. Chrome and ffmpeg must be installed (see `docs/RENDERING.md`). Jacob's copy is in `E:\Youtube Project\whatif-3d`.
+The `.venv` folder is git-ignored, so a fresh clone needs the first line; skip it if `.venv` already exists. Chrome and ffmpeg must be installed (see `docs/RENDERING.md`). Jacob's copy is in `E:\Youtube Project\whatif-3d`.
 
 ## Main commands (repo root, PowerShell)
 
 Make a show from a topic, free, no upload. It stops with exit code 4 and prints only that the writer is waiting for a reply file in `shows/<slug>/llm/`. Open that folder, find the `.prompt.md` file with no matching `.reply.md` (the newest one; `shows/<slug>/out/run.log` also shows it), and write the reply file. Then run the same command again. Repeat until it finishes.
 
 ```powershell
-.\.venv312\Scripts\python.exe -m pipeline.run --topic "Why is the sky blue?" --slug sky-blue-2 --llm files --no-upload
+.\.venv\Scripts\python.exe -m pipeline.run --topic "Why is the sky blue?" --slug sky-blue-2 --llm files --no-upload
 ```
 
 Run only the writer (script, voice, storyboard, show file; no video), in free files mode. It also stops with exit code 4; here the console itself prints "write the answer to" the reply file path and the prompt path. Write it and run the same command again:
 
 ```powershell
-.\.venv312\Scripts\python.exe -m pipeline.writer --topic "Why is the sky blue?" --slug sky-blue-2 --mode files
+.\.venv\Scripts\python.exe -m pipeline.writer --topic "Why is the sky blue?" --slug sky-blue-2 --mode files
 ```
 
 Check a show against the catalogue and the story rules (no browser; exit 0 means OK):
@@ -67,7 +67,7 @@ The sheet is `shows/chameleon/out/stills/sheet.jpg`.
 Run the tests (always these two; never `node --test tests/`):
 
 ```powershell
-.\.venv312\Scripts\python.exe -m pytest tests/py -q
+.\.venv\Scripts\python.exe -m pytest tests/py -q
 npm test
 ```
 

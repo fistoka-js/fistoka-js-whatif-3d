@@ -1,12 +1,11 @@
 """Narration + exact word timings.
 
-make_voice() turns script text into voice.mp3 and words.json using Kokoro (runs on this
-machine, Apache-2.0; needs Python 3.12). Edge TTS stays for voices named "...Neural".
-Word times come from the voice engine itself (no Whisper). align_words() maps the
-engine's words back onto the script's own whitespace-separated tokens (which keep
-their punctuation, for captions).
+make_voice() turns script text into voice.mp3 and words.json using Edge TTS.
+Word times come from Edge's own WordBoundary events (no Whisper). Edge's word text
+has no punctuation, so align_words() maps Edge's words back onto the script's own
+whitespace-separated tokens (which keep their punctuation, for captions).
 
-To add another TTS provider: write a function with the same shape as
+To add another TTS provider (e.g. Kokoro): write a function with the same shape as
 edge_synthesize() (see PROVIDERS at the bottom), add it to PROVIDERS, and pass
 provider="name" to make_voice(). It must write an mp3 and return a list of
 {"text", "start", "end"} dicts (seconds). Alignment and measuring are shared.
@@ -16,7 +15,6 @@ CLI:  python -m pipeline.voice shows/<slug>
 import asyncio
 import json
 import re
-import subprocess
 import sys
 import time
 import unicodedata
@@ -24,9 +22,8 @@ from pathlib import Path
 
 from . import audio_util
 
-DEFAULT_VOICE = "am_michael"
-DEFAULT_RATE = "+22%"       # measured: 190 words in about 57 s with am_michael
-KOKORO_HZ = 24000
+DEFAULT_VOICE = "en-US-AndrewNeural"
+DEFAULT_RATE = "+12%"
 ATTEMPTS = 3
 
 
@@ -155,48 +152,7 @@ def edge_synthesize(text, voice, rate, mp3_path):
     return words
 
 
-def kokoro_words(chunks):
-    """Raw word events from Kokoro chunks [(tokens, seconds)]: token times restart in every chunk. Punctuation
-    tokens are dropped; a word without a time takes the end of the word before it."""
-    words, offset, last = [], 0.0, 0.0
-    for tokens, seconds in chunks:
-        for t in tokens:
-            if not _key(t.text):
-                continue
-            start = last if t.start_ts is None else offset + t.start_ts
-            last = max(start, start if t.end_ts is None else offset + t.end_ts)
-            words.append({"text": t.text, "start": start, "end": last})
-        offset += seconds
-    return words
-
-
-_PIPELINE = None
-
-
-def kokoro_synthesize(text, voice, rate, mp3_path):
-    """Kokoro: write mp3_path, return raw word events [{"text","start","end"}]."""
-    global _PIPELINE
-    import numpy as np
-    from kokoro import KPipeline                # lazy: heavy (torch), and not installable on Python 3.13+
-    if _PIPELINE is None:
-        _PIPELINE = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")   # downloads the model once
-    speed = 1 + float(rate.strip().rstrip("%")) / 100
-    chunks, audio = [], []
-    for r in _PIPELINE(text, voice=voice, speed=speed):
-        samples = r.audio.numpy()
-        audio.append(samples)
-        chunks.append((r.tokens, len(samples) / KOKORO_HZ))
-    if not audio:
-        raise RuntimeError("Kokoro returned no audio")
-    subprocess.run([audio_util.ffmpeg_bin(), "-y", "-v", "error", "-f", "f32le", "-ar", str(KOKORO_HZ), "-ac", "1",
-                    "-i", "-", "-b:a", "96k", str(mp3_path)], input=np.concatenate(audio).tobytes(), check=True)
-    words = kokoro_words(chunks)
-    if not words:
-        raise RuntimeError("Kokoro returned no word timings")
-    return words
-
-
-PROVIDERS = {"edge": edge_synthesize, "kokoro": kokoro_synthesize}
+PROVIDERS = {"edge": edge_synthesize}
 
 
 def _with_retries(fn, *args):
@@ -224,7 +180,7 @@ def word_stats(words, duration):
     }
 
 
-def make_voice(script_text, out_dir, voice=DEFAULT_VOICE, rate=DEFAULT_RATE, provider=None):
+def make_voice(script_text, out_dir, voice=DEFAULT_VOICE, rate=DEFAULT_RATE, provider="edge"):
     """Write voice.mp3 and words.json into out_dir. Return the stats dict."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -232,7 +188,6 @@ def make_voice(script_text, out_dir, voice=DEFAULT_VOICE, rate=DEFAULT_RATE, pro
     if not script_text:
         raise ValueError("script is empty")
     mp3 = out_dir / "voice.mp3"
-    provider = provider or ("edge" if voice.endswith("Neural") else "kokoro")
     raw = _with_retries(PROVIDERS[provider], script_text, voice, rate, mp3)
     words = align_words(script_text, raw)       # raises AlignmentError, never guesses
     (out_dir / "words.json").write_text(json.dumps(words, ensure_ascii=False, indent=1),
