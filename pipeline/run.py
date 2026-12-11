@@ -17,7 +17,8 @@ Exit codes:
   3  every topic tried needed props the catalogue does not have (queue/needs-props/)
   4  files mode: the writer or the critic waits for a reply file; run the same command again afterwards
   5  nothing to do: the queue is empty
-  6  upload refused by the channel guard or the login (topic put back in pending; fix settings, run again)
+  6  upload refused by the channel guard or the login, or the show's llm folder was copied from another show
+     (topic put back in pending; fix settings or the folder, run again)
 """
 import argparse
 import datetime
@@ -312,6 +313,8 @@ class Show:
             raise StepFailed(f"{name} exited with code {code}")
 
     def run(self, from_step=None):
+        if (self.args.llm or self.settings["llm_mode"]) == "files":
+            llm.FilesLlm(self.dir)     # raises ForeignLlmFolder before anything is deleted or any step runs; main() stops
         if from_step == "writer":       # a new show: drop any old critic state and show.before.json
             shutil.rmtree(self.dir / "out" / "critic", ignore_errors=True)
             (self.dir / "music.json").unlink(missing_ok=True)   # the new script's mood picks its own track
@@ -378,7 +381,7 @@ def main(argv=None, root=ROOT):
             print(f"needs props: {e}")
             if queued:
                 q.finish(slug, "needs-props", str(e))
-        except Stop as e:
+        except (Stop, llm.ForeignLlmFolder) as e:
             print(f"STOPPED: {e}")
             if queued:
                 q.release(slug)

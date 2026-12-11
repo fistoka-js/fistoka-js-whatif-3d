@@ -53,7 +53,7 @@ With `--topic` the queue is not touched.
 
 ## Exit codes
 
-0 a video was finished. 1 nothing was made and at least one topic failed (even if others needed props). 2 bad command. 3 nothing was made, none failed, and every topic tried needed props. 4 files mode is waiting for a reply file (run the same command again after adding it). 5 queue empty. 6 upload refused by the channel guard or the login (topic goes back to `pending/`; fix `settings.yaml` or the login, then run again).
+0 a video was finished. 1 nothing was made and at least one topic failed (even if others needed props). 2 bad command. 3 nothing was made, none failed, and every topic tried needed props. 4 files mode is waiting for a reply file (run the same command again after adding it). 5 queue empty. 6 upload refused by the channel guard or the login, or the show's `llm/` folder was copied from another show (topic goes back to `pending/`; fix `settings.yaml` or the login, or delete the show's `llm/` and `out/` folders (or copy shows with `python -m pipeline.copy_show`), then run again).
 
 ## Upload rules
 

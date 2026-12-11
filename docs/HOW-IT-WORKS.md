@@ -41,9 +41,9 @@ The runner (`python -m pipeline.run`):
 | 3 | No video was made, none failed, and at least one topic needed props the catalogue lacks (`queue/needs-props/`) |
 | 4 | Files mode: waiting for a reply file. Add it, run the same command again |
 | 5 | Nothing to do: the queue is empty |
-| 6 | Upload refused by the channel guard or the login. A queued topic goes back to pending (a `--topic` run: fix the cause, repeat the command) |
+| 6 | Upload refused by the channel guard or the login, or the show's llm folder was copied from another show. A queued topic goes back to pending (a `--topic` run: fix the cause, repeat the command) |
 
-The writer on its own (`python -m pipeline.writer`) uses 0 (show written), 1 (failed), 2 (bad command), 3 (needs props), 4 (waiting for a reply). Details are in `docs/WRITER.md`.
+The writer on its own (`python -m pipeline.writer`) uses 0 (show written), 1 (failed), 2 (bad command, or an llm folder copied from another show), 3 (needs props), 4 (waiting for a reply). Details are in `docs/WRITER.md`.
 
 The Node tools (`validate`, `timeline`, `render`, `qa`, `still`): 0 is OK, 1 is a problem with the show or the page (for `qa` it means the picture check failed or the show cannot play, or that `qa` crashed, for example low memory, in which case no `qa.json` is written; the runner treats all of these as a normal run and reports the QA result as "unknown" after a crash), 2 is a bad command. `render` also exits 130 when it is stopped by a termination signal (for example Ctrl+C); it cleans up its temporary files first.
 

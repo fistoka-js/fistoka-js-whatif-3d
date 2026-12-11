@@ -170,6 +170,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
   calls actually made, so skipped optional steps leave no gap and a step that runs shifts every later number
   (`storyboard-review` appears once per review, each with its own number). Token counts in this mode are characters / 4.
   To start again from a step, delete that reply file and every later one.
+  To reuse a show as a start, copy it with `python -m pipeline.copy_show SRC DST` (it leaves out `llm/`, `out/`, `review.md` and `upload.json`). `llm/.owner` holds the show's folder name; a hand-copied `llm/` whose tag names another show stops the run with an error, because its replies answer the other show's prompts.
   The agent playing the model must read every line of each prompt file, including the whole worked
   example and its OUTPUT JSON. A read tool in this setup replaced long reads with summaries, so read
   in chunks (for example under 100 lines). A re-test that skipped the example made a slideshow, while
@@ -208,7 +209,7 @@ missing uses the default). The writer reads only these keys:
 |---|---|---|
 | 0 | a valid show was written (by the model, or the fallback) | everything |
 | 1 | failed (script reply unusable, voice failed, API error, storyboard still failing its review after the repairs; an unreadable, refused or cut-off storyboard or review reply counts as a failed round and uses one of the repairs, so it only fails the run when no repair is left) | review.md, writer.json (with `error`), storyboard.json and storyboard.md whenever the storyboard step ran and failed, even when no storyboard ever parsed (then storyboard.json holds only `{"review": ...}` and storyboard.md says "No usable storyboard was written.") |
-| 2 | bad command line (missing `--topic`/`--slug`, bad slug) | nothing |
+| 2 | bad command line (missing `--topic`/`--slug`, bad slug), or the show's `llm/` folder was copied from another show (prints `STOPPED: ...`) | nothing |
 | 3 | the topic needs props the catalogue lacks (a `feasible: false` script reply, or a central gap in the approved storyboard) | NEEDS-PROPS.md, review.md, writer.json (plus storyboard.json and storyboard.md for a storyboard stop) |
 | 4 | files mode: waiting for a reply file | the prompt file for the step it waits at, plus whatever earlier steps already made (`script.txt`, `voice.mp3`, `words.json`, `voice.stats.json`); an old writer.json, NEEDS-PROPS.md, review.md, storyboard.json and storyboard.md are deleted when the run starts; if the run stops at a storyboard repair or review call, the storyboard.json and storyboard.md of the earlier failed round are on disk (the next run deletes them) |
 

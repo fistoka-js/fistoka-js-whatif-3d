@@ -27,7 +27,7 @@ Steps (docs/WRITER.md explains each in plain words):
      "fallback: not good enough to publish" (it is checked without the story rules).
   8. review.md (for the human) and writer.json (for the pipeline runner).
 
-Exit codes: 0 show written (by the LLM or the fallback), 1 failed, 2 bad command,
+Exit codes: 0 show written (by the LLM or the fallback), 1 failed, 2 bad command (or the show's llm folder was copied from another show),
 3 topic needs props the catalogue lacks, 4 files mode is waiting for a reply file.
 """
 import argparse
@@ -2012,13 +2012,13 @@ def write(topic, slug, *, mode=None, settings=None, complete=None, voice_fn=None
     mode = mode or settings["mode"]
     folder = Path(shows_dir or REPO / "shows") / slug
     folder.mkdir(parents=True, exist_ok=True)
+    complete = complete or llm.make_complete(mode, folder, model=settings["model"], effort=settings["effort"])   # before the deletes: a hand-copied llm folder stops here
     # Never leave an old result readable while this run is unfinished (NEEDS-PROPS.md is written again
     # if this run also stops for props; review.md is written again when the run ends; the storyboard files
     # again by the storyboard step, so a run with the storyboard off never lists an old one).
     for name in ("writer.json", "NEEDS-PROPS.md", "review.md", "storyboard.json", "storyboard.md"):
         if (folder / name).exists():
             (folder / name).unlink()
-    complete = complete or llm.make_complete(mode, folder, model=settings["model"], effort=settings["effort"])
     voice_fn = voice_fn or default_voice
     validate_fn = validate_fn or validate_show
     qa_fn = qa_fn or run_qa
@@ -2086,7 +2086,11 @@ def main(argv=None):
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,60}", args.slug):
         print("--slug: use a-z, 0-9 and dashes (e.g. moon-gone)")
         return EXIT_USAGE
-    code = write(args.topic, args.slug, mode=args.mode)
+    try:
+        code = write(args.topic, args.slug, mode=args.mode)
+    except llm.ForeignLlmFolder as e:     # a hand-copied llm folder: say so plainly, not with a traceback
+        print(f"STOPPED: {e}")
+        return EXIT_USAGE
     folder = REPO / "shows" / args.slug
     if code != EXIT_WAITING:
         print(f"writer: exit {code}; see {folder / 'review.md'} and {folder / 'writer.json'}")

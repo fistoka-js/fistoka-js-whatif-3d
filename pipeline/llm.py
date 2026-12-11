@@ -57,6 +57,13 @@ class WaitingForReply(BaseException):
         self.reply_path = Path(reply_path)
 
 
+class ForeignLlmFolder(Exception):
+    """files mode: llm/.owner names another show, so the reply files in this llm folder answer that show's
+    prompts. Not an LlmError or RuntimeError on purpose: the writer and critic treat those as a failed model
+    round (retry, fallback show). FilesLlm raises it when it is built, before any call, so no
+    `except Exception` around a call can swallow it; pipeline/run.py turns it into a stop."""
+
+
 @dataclass
 class LlmReply:
     text: str
@@ -107,6 +114,18 @@ class FilesLlm:
     def __init__(self, folder):
         self.folder = Path(folder) / "llm"
         self.count = 0
+        owner = self.folder / ".owner"      # the show folder's NAME, so moving the project does not trip it
+        name = Path(folder).name
+        old = owner.read_text(encoding="utf-8").strip() if owner.exists() else ""
+        if old:
+            if old != name:
+                raise ForeignLlmFolder(
+                    f'The llm folder of show "{name}" was copied from show "{old}": its reply files answer '
+                    f'that show\'s prompts, not this one\'s. Delete shows/{name}/llm and shows/{name}/out '
+                    f'(or make the copy with python -m pipeline.copy_show) and run again.')
+        else:                               # no tag yet (older show) or an empty one (interrupted write): tag now
+            self.folder.mkdir(parents=True, exist_ok=True)
+            owner.write_text(name, encoding="utf-8")
 
     def complete(self, system, user, *, purpose, max_tokens=16000, images=()):
         self.count += 1
