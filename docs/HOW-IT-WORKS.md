@@ -23,6 +23,8 @@ A video is described by `shows/<slug>/show.json` (full contract: `docs/SPEC.md`)
 | review | the runner | all of the above | `review.md` (a "Pipeline run" block) |
 | upload | `pipeline/upload.py` | the final video, `settings.yaml` | `upload.json` |
 
+Not a step: `tools/measure.mjs <slug>` prints each prop's triangle count and on-screen size in video pixels per shot. It only prints and writes nothing.
+
 Rules for the last steps:
 
 - Upload is always private. It refuses unless the channel ID in `settings.yaml` matches. It refuses a fallback show and a picture check that says `fail`. Only Jacob runs it.

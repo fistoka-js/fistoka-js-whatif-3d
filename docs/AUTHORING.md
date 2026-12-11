@@ -27,7 +27,10 @@ npm test
 node tools/validate.mjs zz-<name>
 node tools/still.mjs zz-<name> --sheet
 node tools/still.mjs zz-<name> --at 1.5,4
+node tools/measure.mjs zz-<name>
 ```
+
+`node tools/measure.mjs <slug> [--t 1.5,20]` prints, for each time (default: the middle of every shot), every visible prop's real triangle count (flagged over the 15,000 budget) and its size in final 1080x1920 video pixels. It only prints; it writes nothing.
 
 Open `shows/zz-<name>/out/stills/sheet.jpg` and look at it. Is the prop recognisable in one second at phone size? Is it lit and solid, not flat? Fix and repeat (expect 2 to 4 rounds). Show each animatable param at two values.
 

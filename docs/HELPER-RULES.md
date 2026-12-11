@@ -27,6 +27,7 @@ Read this first. These are safety rules, not style.
 - Stay inside the files your brief gives you. If you need a change in a file owned by someone else, do not make it; say so in your report.
 - Small, plain modules. Comments say why, briefly. No clever abstractions. A weaker model must be able to edit this later.
 - Tests must really run and pass; paste the final pass/fail line in your report. Never claim something works unless you ran it.
+- Do not estimate triangle counts or on-screen sizes. Run `node tools/measure.mjs <slug>` and paste its output.
 - Look at pictures you produce (read the image file) before saying they look right.
 - After every render or QA run, open `shows/<slug>/out/qa.json` and read its `"result"`. If it is `"fail"`, stop and fix the FAIL findings first; do not report the render as done. List every WARN finding in your report. (The picture critic does not judge a video that fails this check.)
 - Never copy a show folder by hand. Use `python -m pipeline.copy_show SRC DST`, because a hand copy brings the old show's `llm/` reply files, which answer the old show's prompts.

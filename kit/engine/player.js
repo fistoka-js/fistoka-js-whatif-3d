@@ -2,7 +2,7 @@
 // URL: kit/index.html?show=shows/<slug>[&render=1][&t=12.5]
 //   render=1  for tools: no controls; frames are drawn only by window.__renderAt(t).
 //   t         preview only: the first frame shown (handy for checking a moment by eye).
-// Hooks: __ready, __error, __renderAt(t), __info(), __boxes(t).
+// Hooks: __ready, __error, __renderAt(t), __info(), __boxes(t), __tris(t).
 // Exports nothing (it runs on load).
 
 import * as THREE from 'three';
@@ -11,6 +11,7 @@ import { catalog } from './registry.js';
 import { buildStage } from './stage.js';
 import { makeOverlay } from './overlay.js';
 import { makeCaptions } from './captions.js';
+import { countTriangles } from './tris.js';
 
 const FPS = 30;
 const $ = id => document.getElementById(id);
@@ -97,6 +98,18 @@ async function boot() {
       out.push({ kind: 'caption', id: 'caption', x: b.left - o.left, y: b.top - o.top, w: b.width, h: b.height });
     }
     return out;
+  };
+
+  // Triangles each visible prop draws at time t, plus the renderer's own total for that frame (it also counts
+  // environment, ground, sky and shadow planes, so the rows never add up to it).
+  window.__tris = t => {
+    renderAt(t);
+    const rows = [];
+    for (const pr of stage.shots[stage.shotIndexAt(t)].props) {
+      const triangles = countTriangles(pr.wrapper);
+      rows.push({ id: pr.p.id, type: pr.p.type, triangles });
+    }
+    return { rows, total: renderer.info.render.triangles };
   };
 
   await document.fonts.ready;
