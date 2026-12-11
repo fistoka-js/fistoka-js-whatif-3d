@@ -739,6 +739,25 @@ def test_api_mode_caches_the_system_part_and_reads_usage():
     assert "temperature" not in seen
 
 
+def test_ask_records_a_cut_off_reply_and_skips_transport_errors(tmp_path):
+    run = writer.Run("t", "s", tmp_path, {"model": "claude-sonnet-5-5"}, "api")
+    cut = llm.LlmReply("", 1000, 16000, "claude-sonnet-5-5")
+
+    def cut_off(system, user, purpose, max_tokens):
+        raise llm.LlmError("cut off", cut)
+
+    def outage(system, user, purpose, max_tokens):
+        raise llm.LlmError("network down")
+
+    with pytest.raises(llm.LlmError):
+        writer._ask(run, cut_off, "s", "u", "show", 100)
+    with pytest.raises(llm.LlmError):
+        writer._ask(run, outage, "s", "u", "show", 100)
+    assert len(run.calls) == 1                                   # only the billed one, once
+    assert run.calls[0]["purpose"] == "show" and run.calls[0]["output_tokens"] == 16000
+    assert run.calls[0]["cost_usd"] > 0 and run.totals()["output_tokens"] == 16000
+
+
 def test_api_mode_refusal_and_cutoff_are_errors():
     def client(stop):
         usage = SimpleNamespace(input_tokens=1, output_tokens=1)

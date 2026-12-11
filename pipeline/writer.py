@@ -636,7 +636,13 @@ class Run:
 
 
 def _ask(run, complete, system, user, purpose, max_tokens):
-    reply = complete(system, user, purpose=purpose, max_tokens=max_tokens)
+    try:
+        reply = complete(system, user, purpose=purpose, max_tokens=max_tokens)
+    except llm.LlmError as e:
+        if e.reply is not None:          # refused or cut off: billed anyway; transport errors have no reply
+            e.reply.purpose = e.reply.purpose or purpose
+            run.record(e.reply)
+        raise
     reply.purpose = reply.purpose or purpose
     run.record(reply)
     return reply.text
