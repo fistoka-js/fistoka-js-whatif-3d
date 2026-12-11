@@ -18,9 +18,10 @@ Words used below:
 
 - The fixer changes things.
 - A brand-new skeptic then reviews the work. It sees only the task and the list of changed files.
-- Any PROBLEMS verdict resets the clear count to 0.
-- The loop ends after 2 CLEAR verdicts in a row. The cap is 8 rounds.
-- Fix rounds and skeptics run on Sonnet. Opus is used only for the first build of something visual.
+- The main conversation judges each finding. A PROBLEMS report where it keeps a finding resets the clear count to 0. If it skips every finding, the report counts as CLEAR.
+- The loop ends after 2 CLEAR verdicts in a row. A round is one skeptic run. The cap is 8 rounds.
+- Skeptics and other fix rounds run on Sonnet. Opus is used for the first build of something visual and for every fix round of a visual task.
+- (This is the loop as of 2026-12-11. The problems below describe how it worked before.)
 
 ## What the two tasks looked like
 
@@ -89,7 +90,7 @@ What Jacob decided: in a wide shot, one stone need not be readable on a phone, b
 
 ## 4. A fresh skeptic each round re-checks everything, so visual work never converges
 
-Status: OPEN. Changes to Jacob's global rules were proposed and wait for his yes.
+Status: partly FIXED on 2026-12-11. Jacob said yes and the rules were added to his global rules (outside this repo; no commit id here). Every skeptic now gets the base version and the list of accepted decisions, and a problem already in the base version is only an out-of-scope note. For visual tasks a fixed list of frames (shot and time) is set before the first skeptic, and every skeptic looks at exactly those frames in the new and the base version. Still OPEN: these rules are new and not yet tried on a visual task. Skeptics still judge by eye, so we do not know yet if two clear verdicts in a row will happen.
 
 Evidence:
 - Each skeptic samples different frames at different sizes.
@@ -104,7 +105,7 @@ Possible fix: a fixed list of frames and sizes for skeptics, plus a short "alrea
 
 ## 5. Fixers cannot see while editing, and one change ripples into others
 
-Status: OPEN.
+Status: OPEN. The global rule changes of 2026-12-11 do not answer this one. No quick preview render exists for fixers.
 
 Evidence:
 - Spreading the trees made the camera pull back, so the stones got smaller. The camera frames shots automatically.
@@ -117,7 +118,7 @@ Possible fix: a quick single-shot preview render for fixers.
 
 ## 6. Fixers check fewer frames than skeptics
 
-Status: partly FIXED. Sizes are now measured (f574dae, tools/measure.mjs). Still OPEN: a fixed list of frames that fixers and skeptics both check. That is part of the global rule changes proposed to Jacob and waiting for his yes.
+Status: partly FIXED. Sizes are now measured (f574dae, tools/measure.mjs). Also partly FIXED on 2026-12-11 (added to Jacob's global rules, outside this repo): for visual tasks a fixed list of frames is set before the first skeptic, every skeptic looks at those frames, and after a render the main conversation checks out/qa.json and the frames itself. Still OPEN: no rule tells the fixer to open that same list of frames. The new rules are not yet tried on a visual task.
 
 Evidence, from fixer reports:
 - The 48.2 s frame was not looked at.
@@ -144,7 +145,7 @@ Fix: `node tools/measure.mjs <slug>` prints real triangle counts and on-screen s
 
 ## 8. Sonnet runs fix rounds that need visual judgement
 
-Status: OPEN. Changes to Jacob's global rules were proposed and wait for his yes.
+Status: FIXED on 2026-12-11: added to Jacob's global rules on 2026-12-11 (outside this repo). Opus now runs the first build of something visual and every fix round of a visual task. Skeptics and other fix rounds stay on Sonnet. The rule is new and not yet tried on a visual task.
 
 Evidence: the global rules put Opus only on the first visual build. Every later fix round and every skeptic ran on Sonnet, including rounds that were purely about how pictures look.
 
@@ -154,7 +155,7 @@ Possible fix: use Opus for fix rounds that depend on looking at frames.
 
 ## 9. The rules on rounds and nitpicks are unclear and were applied inconsistently
 
-Status: OPEN. Changes to Jacob's global rules were proposed and wait for his yes.
+Status: partly FIXED on 2026-12-11: added to Jacob's global rules on 2026-12-11 (outside this repo). A round is now one skeptic run, and the cap is 8 rounds. The main conversation judges each finding and keeps only those that can cause real harm, a wrong result, or wrong words Jacob or a viewer will read. A PROBLEMS report where every finding was skipped counts as CLEAR, and skipped findings are listed for Jacob at the end. Still OPEN: the rules do not say the count must be kept in writing. The rules are new and not yet tried.
 
 Evidence:
 - "Round" is not defined. It could mean skeptic runs or fixer runs. The hail task had 7 skeptic runs but 9 fixer runs.
@@ -181,7 +182,7 @@ Fix: the pipeline now says "waiting for a reply file" instead of showing an old 
 
 ## 11. Fixers changed line endings by accident
 
-Status: OPEN. The rule "use the Edit tool, not sed, and count line endings before and after" is not in this repo's rule files (docs/HELPER-RULES.md and CLAUDE.md) yet. Adding it to the owner's global fixer instructions is part of the rule changes proposed to Jacob and waiting for his yes.
+Status: FIXED on 2026-12-11: added to Jacob's global rules on 2026-12-11 (outside this repo). The fixer instructions now say: keep line endings, edit with the Edit tool only, never sed or the shell, and count line endings before and after. The skeptic instructions say to measure line endings from the file on disk before claiming anything about them. The main conversation also checks the fixer's line-ending claim itself. The rule is not in this repo's own rule files (docs/HELPER-RULES.md and CLAUDE.md); a search of both found no line-ending rule.
 
 Background: a text file marks the end of each line in one of two ways, CRLF (the Windows way) or LF. Some tools switch one for the other without saying. Then git (the tool that tracks file changes) shows every line of the file as changed, even though only the line endings differ.
 
@@ -208,7 +209,7 @@ Possible fix: one "out of scope" list in docs/KNOWN-PROBLEMS.md that the main co
 
 ## 13. A fixer's own claims are not proof
 
-Status: OPEN.
+Status: FIXED on 2026-12-11: added to Jacob's global rules on 2026-12-11 (outside this repo). Before any skeptic starts, the main conversation now checks the fixer's claims itself from real output: files changed, tests, line endings, and after a render out/qa.json and the frames. The rule is new and not yet tried.
 
 Evidence: an earlier fixer reported show.json as LF when it was CRLF.
 
