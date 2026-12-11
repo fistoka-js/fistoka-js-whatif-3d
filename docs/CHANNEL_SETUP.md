@@ -21,7 +21,7 @@ A browser opens. Sign in, and when Google asks which channel/account to use, pic
 Open `settings.yaml` and set `channel_id: "UCxxxxxxxxxxxxxxxxxxxxxx"` (the ID printed in step 3). Without it, every upload is refused.
 
 ## 5. Check the guard before trusting it
-Make one video without uploading: `python -m pipeline.run --no-upload`. Then try a real upload of that video: `python -m pipeline.run --topic "<same topic>" --slug <same slug>` (this is the first upload, so do it deliberately). If you want to see the guard refuse, set `channel_id` to a wrong ID first: the run stops with exit code 6 and a message showing both IDs and the channel name. Put the right ID back afterwards.
+Make one video without uploading: `python -m pipeline.run --no-upload`. Then try a real upload of that video: `python -m pipeline.run --topic "<same topic>" --slug <same slug>` (this is the first upload, so do it deliberately). If you want to see the guard refuse, set `channel_id` to a wrong ID first: the run stops with exit code 6 and a message showing both IDs and the channel name. Put the right ID back afterwards. (Exit code 6 has two other causes: the login refusing the upload, and, in the free files mode, a show whose saved-answers folder `llm/` is tagged as belonging to another show. See `docs/PIPELINE.md`.)
 
 ## 6. GitHub secrets (only for the cloud workflow)
 In your GitHub repo: Settings, then "Secrets and variables", then "Actions", then "New repository secret". Add:

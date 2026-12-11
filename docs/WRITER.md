@@ -325,7 +325,7 @@ table.
 
 The rows above without "critic" in them do not include it. No paid call was made. The critic uses the
 writer's model (`pipeline/run.py` passes the writer settings' model; default Sonnet 5.5). Prices and
-tokens = characters / 4 as above. Measured on 2026-12-01 with the current prompt code on local
+tokens = characters / 4 as above. Measured on 2026-12-01 (only the judge system prompt row and the judge costs derived from it were re-measured on 2026-12-11, commit `023d09c`) with the current prompt code on local
 `shows/zz-crit-*` scratch runs (git-ignored, so not in a clone):
 
 | part | tokens |

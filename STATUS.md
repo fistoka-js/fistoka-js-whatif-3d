@@ -49,7 +49,7 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 - 30 Nov (`0084564`): the repair call sees the frames of the failing sentences and transitions from the last judged video. In api mode they are attached. In files mode they are listed. Each is labelled. A missing frame is skipped with a note.
 - Settings: `critic: true` and `critic_repairs: 2` (in `settings.yaml` and `pipeline/settings.py`). `critic_repairs: 0` judges without repairing.
 - The storyboard prompt now sees each prop's params, inside tag and notes. `NEEDS-PROPS.md` carries a build plan per missing prop for Jacob to approve. `story.subject` and the space-environment rule are warnings now, and the critic judges them.
-- Not tried with a real paid model. The cost is not measured; `docs/WRITER.md` has an estimate (PLAN.md Phase A step 3).
+- Not tried with a real paid model. There is no real cost number yet; `docs/WRITER.md` has an estimate (PLAN.md Phase A step 3). The pipeline now records and shows the cost per video itself, so the first paid run (needs Jacob's yes) gives the real number.
 
 ### Jacob's notes from the ice and desert test runs
 - They are standing rules in `pipeline/prompts/critic_rubric_notes.md`, added in `b6a8699` (ice, 30 Nov), `b38fe9b` (desert, 30 Nov) and `1e6cf21` (second desert run, 30 Nov; `1e6cf21` is local only, after `0084564`). In short:
@@ -105,7 +105,7 @@ In `E:\Youtube Project\whatif-3d\shows\`.
 - The repo public or private question (PLAN.md Q1) is still open: Jacob has not answered.
 - Phase B onward (PLAN.md): the quality sign-off, one paid API run, scheduling, publishing, and the rest of Phases C to G.
 - Never run for real (details in PLAN.md, "Never run for real"): no paid API call, `produce.yml` and `render-test.yml` have never run on GitHub, no upload (the second channel does not exist and `channel_id` is empty), nobody has listened to the sound effects.
-- Missing for hands-off running (details in PLAN.md, "Missing"): no schedule, private uploads only, no music on GitHub runs, the workflow does not commit `shows/<slug>/`, no topic supply, cost not measured, nothing posted to Instagram or Facebook.
+- Missing for hands-off running (details in PLAN.md, "Missing"): no schedule, private uploads only, no music on GitHub runs, the workflow does not commit `shows/<slug>/`, no topic supply, no real cost number yet (the pipeline records it; needs one paid run), nothing posted to Instagram or Facebook.
 - Work from Jacob's answers, none started: music files for GitHub runs, loudness as one named setting plus a -16 and a -20 comparison file, the paid-test commands, committing `shows/<slug>/` from the workflow, checking `docs/CHANNEL_SETUP.md`, a Kokoro sample.
 - Check `E:\Youtube Project\notes\project-notes-3d-and-animation.md` against AUDIT.md. The lead read a summary only. It may change the Audio Library redistribution concern and the note about the 2D track decision.
 - Docs acceptance test (a fresh Sonnet adds a prop and a show from the docs only): not done.

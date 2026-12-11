@@ -32,7 +32,7 @@ Read this first. Then `STATUS.md` (last updated 1 Dec). The "Where things stand"
 - **The writing needs better hooks and endings** (Jacob, 1 Dec). Now Phase B2.
 - The workflow does not commit `shows/<slug>/`, which Jacob approved on 13 Nov (DECISIONS item 7b). Scripts and voices disappear with the 7-day artifact.
 - No way to supply topics. Six topics were in `queue/pending/` from 12 Nov. On 1 Dec, `22bfb3e` moved the four made sample topics and "black hole bends light" (known to need props) to `queue/samples/`, and `40117e8` added the five topics Jacob picked. `queue/pending/` now holds those five and "what if the sun vanished for a week" from 12 Nov (`85c3f42`). There is no topic suggester and no warning when the queue runs low. The Pexels repo has both.
-- The cost per video is not measured. The estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) now has a picture critic estimate too (`fa077bd`, ESTIMATE rows): about $0.35 typical and about $1.62 worst case, both with the storyboard. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
+- No real cost per video exists yet, because no paid run has been made. The pipeline now records and shows the cost of every paid call (`Cost for this video` in `review.md`), so the first paid run, which needs Jacob's yes, gives the real number. Until then, the estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) now has a picture critic estimate too (`fa077bd`, ESTIMATE rows): about $0.35 typical and about $1.62 worst case, both with the storyboard. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
 - Nothing posts to Instagram or Facebook.
 
 **Out of date or inconsistent (docs, not code):**
@@ -147,7 +147,7 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 
 ## Risks
 
-- **Cost is unmeasured,** and the critic makes it bigger. If Sonnet with the critic ends up well above the estimate, the budget forces Haiku (weaker shows) or fewer critic repairs.
+- **No real cost number yet** (no paid run; the pipeline now records it, so the first paid run gives it), and the critic makes the cost bigger. If Sonnet with the critic ends up well above the estimate, the budget forces Haiku (weaker shows) or fewer critic repairs.
 - **GitHub time:** a critic repair re-renders the whole video, so the worst case is 3 renders in one job. It is untested against the 60-minute limit.
 - **The prompts are tuned on a few topics** (chameleon, volcano, battery, Earth, ice, desert). New topics may show new failures, and that is what Phase B is for.
 - **Platform policy:** YouTube's "inauthentic content" rules target repetitive, templated AI videos. Variety in props and environments and real explanations are the defence. Publishing on a schedule without anyone looking adds risk.
@@ -229,10 +229,10 @@ Order: 1 and 2 run now, in parallel (they share no files). 3, 4, 5 start when 1 
 - Usage: I re-read the usage file before each batch of helpers and stop starting work near 90%.
 - Anything needing Jacob goes in DECISIONS-FOR-JACOB.md and work continues around it.
 
-## Cost per video (estimate until measured)
+## Cost per video (estimate until the first paid run)
 
 - Voice, render, mix, sound effects: free.
-- LLM: the 11 Nov estimate was **about $0.18 typical, about $0.70 worst case per video on a Sonnet-class model**, less on Haiku. `docs/WRITER.md` since raised it to about $0.28 typical and $0.96 worst case with the storyboard step (18 Nov). **Neither figure includes the picture critic** (27 Nov: one judge call with images, plus up to 2 repair calls and 2 more judge calls). Not measured: needs the one paid test run in Phase C, which only Jacob can approve.
+- LLM: the 11 Nov estimate was **about $0.18 typical, about $0.70 worst case per video on a Sonnet-class model**, less on Haiku. `docs/WRITER.md` since raised it to about $0.28 typical and $0.96 worst case with the storyboard step (18 Nov). **Neither figure includes the picture critic** (27 Nov: one judge call with images, plus up to 2 repair calls and 2 more judge calls). Not measured yet: no paid run has been made. The pipeline now records and shows the real cost of each video itself (`Cost for this video` in `review.md`), so the one paid test run in Phase C, which only Jacob can approve, gives the real number.
 - GitHub minutes: still not measured on GitHub (Phase D). The local proxy measured 126 s for a 55 s video on 2 CPUs (`docs/RENDERING.md`). A critic repair adds a full re-render.
 
 ## Round 2 finding (2026-11-12): the kit can show things, but not yet explain them
