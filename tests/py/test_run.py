@@ -279,6 +279,17 @@ def test_review_reports_qa_not_run(tmp_path, monkeypatch):
     assert "could not run" in sh.review.read_text(encoding="utf-8")
 
 
+def test_review_shows_one_cost_for_writer_plus_critic(tmp_path, monkeypatch):
+    sh, _ = _gate_show(tmp_path, monkeypatch, {"result": "pass", "measured": {}})
+    (sh.dir / "writer.json").write_text(json.dumps({"status": "ok", "cost_usd": 0.1, "cost_is_estimate": False}))
+    sh.critic_json.parent.mkdir(parents=True, exist_ok=True)
+    sh.critic_json.write_text(json.dumps({"done": True, "skipped": "x", "costs": [
+        {"purpose": "critic", "cost_usd": 0.007, "estimated": True, "input_tokens": 1, "output_tokens": 1,
+         "cache_read_tokens": 0, "cache_write_tokens": 0}]}))
+    sh.step_review()
+    assert "Cost for this video: $0.1070 (estimate) (writer $0.1000 + critic $0.0070)" in sh.review.read_text(encoding="utf-8")
+
+
 def test_from_step_forces_rerun(env):
     root, q, calls, beh, uploads = env
     q.add("Topic one")

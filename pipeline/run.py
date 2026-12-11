@@ -221,8 +221,8 @@ class Show:
             return "skipped"
         # no unlink when forced: critic_step restarts a finished state itself and resumes an unfinished one
         from . import writer
+        ws = writer.load_settings(self.root / "settings.yaml")    # ws["model"]: what files-mode calls are priced as
         if self.complete is None:
-            ws = writer.load_settings(self.root / "settings.yaml")
             self.complete = llm.make_complete(self.args.llm or self.settings["llm_mode"], self.dir,
                                               model=ws["model"], effort=ws["effort"])
 
@@ -233,7 +233,7 @@ class Show:
         try:
             state = critic_mod.critic_step(self.dir, self.final, self.complete, writer.validate_show, rebuild,
                                            repairs=int(self.settings.get("critic_repairs", critic_mod.MAX_REPAIRS)),
-                                           qa_ok=lambda: self.qa_result() != "fail",
+                                           qa_ok=lambda: self.qa_result() != "fail", price_model=ws["model"],
                                            judge_tries=2 if (self.args.llm or self.settings["llm_mode"]) == "api" else 1)
         except llm.WaitingForReply as e:
             raise WaitingForReply(f"the critic is waiting for a reply file: {e.reply_path}")
@@ -241,6 +241,17 @@ class Show:
             raise WaitingForReply(f"the critic reply could not be read ({state.get('error')}); "
                                   "fix the reply file and run the same command again")
         return "done"
+
+    def cost_total(self):
+        """(writer $, critic $, total $, any part an estimate): the one per-video cost, from writer.json and critic.json."""
+        w = read_json(self.dir / "writer.json", {}) or {}
+        c_usd, c_est = critic_mod.cost_total(read_json(self.critic_json))
+        w_usd = w.get("cost_usd") or 0
+        return w_usd, c_usd, round(w_usd + c_usd, 4), bool(w.get("cost_is_estimate")) or c_est
+
+    def cost_line(self):
+        w, c, total, est = self.cost_total()
+        return f"${total:.4f}{' (estimate)' if est else ''} (writer ${w:.4f} + critic ${c:.4f})"
 
     def step_review(self):
         qa = read_json(self.qa_json, {}) or {}
@@ -255,6 +266,7 @@ class Show:
             f"- Picture check: **{qa.get('result', 'not run')}** ({len(qa.get('findings') or [])} findings, see `out/qa.json` and `out/qa-sheet.jpg`)",
             f"- Writer status: {w.get('status', '?')}" + (" (its own picture check could not run)" if w.get("qa_not_run") else ""),
             *(critic_mod.review_lines(read_json(self.critic_json)) if self.settings.get("critic", True) else []),
+            f"- Cost for this video: {self.cost_line()}",
             f"- Upload: {('private, https://youtu.be/' + up['id']) if up else 'not uploaded'}",
             REVIEW_MARK[1], "",
         ]
@@ -357,7 +369,7 @@ def main(argv=None, root=ROOT):
             if queued:
                 q.finish(slug, "done")
             made += 1
-            print(f"finished: {show.final}")
+            print(f"finished: {show.final} (cost {show.cost_line()})")
         except WaitingForReply as e:
             print(f"WAITING: {e}. Add the reply file, then run the same command again.")
             return EXIT_WAITING

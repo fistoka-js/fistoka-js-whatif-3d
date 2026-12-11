@@ -5,7 +5,7 @@ blocks an upload by itself: the owner reads it in review.md. Settings (settings.
 critic_repairs (default 2, the most; 0 = judge only).
 
 State lives in shows/<slug>/out/critic/critic.json so a files-mode run can stop for a reply and resume:
-  {"before": {...}, "calls": n, "done": bool, and per round (keys without suffix for round 1, "2" for round 2):
+  {"before": {...}, "calls": n, "costs": [one writer.call_entry dict per paid call], "done": bool, and per round (keys without suffix for round 1, "2" for round 2):
    "repaired": bool, "repair_note": str, "rebuilt": bool, "rebuild_error": str, "qa_ok": bool, "qa_findings": [...],
    "after": {...}|null; only when an earlier version is restored: "kept" (0 = the original, else the round), "rollback_reason", "rolled_back"}
 """
@@ -163,11 +163,12 @@ def why(state, r, best=0):
 # ---------------------------------------------------------------- repair
 
 def repair_show(folder, complete, validate_fn, before, frames, words, purpose="critic-repair", qa_findings=None,
-                save_start=True):
+                save_start=True, record=None):
     """One repair call (the show prompt's catalogue, the show, the failing sentences and transitions, the frames of
     those failing sentences and transitions from the last judged video, and the picture check's findings when the
     last rebuild failed it). Writes the new show.json when it passes the validator and the story checks. Returns
-    None when applied, else the reason it was not."""
+    None when applied, else the reason it was not. record(reply) is called as soon as the call returns, before
+    parsing (a reply that fails to parse was still paid for). A LlmError from a transport failure has no reply and is not priced; a refused or cut-off reply rides on e.reply and is."""
     folder = Path(folder)
     old_text = (folder / "show.json").read_text(encoding="utf-8")
     sents = {s["n"]: s["text"] for s in frames["sentences"]}
@@ -196,8 +197,12 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
     try:
         reply = complete(writer.show_system_prompt(catalog_text.load_catalog()), user, purpose=purpose,
                          max_tokens=writer.SHOW_MAX_TOKENS, images=[p for _, p in shots])
+        if record:
+            record(reply)
         show = writer.normalise_show(writer.parse_show_reply(reply.text), json.loads(old_text).get("title", ""))
     except (writer.BadReply, writer.llm.LlmError) as e:
+        if record and getattr(e, "reply", None) is not None:   # refused or cut off: billed all the same
+            record(e.reply)
         return f"no usable repair answer ({str(e)[:100]})"
     cdir.mkdir(parents=True, exist_ok=True)
     keep = cdir / "show.before.json"                        # the owner's original: never overwritten
@@ -224,14 +229,17 @@ def _skip_calls(complete, n):
         owner.count += n
 
 
-def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None, judge_tries=1):
+def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None, judge_tries=1,
+                price_model=None):
     """Judge; then up to `repairs` rounds (MAX_REPAIRS at most) of: repair, rebuild the video (rebuild() runs
     timeline, render, mix, qa), judge again. A rebuild that fails qa is not judged: its qa findings go to the next
     repair. At the end the best version stays: fewest failing sentences + transitions among the original and the
     repairs that passed qa (ties: the later one); any other choice is copied back and rebuilt.
     qa_ok() says whether the picture check passes now.
     Returns the state dict (also written to out/critic/critic.json). WaitingForReply passes through.
-    A reply that cannot be read leaves done False with state["error"]: fix the reply file, run again."""
+    A reply that cannot be read leaves done False with state["error"]: fix the reply file, run again.
+    price_model: the model files-mode replies are priced as (the caller's settings["model"]); every paid call is
+    added to state["costs"]."""
     grab = grab or grab_frames
     qa_ok = qa_ok or (lambda: True)
     folder = Path(folder)
@@ -243,11 +251,14 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
     except (OSError, ValueError):
         state = {}
     if state.get("done"):
-        state = {}                                          # a stale finished run: start again
+        state = {"costs": state.get("costs", [])}           # a stale finished run: start again, keep the money spent
     cdir.mkdir(parents=True, exist_ok=True)
     save = lambda: path.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
     state.pop("error", None)
     _skip_calls(complete, state.get("calls", 0))
+
+    def record(reply, purpose):
+        state.setdefault("costs", []).append(writer.call_entry(reply, purpose, price_model))
 
     def judge(purpose):
         """The verdict, or None when the reply cannot be read (then state["error"] is set and saved)."""
@@ -255,10 +266,21 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
         frames = grab(final, words, timeline, cdir)
         # judge_tries is 2 in api mode (no person can fix a reply there); files mode waits for a fixed file.
         for attempt in range(1, judge_tries + 1):
-            reply = complete(system_prompt(), user_prompt(frames, cdir), purpose=purpose, max_tokens=CRITIC_MAX_TOKENS,
-                             images=image_paths(frames, cdir))
+            try:
+                reply = complete(system_prompt(), user_prompt(frames, cdir), purpose=purpose,
+                                 max_tokens=CRITIC_MAX_TOKENS, images=image_paths(frames, cdir))
+            except writer.llm.LlmError as e:
+                if e.reply is not None:  # refused or cut off: billed all the same
+                    record(e.reply, purpose)
+                    save()
+                raise
+            if reply.model != "files":
+                record(reply, purpose)   # api: every try is paid, even when unreadable. files: recorded once read (a rerun replays the file)
+                save()                   # so a failure on the next try (LlmError) still keeps this cost
             try:
                 result = dict(parse_reply(reply.text, frames), frames=frames)
+                if reply.model == "files":
+                    record(reply, purpose)
                 break
             except writer.BadReply as e:
                 if attempt == judge_tries:
@@ -289,7 +311,8 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
             break
         if not state.get("repaired" + k) and "repair_note" + k not in state:
             note = repair_show(folder, complete, validate_fn, last, last["frames"], words,
-                               purpose="critic-repair" + k, qa_findings=findings, save_start=not applied)
+                               purpose="critic-repair" + k, qa_findings=findings, save_start=not applied,
+                               record=lambda reply, k=k: record(reply, "critic-repair" + k))
             state["calls"] += 1
             if note:
                 state["repair_note" + k] = note
@@ -352,7 +375,23 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
 
 # ---------------------------------------------------------------- for review.md
 
+def cost_total(state):
+    """Dollars paid for the critic's calls so far, and whether any figure is an estimate (files mode)."""
+    t = writer.sum_calls((state or {}).get("costs") or [])
+    return t["cost_usd"], t["estimated"]
+
+
 def review_lines(state):
+    """The "Picture critic" lines of review.md (plus a cost line when calls were paid)."""
+    out = _review_lines(state)
+    n = len((state or {}).get("costs") or [])
+    if n:
+        usd, est = cost_total(state)
+        out.append(f"- Picture critic cost: ${usd:.4f}{' (estimate)' if est else ''} for {n} call{'s' if n != 1 else ''}")
+    return out
+
+
+def _review_lines(state):
     """The "Picture critic" lines of review.md: failed sentences before and after each repair, and what was kept."""
     if not state:
         return ["- Picture critic: not run"]

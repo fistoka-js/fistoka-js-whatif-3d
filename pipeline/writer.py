@@ -577,6 +577,25 @@ def default_voice(script, folder, settings):
 
 # ---------------------------------------------------------------- the run
 
+def call_entry(reply, purpose, price_model):
+    """The one per-call cost dict (writer and critic both use it). Files mode has no real model, so the call is
+    priced as price_model."""
+    cost = llm.reply_cost(reply, None if reply.model != "files" else price_model)
+    return {"purpose": purpose, "model": reply.model,
+            "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
+            "cache_read_tokens": reply.cache_read_tokens,
+            "cache_write_tokens": reply.cache_write_tokens,
+            "estimated": reply.estimated, "cost_usd": round(cost, 5)}
+
+
+def sum_calls(calls):
+    t = {k: sum(c[k] for c in calls) for k in
+         ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")}
+    t["cost_usd"] = round(sum(c["cost_usd"] for c in calls), 4)
+    t["estimated"] = any(c["estimated"] for c in calls)
+    return t
+
+
 class Run:
     """Everything one writer run collects, for review.md and writer.json."""
 
@@ -610,19 +629,10 @@ class Run:
         return self.settings["model"]
 
     def record(self, reply):
-        cost = llm.reply_cost(reply, None if reply.model != "files" else self.price_model())
-        self.calls.append({"purpose": reply.purpose, "model": reply.model,
-                           "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
-                           "cache_read_tokens": reply.cache_read_tokens,
-                           "cache_write_tokens": reply.cache_write_tokens,
-                           "estimated": reply.estimated, "cost_usd": round(cost, 5)})
+        self.calls.append(call_entry(reply, reply.purpose, self.price_model()))
 
     def totals(self):
-        t = {k: sum(c[k] for c in self.calls) for k in
-             ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")}
-        t["cost_usd"] = round(sum(c["cost_usd"] for c in self.calls), 4)
-        t["estimated"] = any(c["estimated"] for c in self.calls)
-        return t
+        return sum_calls(self.calls)
 
 
 def _ask(run, complete, system, user, purpose, max_tokens):

@@ -36,7 +36,13 @@ RETRIES = 4                 # extra tries on overload / rate limit, waiting 5, 1
 
 
 class LlmError(RuntimeError):
-    """The model gave no usable answer (refused, cut off, or the API failed after retries)."""
+    """The model gave no usable answer (refused, cut off, or the API failed after retries).
+    .reply holds the LlmReply (with real usage) when the call finished and was billed but the answer was
+    refused or cut off; None when no call finished (transport errors)."""
+
+    def __init__(self, message="", reply=None):
+        super().__init__(message)
+        self.reply = reply
 
 
 class WaitingForReply(BaseException):
@@ -174,16 +180,17 @@ class ApiLlm:
                 print(f"[llm] {purpose}: {name}, retrying in {wait} s")
                 time.sleep(wait)
                 wait *= 2
-        if msg.stop_reason == "refusal":
-            raise LlmError(f"{purpose}: the model declined to answer")
-        if msg.stop_reason == "max_tokens":
-            raise LlmError(f"{purpose}: the answer was cut off at max_tokens={max_tokens}")
         text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
         u = msg.usage
-        return LlmReply(text=text, input_tokens=u.input_tokens or 0, output_tokens=u.output_tokens or 0,
-                        model=self.model, purpose=purpose,
-                        cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
-                        cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0)
+        reply = LlmReply(text=text, input_tokens=u.input_tokens or 0, output_tokens=u.output_tokens or 0,
+                         model=self.model, purpose=purpose,
+                         cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
+                         cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0)
+        if msg.stop_reason == "refusal":      # both were billed: the reply rides on the error so callers can price it
+            raise LlmError(f"{purpose}: the model declined to answer", reply)
+        if msg.stop_reason == "max_tokens":
+            raise LlmError(f"{purpose}: the answer was cut off at max_tokens={max_tokens}", reply)
+        return reply
 
 
 def make_complete(mode, folder, model=DEFAULT_MODEL, effort="medium"):

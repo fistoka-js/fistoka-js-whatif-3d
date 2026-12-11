@@ -49,7 +49,8 @@ class Fake:
 
     def __call__(self, system, user, *, purpose, max_tokens, images=()):
         self.calls.append(SimpleNamespace(system=system, user=user, purpose=purpose, images=list(images)))
-        return SimpleNamespace(text=self.answers[purpose])
+        return llm.LlmReply(text=self.answers[purpose], input_tokens=1000, output_tokens=500,
+                            model="claude-sonnet-5-5", purpose=purpose)
 
 
 NEW_SHOW = json.dumps({"title": "T", "shots": ["new"]})
@@ -708,3 +709,92 @@ def test_the_judge_asks_again_only_when_given_a_second_try(tmp_path, tries, call
         return fake(*a, **k)
     state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", complete, OK, lambda: 1 / 0, judge_tries=tries)
     assert len(fake.calls) == calls and bool(state.get("done")) is done
+
+
+def test_every_paid_call_is_priced_retry_repair_and_after_judge(tmp_path):
+    d = make_show(tmp_path)
+    fake = Fake(critic=None, **{"critic-repair": NEW_SHOW, "critic-after": reply()})
+    def complete(*a, **k):
+        fake.answers["critic"] = ["not json", reply(1)][len(fake.calls)] if len(fake.calls) < 2 else None
+        return fake(*a, **k)
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", complete, OK, lambda: None, repairs=1, judge_tries=2)
+    purposes = [c["purpose"] for c in state["costs"]]
+    assert purposes == ["critic", "critic", "critic-repair", "critic-after"] and state["calls"] == 3
+    assert [c["cost_usd"] for c in state["costs"]] == [0.007] * 4        # 1000 in x $2 + 500 out x $10, per million
+    assert critic.cost_total(state) == (0.028, False)
+    assert "Picture critic cost: $0.0280 for 4 calls" in "\n".join(critic.review_lines(state))
+    # a finished run that starts again keeps the money already spent
+    fake2 = Fake(critic=reply(), **{"critic-repair": NEW_SHOW})
+    again = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake2, OK, lambda: None, repairs=1)
+    assert len(again["costs"]) == 5
+
+
+def test_a_paid_try_is_saved_even_when_the_next_try_raises(tmp_path):
+    d, n = make_show(tmp_path), []
+    def complete(*a, **k):
+        n.append(1)
+        if len(n) == 2:
+            raise llm.LlmError("boom")
+        return llm.LlmReply(text="not json", input_tokens=1000, output_tokens=500, model="claude-sonnet-5-5", purpose="critic")
+    with pytest.raises(llm.LlmError):
+        critic.critic_step(d, d / "out" / "zz-c-final.mp4", complete, OK, lambda: None, judge_tries=2)
+    saved = json.loads((d / "out" / "critic" / "critic.json").read_text(encoding="utf-8"))
+    assert [c["cost_usd"] for c in saved["costs"]] == [0.007]
+
+
+def test_files_mode_calls_are_priced_as_the_given_model(tmp_path):
+    d = make_show(tmp_path)
+    r = llm.LlmReply(text=reply(), input_tokens=1000, output_tokens=500, model="files", estimated=True)
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", lambda *a, **k: r, OK, lambda: None,
+                               price_model="claude-haiku-5-5")
+    assert state["costs"][0]["cost_usd"] == 0.00035 and state["costs"][0]["purpose"] == "critic" and state["costs"][0]["estimated"]
+
+
+def test_files_mode_unreadable_reply_is_priced_once_across_reruns(tmp_path):
+    d = make_show(tmp_path)
+    bad = llm.LlmReply(text="not json", input_tokens=1000, output_tokens=500, model="files", estimated=True)
+    good = llm.LlmReply(text=reply(), input_tokens=1000, output_tokens=500, model="files", estimated=True)
+    final = d / "out" / "zz-c-final.mp4"
+    first = critic.critic_step(d, final, lambda *a, **k: bad, OK, lambda: None, price_model="claude-haiku-5-5")
+    assert first["error"] and not first.get("costs")             # nothing counted while the reply cannot be read
+    critic.critic_step(d, final, lambda *a, **k: bad, OK, lambda: None, price_model="claude-haiku-5-5")
+    state = critic.critic_step(d, final, lambda *a, **k: good, OK, lambda: None, price_model="claude-haiku-5-5")
+    assert state["done"] and len(state["costs"]) == 1
+
+
+def cut_off(purpose):
+    """What ApiLlm.complete raises for a reply cut off at max_tokens: billed, so the reply rides on the error."""
+    return llm.LlmError("cut off", llm.LlmReply(text="", input_tokens=1000, output_tokens=500,
+                                                 model="claude-sonnet-5-5", purpose=purpose))
+
+
+def test_api_cutoff_error_carries_the_billed_usage():
+    usage = SimpleNamespace(input_tokens=7, output_tokens=9)
+    msg = SimpleNamespace(stop_reason="max_tokens", usage=usage, content=[])
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: msg))
+    with pytest.raises(llm.LlmError) as e:
+        llm.ApiLlm(client=client).complete("s", "u", purpose="critic", max_tokens=10)
+    assert (e.value.reply.input_tokens, e.value.reply.output_tokens, e.value.reply.purpose) == (7, 9, "critic")
+
+
+def test_a_cut_off_judge_is_priced_and_saved_before_the_error_goes_up(tmp_path):
+    d = make_show(tmp_path)
+    def complete(*a, **k):
+        raise cut_off("critic")
+    with pytest.raises(llm.LlmError):
+        critic.critic_step(d, d / "out" / "zz-c-final.mp4", complete, OK, lambda: None)
+    saved = json.loads((d / "out" / "critic" / "critic.json").read_text(encoding="utf-8"))
+    assert [(c["purpose"], c["cost_usd"]) for c in saved["costs"]] == [("critic", 0.007)]
+
+
+def test_a_cut_off_repair_is_priced_and_the_old_show_is_kept(tmp_path):
+    d = make_show(tmp_path)
+    fake = Fake(critic=reply(2), **{"critic-after": reply()})
+    def complete(*a, **k):
+        if k["purpose"] == "critic-repair":
+            raise cut_off("critic-repair")
+        return fake(*a, **k)
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", complete, OK, lambda: None, repairs=1)
+    assert [c["purpose"] for c in state["costs"]] == ["critic", "critic-repair"]
+    assert state["costs"][1]["cost_usd"] == 0.007 and "no usable repair answer" in state["repair_note"]
+    assert json.loads((d / "show.json").read_text())["shots"] == ["old"]
