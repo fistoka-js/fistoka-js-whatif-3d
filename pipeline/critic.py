@@ -5,7 +5,7 @@ blocks an upload by itself: the owner reads it in review.md. Settings (settings.
 critic_repairs (default 2, the most; 0 = judge only).
 
 State lives in shows/<slug>/out/critic/critic.json so a files-mode run can stop for a reply and resume:
-  {"before": {...}, "calls": n, "costs": [one writer.call_entry dict per paid call], "done": bool, and per round (keys without suffix for round 1, "2" for round 2):
+  {"before": {...}, "calls": n, "costs": [one writer.call_entry dict per paid call], "done": bool, "waiting": the reply file it stopped for (files mode), and per round (keys without suffix for round 1, "2" for round 2):
    "repaired": bool, "repair_note": str, "rebuilt": bool, "rebuild_error": str, "qa_ok": bool, "qa_findings": [...],
    "after": {...}|null; only when an earlier version is restored: "kept" (0 = the original, else the round), "rollback_reason", "rolled_back"}
 """
@@ -250,12 +250,25 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
-    if state.get("done"):
-        state = {"costs": state.get("costs", [])}           # a stale finished run: start again, keep the money spent
     cdir.mkdir(parents=True, exist_ok=True)
     save = lambda: path.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
+    if state.get("done"):
+        state = {"costs": state.get("costs", [])}           # a stale finished run: start again, keep the money spent
+        save()                                              # now: a stop before the next save must not show the old result
     state.pop("error", None)
+    if state.pop("waiting", None):
+        save()                                              # this run reads the reply: no stale "waiting" left on disk
     _skip_calls(complete, state.get("calls", 0))
+    call = complete                                         # wrapped after _skip_calls, which needs the original object
+
+    def complete(*a, **kw):
+        """critic.json says which reply file the critic waits for (files mode), every call: judge, repair, judge after."""
+        try:
+            return call(*a, **kw)
+        except writer.llm.WaitingForReply as e:
+            state["waiting"] = str(e.reply_path)
+            save()
+            raise
 
     def record(reply, purpose):
         state.setdefault("costs", []).append(writer.call_entry(reply, purpose, price_model))
@@ -399,6 +412,13 @@ def _review_lines(state):
     def fails(r):
         return "; ".join(f"S{x['n']}: " + " ".join(x["problems"]) for x in failed(r)) or "none"
 
+    if state.get("waiting"):
+        b = state.get("before")
+        nt = len(failed_transitions(b))
+        shots = f" and {nt} shot change{'' if nt == 1 else 's'}" if nt else ""
+        done = (f"The first look found {len(failed(b))} of {len(b.get('sentences', []))} sentences{shots} failing; the repair is not finished."
+                if b else "The critic has not judged this video yet.")
+        return [f"- Picture critic: waiting for a reply file ({state['waiting']}). {done}"]
     if state.get("skipped"):
         return [f"- Picture critic: skipped ({state['skipped']})"]
     if state.get("error"):

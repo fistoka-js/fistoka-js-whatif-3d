@@ -237,11 +237,20 @@ class Show:
                                            qa_ok=lambda: self.qa_result() != "fail", price_model=ws["model"],
                                            judge_tries=2 if (self.args.llm or self.settings["llm_mode"]) == "api" else 1)
         except llm.WaitingForReply as e:
+            self._review_while_waiting()
             raise WaitingForReply(f"the critic is waiting for a reply file: {e.reply_path}")
         if not state.get("done"):
+            self._review_while_waiting()
             raise WaitingForReply(f"the critic reply could not be read ({state.get('error')}); "
                                   "fix the reply file and run the same command again")
         return "done"
+
+    def _review_while_waiting(self):
+        """The run stops here, before step_review: refresh review.md now so it does not describe an older run."""
+        try:
+            self.step_review()
+        except Exception as e:      # a review.md that cannot be written must not hide the wait (exit 4)
+            self.log.say(f"review.md was not refreshed: {e}")
 
     def cost_total(self):
         """(writer $, critic $, total $, any part an estimate): the one per-video cost, from writer.json and critic.json."""

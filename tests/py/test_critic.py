@@ -1,5 +1,6 @@
 """The picture critic: frame grabbing, prompt, judge/repair/re-judge flow, files-mode waiting. No network, no ffmpeg."""
 import json
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -798,3 +799,84 @@ def test_a_cut_off_repair_is_priced_and_the_old_show_is_kept(tmp_path):
     assert [c["purpose"] for c in state["costs"]] == ["critic", "critic-repair"]
     assert state["costs"][1]["cost_usd"] == 0.007 and "no usable repair answer" in state["repair_note"]
     assert json.loads((d / "show.json").read_text())["shots"] == ["old"]
+
+
+# ---- while files mode waits, critic.json and review.md describe this run, not an older one
+
+OLD_COST = writer.call_entry(llm.LlmReply(text="", input_tokens=1000, output_tokens=500, model="claude-sonnet-5-5",
+                                          purpose="critic"), "critic", None)
+
+
+def old_skipped_state(d):
+    cdir = d / "out" / "critic"
+    cdir.mkdir(parents=True, exist_ok=True)
+    (cdir / "critic.json").write_text(json.dumps({"skipped": "the picture check failed before the critic ran",
+                                                  "done": True, "costs": [OLD_COST]}))
+    return cdir / "critic.json"
+
+
+def test_a_first_wait_over_an_old_finished_state_says_waiting_then_resumes(tmp_path):
+    d = make_show(tmp_path)
+    path, final = old_skipped_state(d), d / "out" / "zz-c-final.mp4"
+    with pytest.raises(llm.WaitingForReply):
+        critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, lambda: None, repairs=0)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert "skipped" not in saved and "done" not in saved and saved["costs"] == [OLD_COST]
+    assert saved["waiting"] == str(d / "llm" / "01-critic.reply.md")
+    lines = critic.review_lines(saved)
+    assert lines[0] == f"- Picture critic: waiting for a reply file ({saved['waiting']}). The critic has not judged this video yet."
+    assert "skipped" not in "\n".join(lines) and "0 of 0" not in "\n".join(lines)
+    (d / "llm" / "01-critic.reply.md").write_text(reply(1), encoding="utf-8")
+    state = critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, lambda: None, repairs=0)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert state["done"] and "waiting" not in saved and len(saved["costs"]) == 2
+    assert critic.review_lines(saved)[0].startswith("- Picture critic, before repair: 1 of 3 sentences failed")
+
+
+def test_a_wait_at_the_repair_keeps_the_judged_before_and_says_waiting(tmp_path):
+    d = make_show(tmp_path)
+    final = d / "out" / "zz-c-final.mp4"
+    with pytest.raises(llm.WaitingForReply):
+        critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, lambda: None, repairs=1)
+    (d / "llm" / "01-critic.reply.md").write_text(reply(3), encoding="utf-8")
+    with pytest.raises(llm.WaitingForReply):
+        critic.critic_step(d, final, llm.FilesLlm(d).complete, OK, lambda: None, repairs=1)
+    saved = json.loads((d / "out" / "critic" / "critic.json").read_text(encoding="utf-8"))
+    assert saved["waiting"] == str(d / "llm" / "02-critic-repair.reply.md") and len(critic.failed(saved["before"])) == 1
+    text = "\n".join(critic.review_lines(saved))
+    assert f"waiting for a reply file ({saved['waiting']}). The first look found 1 of 3 sentences and 1 shot change failing" in text
+    assert "not judged" not in text and "repair: off" not in text
+
+
+def test_the_waiting_line_also_counts_failing_shot_changes():
+    def line(before):
+        return critic.review_lines({"costs": [], "waiting": "x", "before": before})[0]
+    s = [{"n": i, "verdict": "pass", "problems": []} for i in (1, 2, 3)]
+    t = [{"n": 1, "verdict": "fail", "problems": ["p"]}, {"n": 2, "verdict": "pass", "problems": []}]
+    assert line({"sentences": s, "transitions": t}).endswith("The first look found 0 of 3 sentences and 1 shot change failing; the repair is not finished.")
+    two = [dict(x, verdict="fail") for x in t]
+    assert "0 of 3 sentences and 2 shot changes failing" in line({"sentences": s, "transitions": two})
+    sf = [dict(s[0], verdict="fail", problems=["p"])] + s[1:]
+    assert line({"sentences": sf, "transitions": []}).endswith("The first look found 1 of 3 sentences failing; the repair is not finished.")
+
+
+def test_run_step_waiting_rewrites_the_review_and_still_stops_as_waiting(tmp_path, monkeypatch):
+    d = make_show(tmp_path)
+    monkeypatch.setattr(writer, "validate_show", OK)
+    s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    path = old_skipped_state(d)
+    s.step_review()
+    assert "Picture critic: skipped (the picture check failed" in s.review.read_text(encoding="utf-8")
+    old = (d / "out" / "zz-c-final.mp4").stat().st_mtime - 100
+    os.utime(path, (old, old))                       # older than the video: the step runs again
+    with pytest.raises(run.WaitingForReply) as e:    # main() turns this into EXIT_WAITING (4)
+        s.step_critic()
+    assert str(e.value).startswith("the critic is waiting for a reply file:")
+    text = s.review.read_text(encoding="utf-8")
+    assert "Picture critic: waiting for a reply file (" in text and "skipped" not in text
+    assert f"critic ${OLD_COST['cost_usd']:.4f})" in text and OLD_COST["cost_usd"] > 0   # the old cost is kept
+    (d / "llm" / "01-critic.reply.md").write_text("not json", encoding="utf-8")
+    with pytest.raises(run.WaitingForReply, match="could not be read"):
+        run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path).step_critic()
+    text = s.review.read_text(encoding="utf-8")
+    assert "Picture critic: the reply could not be read (" in text and "waiting for a reply file" not in text
