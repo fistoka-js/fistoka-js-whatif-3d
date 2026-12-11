@@ -26,4 +26,12 @@
 - A prop leaves the screen when the words move on: no updraft, arrows or particles left over without the object they belonged to.
 - An everyday object built from several parts (for example a machine) reads as ONE object: its parts touch.
 - The sun is high in the sky, well above the ground and the horizon, and never lower than a cloud in the same picture.
+- Droplets and ice meant to be in or coming out of a cloud must read as inside it or at its underside, never drifting well out in front of it; water droplets are blue, not white.
+- A scene set inside a cloud (for example an ice seed forming) looks right on a white or pale cloud-interior background; a scene about air or ground (updraft, falling stone, wind) looks right on green grass.
+- A droplet that joins an object visibly gets absorbed into it and merges; it does not fly around it or sit beside it as a second ball.
+- Wind or air comes from a believable source and goes in a believable direction (for example straight out of a hair dryer), not spiralling in from outside the source.
+- A falling object just falls on its own; do not show air pushing it from above.
+- A shot about one object (one stone) shows only that object up close; stop background effects (for example the hail shower) when the shot zooms in on it.
+- Cars and trees in a shot can be big and clearly visible.
+- Hailstones look best as rough, irregular lumps of ice, not perfect spheres and not clear bubbles.
 - Good: a cloud that appears and then grows while the words say it builds; a pellet that visibly grows and changes colour layer by layer; a thermometer moving on the temperature words.
