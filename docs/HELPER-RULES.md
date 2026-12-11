@@ -28,4 +28,6 @@ Read this first. These are safety rules, not style.
 - Small, plain modules. Comments say why, briefly. No clever abstractions. A weaker model must be able to edit this later.
 - Tests must really run and pass; paste the final pass/fail line in your report. Never claim something works unless you ran it.
 - Look at pictures you produce (read the image file) before saying they look right.
+- After every render or QA run, open `shows/<slug>/out/qa.json` and read its `"result"`. If it is `"fail"`, stop and fix the FAIL findings first; do not report the render as done. List every WARN finding in your report. (The picture critic does not judge a video that fails this check.)
+- Never copy a show folder by hand. Use `python -m pipeline.copy_show SRC DST`, because a hand copy brings the old show's `llm/` reply files, which answer the old show's prompts.
 - Final report: under 400 words, plain language: what you built, what you ran and the result, what is not done, anything the lead must decide.
