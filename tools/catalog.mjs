@@ -42,7 +42,7 @@ const fields = specs => Object.fromEntries(Object.entries(specs).map(([k, v]) =>
 const S = 'see-through', X = 'solid';
 export const INSIDE = {
   ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome'].map(k => [k, S])),
-  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind'].map(k => [k, 'open'])),
+  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
   iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
   terrain: 'cutaway: only the soil edge shows; put particles on or just above the surface',
@@ -51,7 +51,7 @@ export const INSIDE = {
   ...Object.fromEntries(['ball', 'box', 'planet', 'sun', 'magnet', 'black_hole', 'asteroid', 'comet', 'rocket', 'satellite', 'cloud', 'tree', 'city',
     'house', 'rock', 'island', 'fire', 'water_drop', 'crystal', 'person', 'chameleon', 'brain', 'heart', 'eye', 'virus', 'fish', 'bird',
     'skeleton_bone', 'dinosaur', 'car', 'plane', 'ship', 'submarine', 'battery', 'clock', 'bars', 'gauge', 'coin_stack', 'phone', 'gear', 'tuner',
-    'mountain', 'marshmallow', 'bullet', 'hailstone', 'hair_dryer'].map(k => [k, X])),
+    'mountain', 'marshmallow', 'bullet', 'hailstone', 'round_hailstone', 'hair_dryer'].map(k => [k, X])),
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real

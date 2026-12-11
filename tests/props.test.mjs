@@ -197,7 +197,7 @@ test('hail, debris and brain: no param is named like a prop field, so "size" and
   for (const [name, mod] of Object.entries(catalog.props)) {
     for (const k of Object.keys({ ...mod.meta.params, ...(mod.meta.animatable || {}) })) assert.ok(!fields.includes(k) || (name === 'fire' && k === 'size')  /* fire.size is approved and documented in show_system.md */, `${name} has a param named "${k}", the same as a prop field`);
   }
-  for (const [type, param, def] of [['hail', 'stone', 0.03], ['debris', 'chunk', 0.12]]) {
+  for (const [type, param, def] of [['hail', 'stone', 0.03], ['round_hail', 'stone', 0.03], ['debris', 'chunk', 0.12]]) {
     const { show, errors } = resolve(showWith(type, { size: 1.2 }), words);
     assert.deepEqual(errors, [], `${type} accepts size 1.2`);
     const p = show.shots[0].props[0];
@@ -304,8 +304,8 @@ test('lattice hex: the block rests on the bottom of its box at any spacing (stan
   assert.ok(arrange('hex', 3).pairs.length > 0);
 });
 
-test('hail on a ground falls all the way to it (state.floor), not just to the box bottom', () => {
-  const { pr, state, shot } = built('hail', { at: [0, 1.5, 0], size: 1 }, 'sky');
+for (const type of ['hail', 'round_hail']) test(`${type} on a ground falls all the way to it (state.floor), not just to the box bottom`, () => {
+  const { pr, state, shot } = built(type, { at: [0, 1.5, 0], size: 1 }, 'sky');
   const st = state.propAt('it', 1);
   assert.ok(typeof st.floor === 'number' && st.floor < -1, `floor ${st.floor}`);
   let lowest = Infinity; const m4 = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -317,6 +317,20 @@ test('hail on a ground falls all the way to it (state.floor), not just to the bo
   assert.ok(lowest < -1.2 && lowest > st.floor - 0.01, `lowest stone ${lowest}, floor ${st.floor}`);
   assert.equal(shot.env.ground !== false, true);
   assert.equal(state.propAt('it', 1).floor, st.floor);
+});
+
+test('round_hail and round_hailstone: smooth rounded ice (no flat facets); the stone grows layer by layer and stays on the ground', () => {
+  const { pr: hail } = built('round_hail', {});
+  assert.equal(hail.inst.object.children[0].material.flatShading, false);
+  assert.ok(hail.inst.object.children[0].geometry.index, 'round_hail: stone shape replaced by the welded rounded one');
+  const { pr } = built('round_hailstone', {});
+  const layers = pr.inst.object.children[0].children;
+  assert.ok(layers.every(m => m.material.flatShading === false && m.geometry.index), 'welded, smooth-shaded');
+  const low = () => { pr.inst.object.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(pr.inst.object).min.y; };
+  frame(pr, { grow: 0 }); const shown0 = layers.filter(m => m.visible).length, low0 = low();
+  frame(pr, { grow: 1 }); const shown1 = layers.filter(m => m.visible).length, low1 = low();
+  assert.ok(shown0 < shown1, `layers ${shown0} -> ${shown1}`);
+  assert.ok(Math.abs(low0 - low1) < 1e-3, `bottom ${low0} at grow 0, ${low1} at grow 1`);
 });
 
 test('lightning without from/to is the approved bolt: default colour and no end-bolt meshes shown', () => {

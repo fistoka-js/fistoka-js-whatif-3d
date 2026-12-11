@@ -1083,6 +1083,44 @@ Animatable with `set` (also usable as a starting value):
 
 - `grow` 0..1, default 1: size growth: 0 = small milky pellet, 1 = full size; new layers (clear, then milky, in turn) form on the way
 
+### round_hail
+
+Falling rounded, translucent pale-blue hailstones. Animate "amount" 0..1 to start or stop it. Hailstorms.
+
+Notes: Placed and animated exactly like hail (same dials, same fall to the ground), but each stone is a smooth rounded lump of ice. Put it under a storm cloud, top of its box meeting the cloud underside; always with its cloud in the shot.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `count` | whole number 5..300; default 90 | how many hailstones |
+| `stone` | number 0.01..0.15; default 0.03 | size of one stone (fraction of the box); the prop "size" scales the whole hailstorm |
+| `speed` | number 0..3; default 1 | fall speed (0 = hanging in the air) |
+| `slant` | number -1..1; default 0.15 | sideways lean of the fall (wind): 0 straight down |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#9cc7ee" | colour of the ice (translucent pale blue by default) |
+| `streak` | number 0..1; default 0.6 | length of the faint falling streak behind each stone (0 = none; only while it falls, speed above 0) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `amount` 0..1, default 1: share of the stones showing (0 = none, 1 = all)
+
+### round_hailstone
+
+One rounded, glassy-white layered lump of ice. Animate "grow" 0..1 to add layers. A single hailstone.
+
+Notes: Placed, sized and grown exactly like hailstone (same dials, rests on the ground), but smooth and rounded. Keep it much smaller than any tree, cloud, car or person beside it; when it must be big, show it close up with none of those in the shot. Many falling: round_hail.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d4e8fa" | colour of the clear ice layers (the layers between them stay milky white) |
+| `layers` | whole number 2..6; default 4 | how many ice layers the full-grown stone has |
+
+Animatable with `set` (also usable as a starting value):
+
+- `grow` 0..1, default 1: size growth: 0 = small milky pellet, 1 = full size; new layers (clear, then milky, in turn) form on the way
+
 ### sparks
 
 Glowing streaks flying outward and fading: sparks, embers, hot bits. Animate "burst" 0..1.
