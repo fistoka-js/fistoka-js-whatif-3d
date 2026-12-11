@@ -1085,9 +1085,9 @@ Animatable with `set` (also usable as a starting value):
 
 ### round_hail
 
-Falling rounded, translucent pale-blue hailstones. Animate "amount" 0..1 to start or stop it. Hailstorms.
+Falling rough, translucent pale-blue hailstones. Animate "amount" 0..1 to start or stop it. Hailstorms.
 
-Notes: Placed and animated exactly like hail (same dials, same fall to the ground), but each stone is a smooth rounded lump of ice. Put it under a storm cloud, top of its box meeting the cloud underside; always with its cloud in the shot.
+Notes: Placed and animated exactly like hail (same dials, same fall to the ground), but each stone is a rough, irregular, smooth-shaded lump of ice. Put it under a storm cloud, top of its box meeting the cloud underside; always with its cloud in the shot.
 
 Floats: yes
 
