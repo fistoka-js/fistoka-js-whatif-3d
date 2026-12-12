@@ -81,5 +81,12 @@ import * as round_hailstone from './round_hailstone.js';
 import * as hair_dryer from './hair_dryer.js';
 import * as sparks from './sparks.js';
 import * as wind from './wind.js';
+import * as ocean_surface from './ocean_surface.js';
+import * as river from './river.js';
+import * as salt_crystal from './salt_crystal.js';
+import * as ice_cube from './ice_cube.js';
+import * as bubble from './bubble.js';
+import * as octopus from './octopus.js';
+import * as roman_arch from './roman_arch.js';
 
-export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer };
+export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch };

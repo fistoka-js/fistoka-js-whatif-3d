@@ -1202,6 +1202,102 @@ Floats: yes
 |---|---|---|
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8486b" | colour of the body |
 
+### ocean_surface
+
+A patch of open sea with gently rolling waves; its side wall shows the water getting darker with depth. "wave" = calm to rough.
+
+Notes: A square slab of sea (not a whole ocean): use it as the water in a scene or under a ship. Animate "wave" 0..1 to calm or roughen it.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2b8fd6" | colour of the sea surface (the depth below gets darker) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `wave` 0..1, default 0.5: wave height: 0 = glassy calm, 1 = rough
+
+### river
+
+A winding river between green banks, water flowing toward the front. For rivers, erosion, valleys.
+
+Notes: A square slab of land with the river across it, flowing toward +z (toward the viewer). Turn it with "rotate" to change the flow direction.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#3aa0e6" | colour of the river water |
+| `bank` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#5e9a45" | colour of the grassy banks |
+
+### salt_crystal
+
+A few cubic salt crystals: glassy white cubes with crisp edges, as real table salt looks up close.
+
+Notes: Salt is made of cubes: use this for salt, sodium chloride, or any cubic crystal. The cubes sit on the ground in a small cluster.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f2f6fb" | colour of the crystals (white by default) |
+| `count` | whole number 1..12; default 6 | how many cubes (1 = a single big cube) |
+
+### ice_cube
+
+A translucent ice cube with rounded corners. Animate "melt" 0..1 to shrink it into a spreading puddle.
+
+Notes: One cube of ice (for many, use hailstone or iceberg). "melt" 0 = whole cube, 1 = a small lump in a puddle of water.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#bfe6ff" | colour of the ice (pale blue by default) |
+| `puddle` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#8fd0ff" | colour of the melt water |
+
+Animatable with `set` (also usable as a starting value):
+
+- `melt` 0..1, default 0: 0 = whole cube, 1 = nearly melted into a puddle
+
+### bubble
+
+A soap bubble: clear, thin, with shifting rainbow colours on its skin. Wobbles gently.
+
+Notes: One bubble (a thin transparent shell: things placed inside it stay visible).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
+
+### octopus
+
+A stylised octopus: round head, two big eyes, eight curling arms that sway. For octopuses, ocean life, blood and hearts.
+
+Notes: Faces +z (toward the viewer). Sits on the sea floor with its arms spread; the arms move on their own.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e0564a" | colour of the skin |
+
+### roman_arch
+
+A Roman aqueduct-style stone arch: weathered blocks, wedge-shaped arch stones with a keystone, flat top.
+
+Notes: One round arch in a wall, seen from the front (it is 0.5 deep). For Roman concrete, aqueducts, bridges, old buildings, arches.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#c9b595" | colour of the stone (warm sandstone by default) |
+| `age` | number 0..1; default 0.5 | weathering: 0 = clean new stone, 1 = dark, mossy and uneven |
+
 ## Environments
 
 ### space
