@@ -15,5 +15,7 @@ import * as forest from './forest.js';
 import * as beach from './beach.js';
 import * as cave from './cave.js';
 import * as mountains from './mountains.js';
+import * as ocean from './ocean.js';
+import * as riverside from './riverside.js';
 
-export const ENVS = { space, studio, sky, underwater, micro, lab, planet_surface, desert, arctic, street, forest, beach, cave, mountains };
+export const ENVS = { space, studio, sky, underwater, micro, lab, planet_surface, desert, arctic, street, forest, beach, cave, mountains, ocean, riverside };

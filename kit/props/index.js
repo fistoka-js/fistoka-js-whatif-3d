@@ -88,5 +88,11 @@ import * as ice_cube from './ice_cube.js';
 import * as bubble from './bubble.js';
 import * as octopus from './octopus.js';
 import * as roman_arch from './roman_arch.js';
+import * as bubble_dome from './bubble_dome.js';
+import * as bubble_cluster from './bubble_cluster.js';
+import * as octopus_swim from './octopus_swim.js';
+import * as concrete_cross_section from './concrete_cross_section.js';
+import * as pantheon_dome from './pantheon_dome.js';
+import * as harbor_pier from './harbor_pier.js';
 
-export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch };
+export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier };

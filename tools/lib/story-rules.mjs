@@ -29,7 +29,7 @@ const IDLE = new Set(['spin', 'bob', 'orbit']);
 const EMPHASIS = new Set(['pulse', 'shake']);
 // Ground life and its things: never in a "space" environment. Not person (astronauts) and not chameleon (the approved
 // chameleon video ends with one in space on purpose).
-const OUTDOOR = new Set(['sky', 'desert', 'arctic', 'street', 'forest', 'beach', 'mountains']);   // Earth, open air
+const OUTDOOR = new Set(['sky', 'desert', 'arctic', 'street', 'forest', 'beach', 'mountains', 'ocean', 'riverside']);   // Earth, open air
 export const EARTHBOUND = new Set(['dinosaur', 'tree', 'house', 'fish', 'bird']);
 // Things that are usually on the ground but have real uses in space (a ship or car launched, a city seen from orbit,
 // a crowd or plane in a thought experiment): a warning, not an error.
@@ -189,7 +189,7 @@ export function storyRules(show, catalog) {
       warnings.push({ // only a warning: the picture critic judges it (it is no longer an error that forces a repair)
         path: 'story.env', time: shot.start,
         message: `prop "${p.id}" (${p.type}) is in shot "${shot.id}", whose environment is "space"; ${named ? `the narration names the ${p.type}, so this may be a thought experiment: check it is intended.` : `a ${p.type} cannot float in space.`}`,
-        hint: `Show it in a scene with a ground ("planet_surface", "desert", "arctic", "street", "forest", "beach", "cave", "mountains", "sky", "underwater", "studio" or "lab"), or show the planet itself (a "planet" prop) when the point is the whole Earth.`,
+        hint: `Show it in a scene with a ground ("planet_surface", "desert", "arctic", "street", "forest", "beach", "cave", "mountains", "ocean", "riverside", "sky", "underwater", "studio" or "lab"), or show the planet itself (a "planet" prop) when the point is the whole Earth.`,
       });
     }
   }

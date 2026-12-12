@@ -1,14 +1,14 @@
-// Prop: river. A square patch of land with a winding river cut through it: green banks, pale sandy edges, and blue water whose ripples run along the flow (toward +z, the front).
-// Exports: meta, build(params, ctx). The ripples are a pure function of t.
+// Prop: river. A square patch of land with a winding river cut through it: green banks, pale sandy edges, and blue water whose streaks, foam flecks and ripples run along the flow (toward +z, the front).
+// Exports: meta, build(params, ctx). The flow is a pure function of t.
 
 import * as THREE from 'three';
 import { gridSlab } from './lib/gridSlab.js';
-import { hash, smoothstep } from './lib/noise.js';
+import { hash, smoothstep, fbm } from './lib/noise.js';
 
 export const meta = {
   name: 'river',
-  summary: 'A winding river between green banks, water flowing toward the front. For rivers, erosion, valleys.',
-  notes: 'A square slab of land with the river across it, flowing toward +z (toward the viewer). Turn it with "rotate" to change the flow direction.',
+  summary: 'A winding river between green banks, water always flowing toward the front with foam flecks. For rivers, erosion, valleys.',
+  notes: 'A square slab of land with the river across it, flowing toward +z (toward the viewer) all the time. Turn it with "rotate" to change the flow direction. For a river filling the whole background use the "riverside" environment.',
   tags: ['nature', 'water', 'earth'],
   floats: false,
   params: {
@@ -33,8 +33,8 @@ export function build(params, ctx) {
   const landMat = ctx.mat.solid(0xffffff, { rough: 0.9, rim: 0.12, main: false }); landMat.vertexColors = true; landMat.side = THREE.DoubleSide;
   const land = new THREE.Mesh(slab.geo, landMat);
 
-  // The water: a ribbon along the channel (5 points across); its colour bands slide along the flow.
-  const across = 4, pos = new Float32Array((SEGS + 1) * (across + 1) * 3), col = new Float32Array(pos.length), idx = [];
+  // The water: a ribbon along the channel (9 points across); its streaks, foam flecks and ripples slide along the flow.
+  const across = 8, pos = new Float32Array((SEGS + 1) * (across + 1) * 3), col = new Float32Array(pos.length), idx = [];
   for (let s = 0; s <= SEGS; s++) for (let u = 0; u <= across; u++) {
     const z = s / SEGS - 0.5, k = (s * (across + 1) + u) * 3;
     pos[k] = cx(z) + (u / across * 2 - 1) * W * 1.25; pos[k + 1] = LEVEL; pos[k + 2] = z;
@@ -46,22 +46,32 @@ export function build(params, ctx) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(idx);
   g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from({ length: pos.length }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  const wMat = ctx.mat.solid(ctx.color(params.color), { rough: 0.1, rim: 0.45 }); wMat.vertexColors = true; wMat.side = THREE.DoubleSide;
+  const wMat = ctx.mat.solid(0xffffff, { rough: 0.1, rim: 0.45, main: false }); wMat.vertexColors = true; wMat.side = THREE.DoubleSide;
+  let cur = ctx.color(params.color);
   const water = new THREE.Mesh(g, wMat);
+  // The water colour is in the vertex colours (the material is white; setColor below repaints): darker and paler streaks,
+  // plus white foam flecks. Everything moves toward +z at the same speed, so the water visibly flows.
+  const wc = new THREE.Color(), foam = new THREE.Color(0xf4fbff), c = new THREE.Color();
+  let lastT = 0;
   function flow(t) {
+    lastT = t;
     for (let s = 0; s <= SEGS; s++) for (let u = 0; u <= across; u++) {
-      const z = s / SEGS - 0.5, e = Math.abs(u / across * 2 - 1);
-      const v = 0.5 + 0.5 * Math.sin(z * 55 - t * 4.5 + u * 1.7 + 3 * Math.sin(z * 9));
-      const m = 0.68 + 0.32 * v * (1 - 0.5 * e) + 0.0, k = (s * (across + 1) + u) * 3;
-      col[k] = col[k + 1] = col[k + 2] = Math.min(1, m);
+      const z = s / SEGS - 0.5, e = Math.abs(u / across * 2 - 1), w = z - 0.16 * t, k = (s * (across + 1) + u) * 3;
+      const v = smoothstep(0.35, 0.75, fbm(11, w * 9, u * 0.9, 0, 2)), fleck = smoothstep(0.64, 0.76, fbm(23, w * 22, u * 1.6, 0, 2));
+      c.copy(wc).multiplyScalar((0.62 + 0.38 * v) * (1 - 0.2 * e)).lerp(foam, 0.85 * fleck).toArray(col, k);
+      pos[k + 1] = LEVEL + 0.006 * Math.sin(w * 70 + u * 0.8) * (1 - e);
     }
-    g.attributes.color.needsUpdate = true;
+    g.attributes.color.needsUpdate = true; g.attributes.position.needsUpdate = true; g.computeVertexNormals();
   }
-  flow(0);
+  wc.set(cur); flow(0);
+  let glow = 0;   // the water glows in its own colour (the material itself is white, so the emissive colour is set here)
+  const lit = () => { wMat.emissive.setHex(cur); wMat.emissiveIntensity = glow * 0.7; };
   const group = new THREE.Group(); group.add(land, water);
   return {
     object: group,
     update(t) { flow(t); },
+    setColor(hex) { if (hex !== cur) { cur = hex; wc.set(hex); flow(lastT); if (glow) lit(); } },
+    setGlow(v) { if (v !== glow) { glow = v; lit(); } },
     dispose() { slab.geo.dispose(); g.dispose(); landMat.dispose(); wMat.dispose(); },
   };
 }

@@ -1204,9 +1204,9 @@ Floats: yes
 
 ### ocean_surface
 
-A patch of open sea with gently rolling waves; its side wall shows the water getting darker with depth. "wave" = calm to rough.
+A slab of sea: waves always rolling, foam on the crests; its side wall shows the water darkening with depth. "wave" = calm to rough.
 
-Notes: A square slab of sea (not a whole ocean): use it as the water in a scene or under a ship. Animate "wave" 0..1 to calm or roughen it.
+Notes: A square slab of sea (not a whole ocean): use it as the water under a ship or as a cut-away of the sea. For sea filling the whole background use the "ocean" environment. Animate "wave" 0..1 to calm or roughen it.
 
 Floats: no (stands on the ground)
 
@@ -1216,13 +1216,13 @@ Floats: no (stands on the ground)
 
 Animatable with `set` (also usable as a starting value):
 
-- `wave` 0..1, default 0.5: wave height: 0 = glassy calm, 1 = rough
+- `wave` 0..1, default 0.5: wave height: 0 = calm, gentle swell, no foam; foam appears above 0.3; 1 = rough
 
 ### river
 
-A winding river between green banks, water flowing toward the front. For rivers, erosion, valleys.
+A winding river between green banks, water always flowing toward the front with foam flecks. For rivers, erosion, valleys.
 
-Notes: A square slab of land with the river across it, flowing toward +z (toward the viewer). Turn it with "rotate" to change the flow direction.
+Notes: A square slab of land with the river across it, flowing toward +z (toward the viewer) all the time. Turn it with "rotate" to change the flow direction. For a river filling the whole background use the "riverside" environment.
 
 Floats: no (stands on the ground)
 
@@ -1233,20 +1233,20 @@ Floats: no (stands on the ground)
 
 ### salt_crystal
 
-A few cubic salt crystals: glassy white cubes with crisp edges, as real table salt looks up close.
+A little heap of salt grains: many small translucent-white cubes with faint edges, as table salt looks up close.
 
-Notes: Salt is made of cubes: use this for salt, sodium chloride, or any cubic crystal. The cubes sit on the ground in a small cluster.
+Notes: Salt grains are tiny cubes: use this for salt, sodium chloride, or any cubic crystal. "count" = how many grains (1 = one big cube crystal). Sits on the ground.
 
 Floats: no (stands on the ground)
 
 | field | type | what |
 |---|---|---|
-| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f2f6fb" | colour of the crystals (white by default) |
-| `count` | whole number 1..12; default 6 | how many cubes (1 = a single big cube) |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f2f6fb" | colour of the grains (white by default) |
+| `count` | whole number 1..200; default 90 | how many grains (1 = a single big cube crystal) |
 
 ### ice_cube
 
-A translucent ice cube with rounded corners. Animate "melt" 0..1 to shrink it into a spreading puddle.
+A clear ice cube: rounded edges, frosty corners, tiny trapped air bubbles inside. Animate "melt" 0..1 to shrink it into a puddle.
 
 Notes: One cube of ice (for many, use hailstone or iceberg). "melt" 0 = whole cube, 1 = a small lump in a puddle of water.
 
@@ -1297,6 +1297,85 @@ Floats: no (stands on the ground)
 |---|---|---|
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#c9b595" | colour of the stone (warm sandstone by default) |
 | `age` | number 0..1; default 0.5 | weathering: 0 = clean new stone, 1 = dark, mossy and uneven |
+
+### bubble_dome
+
+Half a soap bubble resting on a surface: a clear rainbow dome with white highlights. Wobbles gently.
+
+Notes: A half-bubble (dome) that sits on the ground or on water, flat side down. For bubbles on a surface, foam, soap. A whole floating bubble: "bubble"; many: "bubble_cluster".
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
+
+### bubble_cluster
+
+A clump of soap bubbles stuck together (foam): one big bubble with smaller ones round it, rainbow skins, wobbling.
+
+Notes: Bubbles joined into foam; floats like "bubble". For foam, soap, suds, froth, bubbles in a drink. One bubble: "bubble"; a half-bubble on a surface: "bubble_dome".
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
+
+### octopus_swim
+
+The cute octopus swimming: head pulses, arms sweep together and trail below, body bobs up and down. Floats in water.
+
+Notes: Faces +z (toward the viewer), head up, arms trailing down. It floats and swims on the spot: one stroke every 2.4 s; "move" makes it travel. Its centre is at "at", so above a floor lift it (y about 0.6) or the arms sink into the floor. Resting on the sea floor: "octopus".
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e0564a" | colour of the skin |
+
+### concrete_cross_section
+
+A block of Roman concrete cut open: rock and brick chunks and white lime lumps in grey mortar. "heal" fills a crack.
+
+Notes: Shows the inside on its front face (+z): keep the camera in front. The white lumps are lime clasts. Animate "heal" 0..1: the dark crack fills with white calcite (self-healing concrete). crack false = no crack.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#bdb3a2" | colour of the mortar (grey-beige by default) |
+| `crack` | true or false; default true | show a crack down the cut face |
+
+Animatable with `set` (also usable as a starting value):
+
+- `heal` 0..1, default 0: 0 = open dark crack, 1 = crack filled with white calcite
+
+### pantheon_dome
+
+The Pantheon: a huge Roman concrete dome with an open oculus on a round drum, and a columned temple porch in front.
+
+Notes: The porch faces +z (toward the viewer). The oculus (hole in the top) only shows from a "high" or "top" camera angle. For Roman concrete, domes, ancient Rome, architecture.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d9c9a8" | colour of the stone walls and porch |
+| `dome` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#a7a9a4" | colour of the dome (grey lead roof by default) |
+
+### harbor_pier
+
+A Roman concrete harbour pier standing in clear sea water, waves moving, the underwater part visible. For Roman concrete.
+
+Notes: A square of sea (seen from the side its water is see-through) with the pier running in from the left (-x). For Roman concrete that grows stronger in sea water, harbours, ports, breakwaters.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b8ae9c" | colour of the concrete |
+| `sea` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#3f9fd0" | colour of the sea water |
 
 ## Environments
 
@@ -1442,6 +1521,28 @@ Notes: Suits mountains and climbing, Everest, altitude and thin air, snow and av
 | field | type | what |
 |---|---|---|
 | `time` | one of: day \| sunset; default "day" | day = bright snow under a deep blue sky, sunset = pink and gold light on the peaks |
+
+### ocean
+
+Open sea to the horizon, waves always rolling, sky and clouds. Day or sunset; gentle or rough. Props sit on the sea surface like boats; the water is not see-through.
+
+Notes: Suits oceans, waves, tides, ships, storms at sea, sea level. For anything under the water use underwater instead. The water moves all the time. A "high" or "top" camera angle fills the frame with sea; "front" shows the horizon.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| sunset; default "day" | day = bright blue sea and sky, sunset = orange sky over a darker sea |
+| `waves` | one of: gentle \| rough; default "gentle" | gentle swell, or tall rough waves with lots of white foam |
+
+### riverside
+
+A wide river always flowing between grassy banks, trees on the far bank. Props on the bank or floating mid-river.
+
+Notes: Suits rivers, streams, erosion, floods, fresh water, fishing, boats, valleys. The water flows left to right all the time. spot "river" with a "top" camera angle fills the frame with flowing water ("high" shows mostly water, the far bank at the top); spot "bank" shows the river behind the props.
+
+| field | type | what |
+|---|---|---|
+| `time` | one of: day \| sunset; default "day" | day = bright, sunset = warm orange light |
+| `spot` | one of: bank \| river; default "bank" | bank = props stand on the grass with the river behind them; river = props float on the water in mid-river |
 
 ## Actions
 

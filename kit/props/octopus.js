@@ -17,7 +17,8 @@ export const meta = {
 
 const ARMS = 8, SEG = 26, RING = 9, LEN = 0.62;
 
-export function build(params, ctx) {
+// swim (used by octopus_swim): the arms trail below a pulsing head and the whole body bobs; off, it sits as before.
+export function build(params, ctx, swim = false) {
   const skin = ctx.mat.solid(ctx.color(params.color), { rough: 0.4, rim: 0.3 });
   const white = ctx.mat.solid(0xfff6e0, { rough: 0.2, rim: 0.1, main: false }), dark = ctx.mat.solid(0x14161c, { rough: 0.15, rim: 0.2, main: false });
   const group = new THREE.Group(), geos = [];
@@ -45,17 +46,24 @@ export function build(params, ctx) {
     arms.push({ g, a: i / ARMS * Math.PI * 2 + 0.2, ph: i * 1.7, len: LEN * (0.9 + 0.2 * ctx.rng()), curl: 2.2 + 1.4 * ctx.rng() });
   }
   const T = new THREE.Vector3(), B = new THREE.Vector3(), Nn = new THREE.Vector3(), lat = new THREE.Vector3(), P = new THREE.Vector3(), radial = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  // Swimming: one stroke every SWIM seconds. pulse 1 = head squeezed and arms swept together, 0 = arms flared open.
+  const SWIM = 2.4, pulseAt = t => 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / SWIM);
   function setArms(t) {
+    const pulse = pulseAt(t), phi0 = swim ? -0.75 - 0.75 * pulse : -0.55;
     for (const arm of arms) {
       radial.set(Math.cos(arm.a), 0, Math.sin(arm.a)); lat.set(-Math.sin(arm.a), 0, Math.cos(arm.a));
       const pos = arm.g.attributes.position, nor = arm.g.attributes.normal, ds = arm.len / SEG;
       let rad = 0.16, y = 0.08, lateral = 0;
       for (let s = 0; s <= SEG; s++) {
-        const u = s / SEG, phi = -0.55 + arm.curl * u * u + 0.35 * Math.sin(t * 1.4 + arm.ph + u * 3) * u;
-        if (s > 0) { rad += Math.cos(phi) * ds; y += Math.sin(phi) * ds; lateral += 0.9 * Math.cos(t * 1.1 + arm.ph + u * 5) * u * ds; }
-        y = Math.max(y, 0.025);   // arms rest on the floor instead of sinking into it
-        const cp = (s === 0 ? Math.cos(-0.55) : Math.cos(phi)), sp = (s === 0 ? Math.sin(-0.55) : Math.sin(phi));
-        T.set(0, 0, 0).addScaledVector(radial, cp).addScaledVector(up, sp).addScaledVector(lat, 0.9 * Math.cos(t * 1.1 + arm.ph + u * 5) * u).normalize();
+        // Swimming arms trail down with a wave running along them to the tips; resting arms spread on the floor and curl up.
+        const u = s / SEG, phi = swim
+          ? phi0 + 0.9 * u * u * (1 - pulse) + 0.3 * Math.sin(t * 2.6 + arm.ph - u * 5) * u
+          : -0.55 + arm.curl * u * u + 0.35 * Math.sin(t * 1.4 + arm.ph + u * 3) * u;
+        const sway = swim ? 0.35 : 0.9;
+        if (s > 0) { rad += Math.cos(phi) * ds; y += Math.sin(phi) * ds; lateral += sway * Math.cos(t * 1.1 + arm.ph + u * 5) * u * ds; }
+        if (!swim) y = Math.max(y, 0.025);   // arms rest on the floor instead of sinking into it
+        const cp = (s === 0 ? Math.cos(phi0) : Math.cos(phi)), sp = (s === 0 ? Math.sin(phi0) : Math.sin(phi));
+        T.set(0, 0, 0).addScaledVector(radial, cp).addScaledVector(up, sp).addScaledVector(lat, sway * Math.cos(t * 1.1 + arm.ph + u * 5) * u).normalize();
         B.crossVectors(T, lat).normalize(); Nn.crossVectors(B, T).normalize();
         P.copy(radial).multiplyScalar(rad).addScaledVector(lat, lateral); P.y = y;
         const r = 0.065 * Math.pow(1 - u, 0.85) + 0.008;
@@ -69,10 +77,27 @@ export function build(params, ctx) {
     }
   }
   setArms(0);
-  return {
+  const out = {
     object: group,
     setColor(hex) { skin.color.setHex(hex); },
     update(t) { setArms(t); head.scale.set(0.3 * (1 + 0.012 * Math.sin(t * 2)), 0.38 * (1 - 0.015 * Math.sin(t * 2)), 0.3 * (1 + 0.012 * Math.sin(t * 2))); },
     dispose() { geos.forEach(g => g.dispose()); [skin, white, dark].forEach(m => m.dispose()); },
   };
+  if (!swim) return out;
+  // Swimming: the head squeezes on each stroke (narrower and taller) and the body rises just after it, then sinks back.
+  const holder = new THREE.Group(); holder.add(group);
+  const pose = t => {
+    const p = pulseAt(t);
+    setArms(t); arms.forEach(a => a.g.computeBoundingBox());
+    head.scale.set(0.3 * (1 - 0.08 * p), 0.38 * (1 + 0.06 * p), 0.3 * (1 - 0.08 * p));
+    group.position.y = 0.06 * Math.sin(t * Math.PI * 2 / SWIM - 1.2);
+  };
+  // One fixed size box for the whole stroke (sampled over one stroke), so the prop never jumps as the arms move.
+  const box = new THREE.Box3(), tmp = new THREE.Box3();
+  for (let i = 0; i <= 24; i++) {
+    pose(i / 24 * SWIM); holder.updateMatrixWorld(true);
+    group.traverse(o => { if (o.isMesh) { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); } });
+  }
+  pose(0);
+  return { ...out, object: holder, bounds: box, update: pose };
 }

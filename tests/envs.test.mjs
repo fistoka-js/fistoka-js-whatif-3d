@@ -7,7 +7,7 @@ import { catalog } from '../kit/engine/registry.js';
 import * as mat from '../kit/engine/materials.js';
 import { makeRng } from '../kit/engine/rng.js';
 
-const PLACES = ['desert', 'arctic', 'street', 'forest', 'beach', 'cave', 'mountains'];
+const PLACES = ['desert', 'arctic', 'street', 'forest', 'beach', 'cave', 'mountains', 'ocean', 'riverside'];
 const build = (name, params, seed = 3) => catalog.envs[name].build(params, { THREE, mat, scale: 1, rng: makeRng(seed), color: () => 0x2ec4b6 });
 const defaults = name => Object.fromEntries(Object.entries(catalog.envs[name].meta.params).map(([k, s]) => [k, s.default]));
 const cam = { position: [0, 1, 6], target: [0, 0, 0], distance: 6 };

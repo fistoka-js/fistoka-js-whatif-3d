@@ -32,6 +32,8 @@ ENV_GROUND = {
     "beach": "ground (sand; the sea is behind the props)",
     "cave": "ground (rock floor)",
     "mountains": "ground (rocky mountain slope)",
+    "ocean": "ground (props sit on the sea surface; the water is opaque)",
+    "riverside": "ground (grassy river bank with the river behind the props; spot: river = the water surface mid-river)",
 }
 
 
