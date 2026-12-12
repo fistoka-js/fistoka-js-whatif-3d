@@ -1446,7 +1446,7 @@ Floats: yes
 | field | type | what |
 |---|---|---|
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f4f1e6" | enamel (crown) colour |
-| `cut` | true or false; default false | slice the front half away to show enamel, dentin and pulp |
+| `cut` | true or false; default false | slice the front away to show enamel, dentin and pulp |
 
 ### neuron
 

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './lib/showfiles.mjs';
 import { catalog } from '../kit/engine/registry.js';
+import { resolvePlace } from '../kit/engine/places.js';
 import { openSession, grabFrame } from './lib/browser.mjs';
 
 const TILE_W = 540, TILE_H = 960, PER_SHEET = 15, SHOT_S = 2;
@@ -73,6 +74,16 @@ async function drawBatch(session, items) {
   } finally { await page.close(); }
 }
 
+// A floating prop is centred on its "at" point, so on the studio floor it is lifted (0.7 for size 1, as show_system.md tells the writer).
+function lift({ floats, stageSpace, params }) {
+  const on = typeof floats === 'function' ? floats(Object.fromEntries(Object.entries(params).map(([k, s]) => [k, s.default ?? null]))) : floats;
+  if (!on) return {};
+  if (!stageSpace) return { at: [0, 0.7, 0] };
+  // Stage-space props (arrow, beam, ...) take from/to, not at: raise default ends that sit on the floor line (y 0) by 0.7.
+  const [f, t] = ['from', 'to'].map(k => resolvePlace(params[k]?.default));
+  return f && t && f[1] === 0 && t[1] === 0 ? { from: [f[0], 0.7, f[2]], to: [t[0], 0.7, t[2]] } : {};
+}
+
 async function main(argv) {
   let a;
   try { a = parseArgs(argv); } catch (e) { console.error(`USAGE: ${e.message}\n  node tools/gallery.mjs [--only name,name] [--out folder]`); return 2; }
@@ -81,7 +92,8 @@ async function main(argv) {
 
   const props = Object.entries(catalog.props).filter(([n]) => want(n))
     .map(([n, m]) => ({ label: `${n} (${(m.meta.tags || []).includes('space') ? 'space' : 'studio'})`,
-      env: (m.meta.tags || []).includes('space') ? 'space' : 'studio', props: [{ id: 'p', type: n }] }));
+      ...((m.meta.tags || []).includes('space') ? { env: 'space', props: [{ id: 'p', type: n }] }
+        : { env: 'studio', props: [{ id: 'p', type: n, ...lift(m.meta) }] }) }));
   const envs = Object.keys(catalog.envs).filter(want)
     .map(n => ({ label: `env: ${n}`, env: n, props: [{ id: 'p', type: 'ball', size: 0.5 }] }));
   if (!props.length && !envs.length) { console.error('GALLERY ERROR: --only matched no prop or environment'); return 2; }
