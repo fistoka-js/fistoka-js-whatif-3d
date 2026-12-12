@@ -94,5 +94,13 @@ import * as octopus_swim from './octopus_swim.js';
 import * as concrete_cross_section from './concrete_cross_section.js';
 import * as pantheon_dome from './pantheon_dome.js';
 import * as harbor_pier from './harbor_pier.js';
+import * as blood_cell from './blood_cell.js';
+import * as lungs from './lungs.js';
+import * as stomach from './stomach.js';
+import * as kidney from './kidney.js';
+import * as tooth from './tooth.js';
+import * as neuron from './neuron.js';
+import * as muscle from './muscle.js';
+import * as bacteria from './bacteria.js';
 
-export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier };
+export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier, blood_cell, lungs, stomach, kidney, tooth, neuron, muscle, bacteria };

@@ -63,6 +63,7 @@ test('prop variants build: planet looks, rings, particle shapes and looks, box f
     ...['sphere', 'box', 'ring', 'stream'].map(shape => ['particles', { shape, look: shape === 'ring' ? 'dots' : 'balls', count: 40 }]),
     ['iceberg', { tank: true }], ['lattice', { arrangement: 'hex' }], ['lattice', { arrangement: 'hex', count: 5 }], ['lightning', { from: 'left', to: 'other' }],
     ['box', { finish: 'metal', width: 0.3 }], ['ball', { finish: 'facets' }], ['sun', { rays: false }],
+    ['kidney', { cut: true }], ['tooth', { cut: true }], ['blood_cell', { count: 6 }], ['bacteria', { count: 5 }],
   ];
   for (const [type, extra] of cases) {
     const { show, errors } = resolve(showWith(type, extra), words);

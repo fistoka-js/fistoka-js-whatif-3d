@@ -41,8 +41,8 @@ const fields = specs => Object.fromEntries(Object.entries(specs).map(([k, v]) =>
 // prop or the open part of a cutaway; inside a solid prop they are hidden. open = nothing to put inside.
 const S = 'see-through', X = 'solid';
 export const INSIDE = {
-  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster'].map(k => [k, S])),
-  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind'].map(k => [k, 'open'])),
+  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs'].map(k => [k, S])),
+  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
   iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
   terrain: 'cutaway: only the soil edge shows; put particles on or just above the surface',
@@ -52,8 +52,10 @@ export const INSIDE = {
     'house', 'rock', 'island', 'fire', 'water_drop', 'crystal', 'person', 'chameleon', 'brain', 'heart', 'eye', 'virus', 'fish', 'bird',
     'skeleton_bone', 'dinosaur', 'car', 'plane', 'ship', 'submarine', 'battery', 'clock', 'bars', 'gauge', 'coin_stack', 'phone', 'gear', 'tuner',
     'mountain', 'marshmallow', 'bullet', 'hailstone', 'round_hailstone', 'hair_dryer', 'ocean_surface', 'river', 'salt_crystal', 'ice_cube', 'octopus', 'roman_arch',
-    'octopus_swim', 'concrete_cross_section', 'pantheon_dome'].map(k => [k, X])),
+    'octopus_swim', 'concrete_cross_section', 'pantheon_dome', 'stomach', 'muscle'].map(k => [k, X])),
   harbor_pier: 'cutaway: the sea round the pier is see-through; particles go in the water beside the pier, below the surface',
+  kidney: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  tooth: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real

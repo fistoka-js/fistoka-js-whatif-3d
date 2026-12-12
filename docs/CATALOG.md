@@ -1377,6 +1377,123 @@ Floats: no (stands on the ground)
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b8ae9c" | colour of the concrete |
 | `sea` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#3f9fd0" | colour of the sea water |
 
+### blood_cell
+
+Red blood cells: smooth dimpled discs tumbling slowly, as if carried in blood.
+
+Notes: Biconcave discs (thick rim, thin middle), each turning slowly. Count 1 is one big cell.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#c81e2c" | cell colour |
+| `count` | whole number 1..6; default 3 | how many cells |
+
+### lungs
+
+A pair of see-through lungs with the branching airway (trachea, bronchi) inside. Animate "breath" to inhale and exhale.
+
+Notes: Trachea on top. They always breathe a little; breath 0 = breathed out, 1 = deep breath in (bind it to a dial).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f08c9a" | lung tissue colour |
+
+Animatable with `set` (also usable as a starting value):
+
+- `breath` 0..1, default 0.4: how full the lungs are: 0 breathed out, 1 a deep breath in
+
+### stomach
+
+A J-shaped stomach with an esophagus stub, pylorus and blood vessels; squeezing waves churn down it.
+
+Notes: Esophagus at the top, the J curves down to the pylorus on the left. churn 0 = still, 1 = strong waves.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e07f78" | stomach wall colour |
+
+Animatable with `set` (also usable as a starting value):
+
+- `churn` 0..1, default 0.5: strength of the squeezing (digestion) waves: 0 still, 1 strong
+
+### kidney
+
+A bean-shaped kidney with its artery, vein and ureter. "cut" slices it open to show cortex, medulla pyramids and pelvis.
+
+Notes: Hilum (where the tubes join) on the left, ureter running down; the cut face points at the camera (+z).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#9a3a3c" | outer kidney colour |
+| `cut` | true or false; default false | slice the front half away to show the inside |
+
+### tooth
+
+A molar tooth with cusps and two roots. "cut" slices it open to show enamel, dentin and the pink pulp with its root canals.
+
+Notes: Crown up, roots down; the cut face points at the camera (+z).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f4f1e6" | enamel (crown) colour |
+| `cut` | true or false; default false | slice the front half away to show enamel, dentin and pulp |
+
+### neuron
+
+A nerve cell: body with branching dendrites, long myelinated axon and terminals. Glowing pulses run down the axon ("signal").
+
+Notes: Dendrites and cell body left, axon terminals right. signal 1 fires a pulse every 1.5 s (each takes 1.2 s).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#7f8cff" | colour of the cell body, dendrites and axon |
+| `pulse` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#fff2a0" | colour of the travelling signal |
+
+Animatable with `set` (also usable as a starting value):
+
+- `signal` 0..1, default 0.6: how often it fires: 0 quiet, 1 a pulse every 1.5 s
+
+### muscle
+
+A muscle: striped fibre bundles with a tendon at each end and blood vessels. Animate "flex" to contract it.
+
+Notes: Lies left to right, tendons at the ends. flex 1 = belly about 20% shorter, 12% thicker.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b8303d" | muscle colour |
+
+Animatable with `set` (also usable as a starting value):
+
+- `flex` 0..1, default 0: contraction: 0 relaxed, 1 fully contracted
+
+### bacteria
+
+Rod-shaped bacteria with fine hairs and long corkscrew flagella that wiggle as they swim.
+
+Notes: Point right (+x), flagella trailing left; they swim on the spot (use "move" to travel). Inside of a bacterium: "cell" kind bacteria.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#7fcf6c" | body colour |
+| `count` | whole number 1..5; default 3 | how many bacteria |
+
 ## Environments
 
 ### space
