@@ -41,7 +41,7 @@ const fields = specs => Object.fromEntries(Object.entries(specs).map(([k, v]) =>
 // prop or the open part of a cutaway; inside a solid prop they are hidden. open = nothing to put inside.
 const S = 'see-through', X = 'solid';
 export const INSIDE = {
-  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs'].map(k => [k, S])),
+  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube'].map(k => [k, S])),
   ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
   iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
@@ -62,6 +62,10 @@ export const INSIDE = {
   flower: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
   leaf: 'solid for whole leaves; cutaway with view section: put particles just in front of the cut face or above the top, never inside the block',
   mushroom: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  apple: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  bread_loaf: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  egg: 'solid for whole, boiled and fried; cutaway with view cutaway: put particles in front of the cut yolk, z 0.12 x the egg size above the cut (the yolk bulges 0.09 x size)',
+  popcorn: 'solid for single and tub; cutaway with view cutaway: put particles just in front of the cut face (z a little above 0)',
   seed_sprout: 'cutaway: the front of the soil shows root and seed; put particles just in front of it or above the ground, never inside the block',
 };
 

@@ -1798,6 +1798,116 @@ Animatable with `set` (also usable as a starting value):
 
 - `growth` 0..1, default 1: 0 button, 1 open
 
+### apple
+
+An apple with stalk and speckled waxy skin; cut true halves it to show flesh, core and seeds.
+
+Notes: Cut face looks at +z; browning shows only with cut.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | skin; default fits the kind |
+| `kind` | one of: red \| green \| striped; default "red" | Red Delicious, Granny Smith or Gala |
+| `cut` | true or false; default false | halved lengthwise |
+
+Animatable with `set` (also usable as a starting value):
+
+- `browning` 0..1, default 0: cut flesh: 0 fresh, 1 brown
+
+### bread_loaf
+
+A baked loaf with crust, opened scoring cuts and flour; cut true shows the airy crumb.
+
+Notes: rise: 0 dough, 0.4 proved and scored, 0.7 sprung, 1 baked; ignored when cut. Cut face looks at +z.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | baked crust; default fits the kind |
+| `kind` | one of: sourdough \| tin \| baguette; default "sourdough" | tin = sandwich loaf |
+| `cut` | true or false; default false | cut open, shows the crumb |
+
+Animatable with `set` (also usable as a starting value):
+
+- `rise` 0..1, default 1: 0 dough, 1 baked
+
+### egg
+
+A hen's egg: whole, cut open with yolk and clear white, boiled half, or fried; the white and yolk can set.
+
+Notes: cook: 0 raw, 0.5 white set and yolk runny, 1 firm; nothing on whole. boiled: 0 soft yolk, 1 hard. fried: use the high camera, set cook.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | shell (boiled, fried: yolk); default natural |
+| `kind` | one of: white \| brown \| speckled; default "brown" | shell |
+| `view` | one of: whole \| cutaway \| boiled \| fried; default "whole" | boiled = peeled half |
+
+Animatable with `set` (also usable as a starting value):
+
+- `cook` 0..1, default 0: 0 raw, 1 firm
+
+### popcorn
+
+A popcorn kernel that heats, splits and bursts into a white flake; whole, cut open, or a striped tub full.
+
+Notes: pop: 0 kernel, 0.35 hull splits, 0.85 flake. A kernel at pop 0 is small, give it a larger size. cutaway: the inside shows until about pop 0.6. tub ignores pop.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | hull (tub: stripes); default natural |
+| `kind` | one of: butterfly \| mushroom; default "butterfly" | flake: winged or round |
+| `view` | one of: single \| cutaway \| tub; default "single" | cutaway = starch, germ, water turning to steam |
+
+Animatable with `set` (also usable as a starting value):
+
+- `pop` 0..1, default 1: 0 kernel, 1 flake
+
+### beaker
+
+Laboratory glassware with a true white scale and liquid: beaker, conical flask or measuring cylinder; can fill, bubble, boil.
+
+Notes: Clear water: color #ffffff. oil stops the bubbling. No flame included.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2277e6" | liquid |
+| `kind` | one of: beaker \| conical_flask \| cylinder; default "beaker" | cylinder = measuring cylinder |
+| `bubbling` | one of: none \| gentle \| boiling; default "none" | bubbles rising from the floor |
+| `oil` | true or false; default false | yellow oil layer on top |
+
+Animatable with `set` (also usable as a starting value):
+
+- `fill` 0..1, default 0.6: 1 = 250 ml (cylinder 100 ml)
+
+### test_tube
+
+A glass test tube with liquid: alone, in a wooden rack of five, or clamped on a stand; can show a reaction.
+
+Notes: reaction runs the kind: fizz = vinegar + baking soda; cabbage = red cabbage juice + vinegar, purple to red; limewater + CO2 = milky, then settles. In the rack only the middle tube reacts.
+
+Floats: holder none floats; rack and clamp stand on the ground
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | liquid at the start; default fits the kind |
+| `holder` | one of: none \| rack \| clamp; default "none" | what holds it |
+| `kind` | one of: none \| fizz \| cabbage \| limewater; default "none" | which reaction |
+
+Animatable with `set` (also usable as a starting value):
+
+- `fill` 0..1, default 0.6: 1 = 40 ml
+- `reaction` 0..1, default 0: 0 before, 1 finished
+
 ## Environments
 
 ### space
