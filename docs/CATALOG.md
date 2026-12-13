@@ -1564,6 +1564,61 @@ Animatable with `set` (also usable as a starting value):
 
 - `air` 0..1, default 0.6: cut only: strength of the breathed-in air stream, 0 none
 
+### cat
+
+A realistic house cat: standing, walking on the spot, sitting or lying, with a plain, tabby or tuxedo coat.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d98a45" | fur colour; stripes are a darker shade of it |
+| `coat` | one of: solid \| tabby \| tuxedo; default "tabby" | plain, striped, or with white chest, belly, paws and muzzle |
+| `pose` | one of: standing \| walking \| sitting \| lying; default "standing" | walking stays on the spot |
+
+### dog
+
+A realistic dog, German shepherd or beagle: standing, walking on the spot or sitting, wagging its tail, panting or not.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#c08447" | colour of the tan fur; black and white patches stay |
+| `breed` | one of: shepherd \| beagle; default "shepherd" | shepherd = upright ears, black back; beagle = hanging ears, black, white and tan |
+| `pose` | one of: standing \| walking \| sitting; default "standing" | walking stays on the spot |
+| `panting` | true or false; default true | mouth open with the tongue out; false = mouth shut |
+
+### bee
+
+A realistic honeybee, flying with beating wings or resting, with furry thorax, banded abdomen and pollen on its hind legs.
+
+Notes: The wings beat in slow motion (a real bee: about 230 beats a second).
+
+Floats: flying floats; resting stands on the ground
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e39a2d" | colour of the light bands and the fur |
+| `pose` | one of: flying \| resting; default "flying" | resting = standing with the wings folded back |
+
+Animatable with `set` (also usable as a starting value):
+
+- `pollen` 0..1, default 0.6: size of the pollen loads, 0 = none
+
+### ant
+
+A realistic worker ant, standing or walking on the spot: wood ant, leafcutter or plain; can carry a leaf or a crumb.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#a8431c" | body colour; the wood ant keeps its dark abdomen |
+| `kind` | one of: wood \| leafcutter \| plain; default "wood" | wood = dark abdomen; leafcutter = spiny, big head; plain = one colour (use #221a16 for a black garden ant) |
+| `pose` | one of: standing \| walking; default "walking" | walking stays on the spot |
+| `carry` | one of: none \| leaf \| crumb; default "none" | what it holds in its jaws |
+
 ## Environments
 
 ### space

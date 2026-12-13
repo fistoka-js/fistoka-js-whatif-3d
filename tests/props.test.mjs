@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { catalog } from '../kit/engine/registry.js';
 import { buildProp, measure, propEndpoint } from '../kit/engine/stage.js';
 import { arrange } from '../kit/props/lattice.js';
+import { walkLegs } from '../kit/props/lib/quadruped.js';
 import { makeShotState } from '../kit/engine/state.js';
 import * as mat from '../kit/engine/materials.js';
 import { makeRng } from '../kit/engine/rng.js';
@@ -538,4 +539,225 @@ test('wind: spans from -> to, follows a moved end, and strength 0 draws nothing'
   pr.inst.setColor(0xff0000); pr.inst.setGlow(1);
   assert.ok(mat.emissiveIntensity > dim && mat.color.getHex() === 0xff0000, 'colour and glow apply');
   pr.inst.dispose();
+});
+
+const ANIMALS = [['cat', { pose: 'standing', coat: 'tabby' }], ['cat', { pose: 'walking', coat: 'solid' }], ['cat', { pose: 'sitting', coat: 'tuxedo' }], ['cat', { pose: 'lying' }],
+  ...['shepherd', 'beagle'].flatMap((breed, i) => ['standing', 'walking', 'sitting'].map((pose, k) => ['dog', { breed, pose, panting: (i + k) % 2 === 0 }])),
+  ['bee', { pose: 'flying', pollen: 1 }], ['bee', { pose: 'resting', pollen: 1 }],
+  ['ant', { kind: 'wood', pose: 'standing' }], ['ant', { kind: 'leafcutter', carry: 'leaf' }], ['ant', { kind: 'plain', carry: 'crumb' }]];
+test('cat, dog, bee, ant: every variant is finite, under 15000 triangles, inside its bounds and the same after a jump in time; colour reaches only coat or body; painted parts glow in their colours; dispose frees all', () => {
+  for (const [type, extra] of ANIMALS) {
+    const { pr } = built(type, extra), { inst } = pr, tag = `${type} ${JSON.stringify(extra)}`, box = measure(inst).clone().expandByScalar(2e-3), v = new THREE.Vector3(), meshes = [], parts = new Set(), freed = new Set();
+    inst.object.traverse(o => { if (o.isMesh) { meshes.push(o); parts.add(o.geometry).add(o.material); } });
+    const pose = t => { inst.update(t, { params: { pollen: extra.pollen } }); inst.object.updateMatrixWorld(true); return meshes.flatMap(o => [...o.matrixWorld.elements, ...o.geometry.attributes.position.array]); };
+    assert.ok(meshes.reduce((n, o) => n + (o.geometry.index || o.geometry.attributes.position).count / 3, 0) < 15000, `${tag}: triangles`);
+    for (let t = 0.07; t < 12; t += 1.13) {
+      pose(t); let low = 1e9;
+      for (const o of meshes) for (let i = 0; o.visible && i < o.geometry.attributes.position.count; i++) {
+        v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld); low = Math.min(low, v.y);
+        if (!box.containsPoint(v)) assert.fail(`${tag} at ${t}: ${v.toArray()} is outside ${box.min.toArray()} ${box.max.toArray()}`);
+      }
+      if (extra.pose !== 'flying') assert.ok(low - box.min.y < 0.01, `${tag} at ${t}: hovers ${low - box.min.y} above the floor`);
+    }
+    const there = pose(7.3); pose(2.1); assert.ok(pose(7.3).every((x, i) => x === there[i]), `${tag}: not the same after a jump`);
+
+    const mats = [...parts].filter(x => x.isMaterial), was = mats.map(m => m.color.getHex()); inst.setColor(0x123456);
+    const tinted = mats.filter((m, i) => m.color.getHex() !== was[i]).length;
+    assert.ok(tinted === { cat: 1, dog: 1, bee: 5, ant: 4 }[type] && tinted < mats.length, `${tag}: ${tinted} of ${mats.length} materials changed`);
+    inst.setGlow(1);
+    for (const m of mats) {
+      assert.ok(m.emissiveIntensity > 0.3 && m.emissiveIntensity < 0.6, `${tag}: glow ${m.emissiveIntensity}`);
+      const s = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s);
+      if (/^kit-animal|vertex-glow/.test(m.customProgramCacheKey())) assert.match(s.fragmentShader, /totalEmissiveRadiance (=|\*=) (diffuseColor\.rgb|vColor)/, `${tag}: pattern lost in a glow`);
+    }
+    inst.setGlow(0); for (const m of mats) assert.equal(m.emissiveIntensity, 0, `${tag}: glow stays on`);
+    for (const x of parts) x.addEventListener('dispose', () => freed.add(x));
+    inst.dispose(); assert.equal(freed.size, parts.size, `${tag}: ${parts.size - freed.size} parts not freed`);
+  }
+});
+
+test('bee and ant: six legs, two antennae, four wings on the bee only; a resting bee and a standing ant keep their feet still, a walking ant steps with alternating tripods', () => {
+  const feet = (inst, t) => { inst.update(t, { params: {} }); inst.object.updateMatrixWorld(true); const out = []; inst.object.traverse(o => { if (o.name === 'leg') { const p = o.geometry.attributes.position; out.push(new THREE.Vector3().fromBufferAttribute(p, p.count - 1).applyMatrix4(o.matrixWorld)); } }); return out; };
+  for (const [type, extra] of [['bee', { pose: 'resting' }], ['ant', { pose: 'standing' }], ['ant', { pose: 'walking' }]]) {
+    const { inst } = built(type, extra).pr, count = {}; inst.object.traverse(o => { count[o.name] = (count[o.name] || 0) + 1; });
+    assert.deepEqual([count.leg, count.antenna, count.wing || 0], [6, 2, type === 'bee' ? 4 : 0]);
+    const start = feet(inst, 0), floor = Math.min(...start.map(p => p.y));
+    if (extra.pose !== 'walking') for (const t of [1.3, 4.9, 8.2]) feet(inst, t).forEach((p, i) => assert.ok(p.distanceTo(start[i]) < 2e-3, `${type}: foot ${i} slides`));
+    else for (let t = 0; t < 1.2; t += 0.05) {                          // legs are listed left fore, middle, hind, then right
+      const up = feet(inst, t).map(p => p.y > floor + 0.005);
+      assert.ok(up[0] === up[2] && up[0] === up[4] && up[1] === up[3] && up[1] === up[5] && !(up[0] && up[1]), `tripods at ${t}: ${up}`);
+    }
+    inst.dispose();
+  }
+});
+
+test('cat and dog: the walk lands right hind, right fore, left hind, left fore; a foot on the floor moves back at one speed; two or more are always down', () => {
+  const leg = [[0, 24, 0], [4, 19, 0], [0, 14, 0], [1, 4, 0], [2, 1.35, 0], [4, 1, 0]], hind = [[0, 20, 0], [4, 14, 0], [-4, 7, 0], [-2, 1.35, 0], [0, 1, 0]], walk = walkLegs({ LF: leg, RF: leg, LH: hind, RH: hind }, { T: 1, reach: 5, lift: 2.6, duty: 0.64 });
+  const landed = [], rest = { F: leg[5], H: hind[4] }, tip = (t, n) => walk(t)[n].at(-1), down = (t, n) => tip(t, n)[1] < 1.001;
+  for (let t = 0.005; t < 1; t += 0.01) {
+    const on = ['RH', 'RF', 'LH', 'LF'].filter(n => down(t, n)); assert.ok(on.length >= 2);
+    for (const n of on) { if (!down(t - 0.02, n)) landed.push(n); else if (down(t + 0.01, n)) assert.ok(Math.abs((tip(t + 0.01, n)[0] - tip(t, n)[0]) / 0.01 + 10 / 0.64) < 1e-6 || Math.abs(tip(t, n)[0] - rest[n[1]][0]) > 4.6, `${n} at ${t}`); }
+  }
+  assert.deepEqual([...new Set(landed)], ['RH', 'RF', 'LH', 'LF']);
+});
+
+// Corners of every triangle of a mesh, as vectors of one attribute.
+const corners = (o, name = 'position') => { const a = o.geometry.attributes[name], i = o.geometry.index, n = (i || a).count; return Array.from({ length: n / 3 }, (_, k) => [0, 1, 2].map(q => new THREE.Vector3().fromBufferAttribute(a, i ? i.getX(3 * k + q) : 3 * k + q))); };
+const facing = ([a, b, c]) => b.clone().sub(a).cross(c.clone().sub(a));
+
+test('cat and dog: no skin runs from one part to another that only lies near it (aC = the same skin point on the standing animal); the tail ends round; a sitting or lying body rests on the floor; a lock of the tail is painted in one place', () => {
+  for (const [type, extra] of [['cat', { pose: 'sitting' }], ['cat', { pose: 'lying' }], ['cat', { pose: 'standing' }], ['dog', { breed: 'shepherd', pose: 'sitting' }], ['dog', { breed: 'beagle', pose: 'sitting' }]]) {
+    const { inst } = built(type, extra).pr, skin = inst.object.getObjectByName('skin');
+    const torn = corners(skin, 'aC').filter(([a, b, c]) => Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) > 4.5).length;       // skin stretched over a folded joint stays below that
+    assert.equal(torn, 0, `${type} ${JSON.stringify(extra)}: ${torn} triangles bridge two parts`);
+    const used = new Map(), { index, attributes } = skin.geometry; for (const i of index.array) used.set(i, (used.get(i) || 0) + 1);
+    const where = corners(skin, 'aC'), tri = corners(skin).map((t, k) => ({ t, c: where[k], lock: used.get(index.getX(3 * k)) === 1 })), hide = tri.filter(x => !x.lock);
+    const points = hide.flatMap(({ t, c }) => t.map((p, q) => [p, c[q]])), end = points.filter(([, c]) => c.y > 18).reduce((a, b) => b[1].x < a[1].x ? b : a)[0], sides = new Map(); let bend = 0;
+    for (const { t } of hide) if (t.every(p => p.distanceTo(end) < 1.5)) for (let q = 0; q < 3; q++) {                 // the sharpest edge between two triangles round the end of the tail
+      const key = [t[q], t[(q + 1) % 3]].map(p => p.toArray().join()).sort().join(' '), n = facing(t); if (sides.has(key)) bend = Math.max(bend, sides.get(key).angleTo(n) * 180 / Math.PI); else sides.set(key, n);
+    }
+    assert.ok(sides.size > 30 && bend < 55, `${type} ${JSON.stringify(extra)}: an edge of ${bend} degrees at the end of the tail`);
+    const low = Math.min(...points.filter(([, c]) => c.y > 13 && c.x < 4 && c.x > -16.5).map(([p]) => p.y));                    // rump, thighs and belly
+    if (extra.pose !== 'standing') assert.ok(low < 0.15 && low > -0.05, `${type} ${JSON.stringify(extra)}: the body is ${low} above the floor`);
+    assert.ok(tri.every(({ c, lock }) => !lock || (c[0].equals(c[1]) && c[0].equals(c[2]))), `${type} ${JSON.stringify(extra)}: a lock is coloured by fur it does not grow from`);
+    inst.dispose();
+  }
+});
+
+test('cat and dog, sitting: the forelegs are one skin with the body, so no seam shows at the elbow; the separate hind feet have no points sticking up beside the shin', () => {
+  for (const [type, extra] of [['cat', {}], ['dog', { breed: 'shepherd' }], ['dog', { breed: 'beagle' }]]) {
+    const { inst } = built(type, { pose: 'sitting', ...extra }).pr, { index, attributes: { position: P, aC } } = inst.object.getObjectByName('skin').geometry, up = Array.from({ length: P.count }, (_, i) => i), name = `${type} ${JSON.stringify(extra)}`;
+    const top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    for (let k = 0; k < index.count; k += 3) { up[top(index.getX(k))] = top(index.getX(k + 1)); up[top(index.getX(k + 1))] = top(index.getX(k + 2)); }
+    const all = up.map((_, i) => i), belly = top(all.find(i => aC.getX(i) > -8 && aC.getX(i) < 4 && aC.getY(i) > 24)), fore = all.filter(i => aC.getX(i) > 6 && aC.getX(i) < 14 && aC.getY(i) < 11);      // aC = the same point on the standing animal
+    assert.ok(fore.length > 200 && fore.every(i => top(i) === belly), `${name}: ${fore.filter(i => top(i) !== belly).length} of ${fore.length} points of the forelegs are a separate piece`);
+    for (const s of [1, -1]) {
+      const toe = all.find(i => aC.getX(i) > -13 && aC.getX(i) < -9 && aC.getY(i) < 2 && aC.getZ(i) * s > 0), foot = all.filter(i => top(i) === top(toe)), heel = Math.min(...foot.map(i => P.getX(i)));
+      const high = Math.max(...foot.filter(i => P.getX(i) > heel + 4).map(i => P.getY(i)));
+      assert.ok(foot.length > 100 && foot.length < 400 && high < 3.3, `${name}: a point ${high} high on a hind foot of ${foot.length} points`);
+    }
+    inst.dispose();
+  }
+});
+
+test('cat and shepherd: an upright ear reaches its full height, narrows to its tip and has no triangle facing inward (bigger than a speck of 0.1 cm2)', () => {
+  for (const [type, pose, top] of [['dog', 'standing', 7.4], ['dog', 'sitting', 7.4], ['cat', 'standing', 7.6]]) {
+    const { inst } = built(type, { pose }).pr, skin = inst.object.getObjectByName('skin'), back = skin.parent.children.find(o => o.name === 'head').matrix.clone().invert(), flag = corners(skin, 'aS'), dir = corners(skin, 'normal');
+    const ear = corners(skin).map((t, i) => [t, dir[i]]).filter((_, i) => flag[i].every(f => f.z > 0.5)), inward = ear.filter(([t, n]) => facing(t).length() > 0.2 && facing(t).dot(n[0].clone().add(n[1]).add(n[2])) < 0).length;
+    const left = ear.flatMap(([t]) => t.map(p => p.clone().applyMatrix4(back))).filter(p => p.z > 0), high = Math.max(...left.map(p => p.y)), tip = left.filter(p => p.y > high - 0.7 && p.y < high - 0.1).map(p => p.z);
+    assert.ok(high > top - 0.25, `${type}: the ear stops at ${high}, its bone at ${top}`);
+    assert.ok(Math.max(...tip) - Math.min(...tip) < 1, `${type}: the tip is cut off flat, ${Math.max(...tip) - Math.min(...tip)} wide`);
+    assert.equal(inward, 0, `${type}: ${inward} ear triangles face inward`);
+    inst.dispose();
+  }
+});
+
+test('bee: the front and hind wing of a side are one surface through the whole beat, and folded wings never cross either', () => {
+  for (const pose of ['flying', 'resting']) {
+    const { inst } = built('bee', { pose }).pr, wings = []; inst.object.traverse(o => { if (o.name === 'wing') wings.push(o); });
+    for (let k = 0; k < 24; k++) for (const s of [0, 2]) {                          // one beat takes 0.25 s
+      inst.update(1 + k / 96, { params: {} }); inst.object.updateMatrixWorld(true); const [fore, hind] = [wings[s], wings[s + 1]], to = fore.matrixWorld.clone().invert().multiply(hind.matrixWorld);
+      const F = corners(fore), H = corners(hind).map(t => t.map(p => p.applyMatrix4(to)));
+      const high = (T, x, z) => { for (const [a, b, c] of T) { const d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z), u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d, v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d; if (u >= 0 && v >= 0 && u + v <= 1) return u * a.y + v * b.y + (1 - u - v) * c.y; } return null; };
+      for (const z of [1.2, 2, 3, 4, 4.8]) {
+        const both = []; for (let x = -4; x < 1; x += 0.05) { const a = high(F, x, z), b = a === null ? null : high(H, x, z); if (b !== null) both.push(b - a); }
+        assert.ok(both.length, `${pose} beat ${k}/24: a gap between the wings ${z} mm out`);
+        assert.ok(Math.max(...both) < -0.005 && (pose === 'resting' || Math.min(...both) > -0.15), `${pose} beat ${k}/24, ${z} mm out: hind wing ${Math.min(...both)} to ${Math.max(...both)} above the front one`);
+      }
+    }
+    inst.dispose();
+  }
+});
+
+test('cat and dog: the tail has no rings (the lengthwise lean of its surface does not go up and down once per bone)', () => {
+  for (const [type, extra, root, long, n] of [['dog', { breed: 'shepherd', pose: 'sitting' }, -15.5, 1.2, 14], ['dog', { breed: 'shepherd' }, -15.5, 1.2, 14], ['dog', { breed: 'beagle' }, -15.5, 1.2, 14], ['cat', {}, -16.5, 1.6, 18], ['cat', { pose: 'lying' }, -16.5, 1.6, 18]]) {
+    const { inst } = built(type, extra).pr, { geometry } = inst.object.getObjectByName('skin'), { aC, position, normal } = geometry.attributes, used = new Uint16Array(aC.count); for (const i of geometry.index.array) used[i]++;
+    for (const t of [1.4, 4.1]) {
+      inst.update(t, { params: {} }); const steps = 8, sum = [], lean = [], at = (a, i) => new THREE.Vector3().fromBufferAttribute(a, i);          // 8 slices per bone, bones 2 to n - 2; the loose locks of hair are left out
+      const slice = i => used[i] > 1 && aC.getY(i) > 18 && aC.getY(i) < 27 ? Math.floor((root - aC.getX(i)) / long * steps) : -1, put = (S, b, v) => { const q = S[b] ||= { v: new THREE.Vector3(), n: 0 }; q.v.add(v); q.n++; };
+      for (let i = 0; i < aC.count; i++) if (slice(i) >= 0) put(sum, slice(i), at(position, i));
+      const mean = b => { const v = new THREE.Vector3(); let k = 0; for (let j = b - steps / 2; j <= b + steps / 2; j++) if (sum[j]) { v.add(sum[j].v); k += sum[j].n; } return v.divideScalar(k); };
+      for (let b = steps; b < (n - 1) * steps; b++) { const axis = mean(b + steps).sub(mean(b - steps)).normalize(); for (let i = 0; i < aC.count; i++) if (slice(i) === b) put(lean, b, new THREE.Vector3(at(normal, i).dot(axis), 0, 0)); }
+      const L = b => lean[b].v.x / lean[b].n; let re = 0, im = 0, k = 0;
+      for (let b = 2 * steps; b < (n - 2) * steps; b++) { let m = 0; for (let j = 0; j < steps; j++) m += (L(b - steps / 2 + j) + L(b - steps / 2 + j + 1)) / 2 / steps; const d = L(b) - m, w = 2 * Math.PI * (b + 0.5) / steps; re += d * Math.cos(w); im += d * Math.sin(w); k++; }
+      const ring = 2 * Math.hypot(re, im) / k; assert.ok(ring < 0.01, `${type} ${JSON.stringify(extra)} at ${t}: the lean swings by ${ring} per bone`);
+    }
+    inst.dispose();
+  }
+});
+
+test('cat and dog: the toes of a walking animal stay on the floor until the foot lifts off', () => {
+  for (const [type, extra] of [['dog', { breed: 'shepherd' }], ['dog', { breed: 'beagle' }], ['cat', {}]]) {
+    const { inst } = built(type, { ...extra, pose: 'walking' }).pr, { aC, position } = inst.object.getObjectByName('skin').geometry.attributes;
+    for (const [phase, front] of [[0, false], [0.25, true]]) {                           // right hind, right fore
+      const foot = []; for (let i = 0; i < aC.count; i++) if (aC.getY(i) < 2.5 && aC.getZ(i) < 0 && aC.getX(i) > 0 === front) foot.push(i);
+      for (let u = 0; u < 0.64; u += 0.04) { inst.update(1 + phase + u, { params: {} }); const low = Math.min(...foot.map(i => position.getY(i))); assert.ok(low > -0.05 && low < 0.25, `${type} ${front ? 'fore' : 'hind'} foot ${u} into its step: ${low} above the floor`); }
+    }
+    inst.dispose();
+  }
+});
+
+test('ant: the waist has two separate nodes on the leafcutter and one on the others, seen from the side and from above; only the wood ant shows three ocelli', () => {
+  for (const [kind, nodes, ocelli] of [['wood', 1, 3], ['leafcutter', 2, 0], ['plain', 1, 0]]) {
+    const { inst } = built('ant', { kind }).pr, trunk = inst.object.getObjectByName('trunk').clone(), ray = new THREE.Raycaster(); trunk.matrixWorld.identity(); trunk.material.side = THREE.DoubleSide;
+    const reach = (x, y, from, dir) => { ray.set(new THREE.Vector3(x, y, from), dir); const h = ray.intersectObject(trunk, false)[0]; return h ? from - h.distance : 0; }, xs = Array.from({ length: 37 }, (_, i) => -1.7 - i * 0.05);      // from the thorax to the abdomen
+    const top = xs.map(x => { ray.set(new THREE.Vector3(x, 8, 0), new THREE.Vector3(0, -1, 0)); return 8 - ray.intersectObject(trunk, false)[0].distance; }), wide = xs.map(x => Math.max(...Array.from({ length: 13 }, (_, i) => reach(x, 2.2 + i * 0.1, 4, new THREE.Vector3(0, 0, -1)))));
+    const bumps = h => { let n = 0, low = h[0], high = -1; for (const v of h) { if (high < 0) { low = Math.min(low, v); if (v > low + 0.08) high = v; } else { high = Math.max(high, v); if (v < high - 0.08) { n++; low = v; high = -1; } } } return n; };       // rises and falls again by more than 0.08
+    assert.deepEqual([bumps(top), bumps(wide)], [nodes, nodes], `${kind}: nodes from the side, from above`);
+    let beads = 0; inst.object.traverse(o => { if (o.name === 'ocellus') beads++; }); assert.equal(beads, ocelli, `${kind}: ocelli`);
+    inst.dispose();
+  }
+});
+
+test('cat, dog, bee, ant: materials that three.js gives one compiled shader (same kind, same cache key) have the same shader text, over all variants of all four', () => {
+  const text = new Map(); let k = 0;
+  for (const type of ['cat', 'dog', 'bee', 'ant']) {
+    const choices = Object.entries(catalog.props[type].meta.params).flatMap(([name, p]) => p.type === 'enum' ? [[name, p.values]] : p.type === 'bool' ? [[name, [true, false]]] : []);
+    for (const extra of choices.reduce((all, [name, values]) => all.flatMap(v => values.map(x => ({ ...v, [name]: x }))), [{}])) {
+      const { inst } = built(type, { ...extra, color: ['#3f7fd0', '#c08040'][k++ % 2] }).pr, mats = new Set(); inst.object.traverse(o => { if (o.isMesh) mats.add(o.material); });
+      for (const m of mats) {
+        const s = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }, id = m.type + ' ' + m.customProgramCacheKey(); m.onBeforeCompile(s);
+        const t = s.vertexShader + s.fragmentShader; if (!text.has(id)) text.set(id, t); assert.ok(text.get(id) === t, `${type} ${JSON.stringify(extra)}: "${id}" stands for two different shaders`);
+      }
+      inst.dispose();
+    }
+  }
+  assert.ok(k === 44 && text.size > 20, `${k} variants, ${text.size} shaders`);
+});
+
+test('leafcutter ant: its six spines are whole and pointed: no triangle faces inward, and the mesh reaches each tip', () => {
+  const { inst } = built('ant', { kind: 'leafcutter' }).pr, trunk = inst.object.getObjectByName('trunk'), tris = corners(trunk), dir = corners(trunk, 'normal');
+  for (const [a, b] of [[[1.35, 3.6, 0.4], [1.75, 4.35, 0.85]], [[0.35, 3.45, 0.36], [0.3, 4.1, 0.66]], [[-1.15, 3.2, 0.3], [-1.85, 3.95, 0.6]]]) for (const s of [1, -1]) {
+    const line = new THREE.Line3(new THREE.Vector3(a[0], a[1], a[2] * s), new THREE.Vector3(b[0], b[1], b[2] * s)), q = new THREE.Vector3(); let all = 0, inward = 0;
+    tris.forEach((t, i) => {
+      const mid = t[0].clone().add(t[1]).add(t[2]).divideScalar(3); if (mid.y < a[1] + 0.1 || line.closestPointToPoint(mid, true, q).distanceTo(mid) > 0.27) return;
+      const f = facing(t); all += f.length(); if (f.dot(dir[i][0].clone().add(dir[i][1]).add(dir[i][2])) < 0) inward += f.length();
+    });
+    assert.ok(all > 0 && inward / all < 0.002, `spine ending at ${b[0]}, side ${s}: ${(100 * inward / all).toFixed(1)}% of it faces inward`);
+    const tip = line.end.clone().addScaledVector(line.delta(new THREE.Vector3()).normalize(), 0.05), gap = Math.min(...tris.flat().map(p => p.distanceTo(tip)));       // round end, radius 0.05
+    assert.ok(gap < 1e-4, `spine ending at ${b[0]}, side ${s}: the mesh stops ${gap} short of its tip`);
+  }
+  inst.dispose();
+});
+
+test('ant: the leaf is gripped by the tips of the jaws and stays out of the head, the body and the antennae', () => {
+  for (const kind of ['wood', 'leafcutter', 'plain']) for (const pose of ['standing', 'walking']) {
+    const { inst } = built('ant', { kind, pose, carry: 'leaf' }).pr, get = n => { const out = []; inst.object.traverse(o => { if (o.name === n) out.push(o); }); return out; }, [leaf] = get('load'), solid = [...get('skull'), ...get('trunk')], ray = new THREE.Raycaster();
+    const spots = corners(leaf).flatMap(([a, b, c]) => [[1, 0, 0], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5], [0.34, 0.33, 0.33]].map(w => a.clone().multiplyScalar(w[0]).addScaledVector(b, w[1]).addScaledVector(c, w[2])));
+    for (const o of solid) o.material.side = THREE.DoubleSide;                    // count every crossing
+    for (const t of [0.2, 3.1, 7.7]) {
+      inst.update(t, { params: {} }); inst.object.updateMatrixWorld(true); const toHead = solid[0].matrixWorld.clone().invert();
+      for (const s of spots) {
+        const p = s.clone().applyMatrix4(leaf.matrixWorld); if (p.clone().applyMatrix4(toHead).x > 2.3) continue;
+        for (const o of solid) { ray.set(p, new THREE.Vector3(0.31, 0.77, 0.55).normalize()); assert.ok(ray.intersectObject(o, false).length % 2 === 0, `${kind} ${pose} at ${t}: the leaf runs through the ${o.name}`); }
+      }
+      const at = new THREE.Box3().setFromObject(leaf).expandByScalar(0.02), v = new THREE.Vector3(), flat = new THREE.Box3().setFromBufferAttribute(leaf.geometry.attributes.position).expandByScalar(0.05), into = leaf.matrixWorld.clone().invert();
+      for (const o of get('antenna')) for (let i = 0; i < o.geometry.attributes.position.count; i++) if (at.containsPoint(v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld))) assert.ok(!flat.containsPoint(v.applyMatrix4(into)), `${kind} ${pose} at ${t}: an antenna touches the leaf`);
+    }
+    const blade = corners(leaf).map(t => new THREE.Triangle(...t)), into = leaf.matrix.clone().invert(), q = new THREE.Vector3(), jaws = corners(solid[0]).flat().filter(p => p.x > 2.3).map(p => p.clone().applyMatrix4(into));
+    const gap = side => Math.min(...jaws.filter(p => p.z * side > 0).map(p => Math.min(...blade.map(t => t.closestPointToPoint(p, q).distanceTo(p))))), thin = Math.min(...jaws.map(p => Math.abs(p.z)));
+    for (const side of [1, -1]) assert.ok(gap(side) < 0.01, `${kind} ${pose}: the jaw on side ${side} does not touch the leaf (${gap(side)})`);
+    assert.ok(thin > 0.025, `${kind} ${pose}: a jaw cuts into the leaf, which is 0.07 thick (${thin} from its middle)`);
+    inst.dispose();
+  }
 });

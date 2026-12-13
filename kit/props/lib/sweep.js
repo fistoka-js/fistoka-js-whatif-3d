@@ -4,8 +4,11 @@
 //            tube; call set again any frame to move the path, optionally with a new radius(u): positions, normals and
 //            bounds are rewritten in place),
 //          tube(THREE, pts, r0, r1, nSeg, nRad) -> geometry along a smooth curve through pts, radius r0 tapering to r1,
+//          strap(THREE, nSeg, nRad) -> { geo, set(point(u), half(u) -> [across, thick], side) }: a tube with an oval cross-section
+//            (tongue, insect legs), across = along the direction side,
 //          merge(THREE, geos) -> one indexed BufferGeometry (position, normal, uv) and disposes the parts.
-// Normals point straight out from the path (the radius slope is ignored), so tubes have no seam.
+// Normals of sweep and tube point straight out from the path (the radius slope is ignored unless sweep gets round = true), so tubes have
+// no seam; those of strap come from its faces, so they do follow the slope.
 
 // round = true tilts the normals along the radius slope, so a tube that closes to a point (a dome) is lit as a dome.
 export function sweep(THREE, nSeg, nRad, radius, round = false) {
@@ -42,6 +45,24 @@ export function sweep(THREE, nSeg, nRad, radius, round = false) {
     }
     geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true;
     geo.computeBoundingBox(); geo.computeBoundingSphere();
+  }
+  return { geo, set };
+}
+
+// Ends that shrink to a point are closed; the rounding of the ends comes from half(u).
+export function strap(THREE, nSeg, nRad) {
+  const n = (nSeg + 1) * nRad, pos = new Float32Array(n * 3), idx = [], geo = new THREE.BufferGeometry();
+  for (let i = 0; i < nSeg; i++) for (let j = 0; j < nRad; j++) { const a = i * nRad + j, b = i * nRad + (j + 1) % nRad; idx.push(a, b, a + nRad, b, b + nRad, a + nRad); }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2).map((_, k) => k % 2 ? (k >> 1) % nRad / nRad : Math.floor((k >> 1) / nRad) / nSeg), 2)); geo.setIndex(idx);
+  const T = new THREE.Vector3(), N = new THREE.Vector3(), S = new THREE.Vector3(), side0 = new THREE.Vector3();
+  function set(point, half, side) {
+    const P = Array.from({ length: nSeg + 1 }, (_, i) => new THREE.Vector3(...point(i / nSeg))); side0.set(...side);
+    for (let i = 0; i <= nSeg; i++) {
+      T.subVectors(P[Math.min(nSeg, i + 1)], P[Math.max(0, i - 1)]).normalize(); N.crossVectors(T, side0).normalize(); S.crossVectors(N, T);
+      const [a, b] = half(i / nSeg);
+      for (let j = 0; j < nRad; j++) { const w = j / nRad * 2 * Math.PI, c = a * Math.cos(w), s = b * Math.sin(w), k = (i * nRad + j) * 3; pos[k] = P[i].x + c * S.x + s * N.x; pos[k + 1] = P[i].y + c * S.y + s * N.y; pos[k + 2] = P[i].z + c * S.z + s * N.z; }
+    }
+    geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingBox(); geo.computeBoundingSphere();
   }
   return { geo, set };
 }
