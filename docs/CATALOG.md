@@ -1494,6 +1494,76 @@ Floats: yes
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#7fcf6c" | body colour |
 | `count` | whole number 1..5; default 3 | how many bacteria |
 
+### skin_layers
+
+A block of skin cut open: epidermis, dermis, fat, hair, sweat gland, vessels, nerves; goosebumps and sweat.
+
+Notes: Top to bottom: epidermis (skin colour), pink dermis, yellow fat. The cut face with the organs faces the viewer.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8b08c" | skin tone (epidermis) |
+| `skin` | one of: hairy \| palm; default "hairy" | hairy body skin, or thick ridged palm skin without hair |
+
+Animatable with `set` (also usable as a starting value):
+
+- `goosebumps` 0..1, default 0: hairy only: 0 hairs lie flat, 1 hairs stand up on bumps
+- `sweat` 0..1, default 0.2: 0 dry, 1 big drops on the pores
+
+### hand
+
+A realistic human hand that can change pose: open, fist, pointing, pinch, peace, thumbs up.
+
+Notes: Right hand, palm toward the viewer, fingers up; rotation y 180 shows the back and nails. set blend 0 to 1 = moves from pose to "to".
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8b08c" | skin tone |
+| `pose` | one of: open \| relaxed \| fist \| point \| pinch \| peace \| thumbs_up; default "open" | pose at blend 0 |
+| `to` | one of: open \| relaxed \| fist \| point \| pinch \| peace \| thumbs_up; default "fist" | pose at blend 1 |
+
+Animatable with `set` (also usable as a starting value):
+
+- `blend` 0..1, default 0: 0 = pose, 1 = to; pinch to a folded pose passes through open
+
+### ear
+
+A human ear; cut true slices the head open to show ear canal, eardrum, small bones, cochlea and nerve.
+
+Notes: cut true: sound comes in from the left; canal, eardrum and bones lead to the purple inner ear (drawn enlarged). sound 0 = silent.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8b08c" | skin tone |
+| `cut` | true or false; default false | cutaway: canal, eardrum, bones, cochlea |
+
+Animatable with `set` (also usable as a starting value):
+
+- `sound` 0..1, default 0.5: cut only: how hard sound shakes the eardrum and bones
+
+### nose
+
+A human nose; cut true slices the head to show the nasal cavity, turbinates, smell area and the air stream.
+
+Notes: cut true: side view, tip to the left; air runs in at the nostril, back and down the throat, some up to the yellow smell area.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8b08c" | skin tone |
+| `cut` | true or false; default false | side cutaway of the nasal cavity |
+
+Animatable with `set` (also usable as a starting value):
+
+- `air` 0..1, default 0.6: cut only: strength of the breathed-in air stream, 0 none
+
 ## Environments
 
 ### space

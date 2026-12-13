@@ -64,6 +64,8 @@ test('prop variants build: planet looks, rings, particle shapes and looks, box f
     ['iceberg', { tank: true }], ['lattice', { arrangement: 'hex' }], ['lattice', { arrangement: 'hex', count: 5 }], ['lightning', { from: 'left', to: 'other' }],
     ['box', { finish: 'metal', width: 0.3 }], ['ball', { finish: 'facets' }], ['sun', { rays: false }],
     ['kidney', { cut: true }], ['tooth', { cut: true }], ['blood_cell', { count: 6 }], ['bacteria', { count: 5 }],
+    ['ear', { cut: true }], ['nose', { cut: true }], ['skin_layers', { skin: 'palm' }], ['skin_layers', { goosebumps: 1, sweat: 1 }],
+    ['hand', { pose: 'pinch', to: 'thumbs_up', blend: 0.5 }], ['hand', { pose: 'peace', to: 'point', blend: 1 }],
   ];
   for (const [type, extra] of cases) {
     const { show, errors } = resolve(showWith(type, extra), words);
@@ -283,6 +285,179 @@ function built(type, extra, env = 'space') {
   return { shot, pr: buildProp(shot.props[0], shot, catalog, '#ffe14d'), state: makeShotState(shot, catalog) };
 }
 const frame = (pr, params, extra = {}) => pr.inst.update(1, { params, opacity: 1, points: {}, ...extra });
+
+test('skin_layers, hand, ear, nose: finite, inside their bounds and under 15000 triangles in every variant; colour reaches only the skin', () => {
+  const poses = ['open', 'relaxed', 'fist', 'point', 'pinch', 'peace', 'thumbs_up'];
+  const variants = [['skin_layers', {}], ['skin_layers', { skin: 'palm' }], ['ear', {}], ['ear', { cut: true }], ['nose', {}], ['nose', { cut: true }],
+    ...poses.map((pose, i) => ['hand', { pose, to: poses[(i + 1) % poses.length] }]), ['hand', { pose: 'pinch', to: 'thumbs_up' }], ['hand', { pose: 'open', to: 'fist' }]];
+  // A hand reaches furthest somewhere between two poses, so it is checked at many blends (not the ones its own box is measured at).
+  const many = Array.from({ length: 62 }, (_, i) => i / 61);
+  for (const [type, extra] of variants) {
+    const { pr } = built(type, extra), tag = `${type} ${JSON.stringify(extra)}`, box = measure(pr.inst).clone().expandByScalar(1e-3), v = new THREE.Vector3(), colors = () => {
+      const m = new Map(); pr.inst.object.traverse(o => { if (o.material) m.set(o.material, o.material.color.getHex()); }); return m;
+    };
+    for (const k of type === 'hand' ? many : [0, 0.5, 1]) {
+      if (pr.inst.update) frame(pr, { blend: k, goosebumps: k, sweat: k, sound: k, air: k });
+      pr.inst.object.updateMatrixWorld(true);
+      let tris = 0;
+      pr.inst.object.traverse(o => {
+        if (!o.isMesh) return;
+        const p = o.geometry.attributes.position; tris += (o.geometry.index ? o.geometry.index.count : p.count) / 3;
+        let skip = false; for (let q = o; q; q = q.parent) skip ||= !!q.userData.noBounds;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+          if (!Number.isFinite(v.x + v.y + v.z)) assert.fail(`${tag}: not a number`);
+          if (!skip && o.visible && !box.containsPoint(v)) assert.fail(`${tag} at ${k}: ${v.toArray()} is outside ${box.min.toArray()} ${box.max.toArray()}`);
+        }
+      });
+      assert.ok(tris < 15000, `${tag}: ${tris} triangles`);
+    }
+    const before = colors(); pr.inst.setColor(0x123456);
+    const changed = [...colors()].filter(([m, h]) => h !== before.get(m)).length;
+    assert.ok(changed >= 1 && (before.size < 3 || changed <= 2), `${tag}: ${changed} of ${before.size} materials changed`);
+    pr.inst.dispose();
+  }
+});
+
+test('ear, nose: the size box fits; in the cut view the skin on the cut face follows the colour, paint keeps its colours in a glow, the ear canal is open and the head has no hole', () => {
+  for (const [type, cut] of [['ear', false], ['ear', true], ['nose', false], ['nose', true]]) {
+    const { pr } = built(type, { cut }), { inst } = pr, box = measure(inst), real = new THREE.Box3(), v = new THREE.Vector3(), mats = new Set(), shells = [];
+    inst.object.traverse(o => {
+      if (!o.isMesh) return;
+      mats.add(o.material);
+      if (o.material.map || o.material.vertexColors || !cut) shells.push(o);
+      if (!o.userData.noBounds) for (let i = 0; i < o.geometry.attributes.position.count; i++) real.expandByPoint(v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld));
+    });
+    if (cut) { box.max.z = real.max.z; }                          // measured as if whole on purpose, so the cut face stays in the middle
+    const off = Math.max(box.min.distanceTo(real.min), box.max.distanceTo(real.max));
+    assert.ok(off < 0.01, `${type} cut ${cut}: the box is ${off} larger than the prop (the prop is 1 in size)`);
+
+    // Glow: textures and vertex colours must be in it, and it must go out again.
+    const code = m => { const s = { uniforms: {}, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s); return s; };
+    mat.setGlow(inst.object, 1);
+    for (const m of mats) if (m.map || m.vertexColors) assert.match(code(m).fragmentShader, /totalEmissiveRadiance \*= (vColor|diffuseColor\.rgb);/, `${type} cut ${cut}: painted part glows in one flat colour`);
+    mat.setGlow(inst.object, 0);
+    for (const m of mats) assert.equal(m.emissiveIntensity * m.emissive.getHex(), 0, `${type} cut ${cut}: glow stays on`);
+    if (!cut) { inst.dispose(); continue; }
+
+    const ray = (from, dir) => new THREE.Raycaster(inst.object.localToWorld(new THREE.Vector3(...from)), new THREE.Vector3(...dir).normalize()).intersectObjects(shells, false);
+    // What the cut face looks like 1 mm inside its edge, from the front: skin there, bone further in.
+    const colour = (x, y) => {
+      const [hit] = ray([x, y, 60], [0, 0, -1]), { map } = hit.object.material, w = map.image.width, o = 4 * (Math.floor(hit.uv.y * w) * w + Math.floor(hit.uv.x * w)), px = map.image.data, k = px[o + 3] / 255;
+      const skin = code(hit.object.material).uniforms.uSkin?.value.toArray() ?? [1, 1, 1];
+      return skin.map((s, q) => px[o + q] / 255 * (1 - k + k * s));
+    };
+    const [skinAt, boneAt] = type === 'ear' ? [[15, 27], [60, 25]] : [[-16, 0], [60, 40]];
+    const version = [...mats].find(m => m.map).map.version, seen = [0xff0000, 0x7f007f, 0x0000ff].map(h => { inst.setColor(h); return [colour(...skinAt), colour(...boneAt)]; });
+    assert.ok(seen[0][0][0] > 0.5 && seen[0][0][2] < 0.05 && seen[2][0][2] > 0.5 && seen[2][0][0] < 0.05, `${type}: skin on the cut face ${JSON.stringify(seen)}`);
+    assert.ok(seen[1][0][0] < seen[0][0][0] && seen[1][0][0] > seen[2][0][0], `${type}: halfway between two colours it is halfway`);
+    assert.deepEqual(seen[0][1], seen[2][1], `${type}: bone keeps its colour`);
+    assert.equal([...mats].find(m => m.map).map.version, version, `${type}: no texture is rebuilt for a colour`);
+
+    if (type === 'ear') for (let x = 4; x < 28; x++) assert.ok(inst.object.worldToLocal(ray([x, -3, 60], [0, 0, -1])[0].point).z < -1, `ear canal is closed at x ${x}`);
+    for (const m of shells) m.material.side = THREE.DoubleSide;   // so a ray also meets a wall from behind
+    if (type === 'nose') for (let x = 5; x <= 10; x++) for (let z = -5; z < 0; z++) assert.ok(ray([x, 38, z], [0, 1, 0]).length, `hole in the head above ${x}, ${z}`);
+    inst.dispose();
+  }
+});
+
+test('ear: in a scaled, moved and turned scene every sound ring faces along its path, smoothly; a sound below 0 is silence', () => {
+  const { pr } = built('ear', { cut: true }), { object, update } = pr.inst, rings = [], centre = m => m.getWorldPosition(new THREE.Vector3()), axis = m => m.getWorldDirection(new THREE.Vector3());
+  object.traverse(o => { if (o.geometry?.type === 'TorusGeometry' && o.position.lengthSq() > 0) rings.push(o); });
+  const waves = rings.filter(o => rings.filter(q => q.geometry === o.geometry).length === 3);
+  assert.equal(waves.length, 3);
+  pr.wrapper.position.set(3, -2, 5); pr.wrapper.rotation.set(0.3, 40 * Math.PI / 180, 0.1); pr.wrapper.scale.setScalar(1.7);
+  const at = (t, sound = 1) => { update(t, { params: { sound } }); pr.wrapper.updateMatrixWorld(true); };
+  let seen = 0;
+  for (let t = 0; t < 1.8; t += 0.05) for (const m of waves) {
+    at(t); if (!m.visible) continue;
+    const a = centre(m), facing = axis(m);
+    at(t + 0.002); const way = centre(m).sub(a).normalize(), off = facing.angleTo(way) * 180 / Math.PI;
+    assert.ok(off < 2, `ring at t ${t.toFixed(2)} is turned ${off.toFixed(0)} degrees off its path`);
+    assert.ok(facing.angleTo(axis(m)) < 0.02, `ring flips at t ${t.toFixed(2)}`);
+    seen++;
+  }
+  assert.ok(seen > 80, `${seen} visible rings checked`);
+  at(1, -0.1); for (const m of waves) assert.ok(!m.visible && Number.isFinite(m.scale.x));
+  pr.inst.dispose();
+});
+
+test('nose: the mesh follows its smooth surface at the rim of the face patch (no chips)', () => {
+  const { pr } = built('nose', {}), g = pr.inst.object.children[0].geometry, { position, normal } = g.attributes, read = (a, i) => new THREE.Vector3().fromBufferAttribute(a, i);
+  let worst = 0;
+  for (let i = 0; i < g.index.count; i += 3) {
+    const ids = [0, 1, 2].map(q => g.index.array[i + q]), [a, b, c] = ids.map(k => read(position, k)), face = b.sub(a).cross(c.sub(a));
+    if (face.length() > 1e-3) for (const k of ids) worst = Math.max(worst, face.angleTo(read(normal, k)) * 180 / Math.PI);
+  }
+  assert.ok(worst < 50, `a triangle is tilted ${worst.toFixed(0)} degrees off the surface`);
+  pr.inst.dispose();
+});
+
+test('skin_layers: the vessel to the hair bulb joins the artery and the bulb at every goosebumps value, and moves smoothly', () => {
+  const { pr } = built('skin_layers', {}), { object } = pr.inst, reds = [];
+  object.traverse(o => { if (o.material?.color.getHex() === 0xc9303c) reds.push(o); });
+  const points = o => Array.from({ length: o.geometry.attributes.position.count }, (_, i) => object.worldToLocal(o.localToWorld(new THREE.Vector3().fromBufferAttribute(o.geometry.attributes.position, i))));
+  const size = o => o.geometry.attributes.position.count, bulb = reds.find(o => o.geometry.type === 'SphereGeometry'), arteries = reds.reduce((a, b) => (size(b) > size(a) ? b : a)), feed = reds.find(o => o !== bulb && o !== arteries);
+  assert.ok(feed && bulb, 'the vessel is its own part');
+  const mean = list => list.reduce((s, p) => s.add(p), new THREE.Vector3()).divideScalar(list.length), tri = new THREE.Triangle(), near = new THREE.Vector3(), wall = points(arteries), ix = arteries.geometry.index.array;
+  const gap = p => { let d = 9; for (let i = 0; i < ix.length; i += 3) d = Math.min(d, tri.set(wall[ix[i]], wall[ix[i + 1]], wall[ix[i + 2]]).closestPointToPoint(p, near).distanceTo(p)); return d; };
+  let last = null;
+  for (let k = 0; k <= 50; k++) {
+    frame(pr, { goosebumps: k / 50 }); object.updateMatrixWorld(true);
+    const f = points(feed), start = mean(f.slice(0, 6)), end = mean(f.slice(-6));      // 6 sides and a repeated seam point
+    assert.ok(gap(start) < 0.022, `off the artery at ${k / 50}`);
+    assert.ok(end.distanceTo(mean(points(bulb))) < 0.05, `off the bulb at ${k / 50}`);
+    if (last) assert.ok(Math.max(...f.map((p, i) => p.distanceTo(last[i]))) < 0.03, `jumps at ${k / 50}`);
+    last = f;
+  }
+  pr.inst.dispose();
+});
+
+test('skin_layers: no tube on the cut face sinks out of sight midway or folds over itself, and the small loops join their vessels', () => {
+  const FACE = 0.7, tubeColors = { 0x6fb3c9: 'duct', 0xc9303c: 'red', 0x4a64cc: 'blue', 0xf3cf55: 'nerve', 0xb8433f: 'muscle' };
+  // Splits a mesh into its tubes: connected parts, whose vertices come in rings that repeat their first point.
+  const tubesOf = m => {
+    const p = m.geometry.attributes.position, nor = m.geometry.attributes.normal, ix = m.geometry.index.array, up = Array.from({ length: p.count }, (_, i) => i);
+    const root = i => { while (up[i] !== i) i = up[i]; return i; }, at = (a, i) => new THREE.Vector3().fromBufferAttribute(a, i), parts = new Map();
+    for (let i = 0; i < ix.length; i += 3) { const a = root(ix[i]); up[root(ix[i + 1])] = a; up[root(ix[i + 2])] = a; }
+    for (let i = 0; i < p.count; i++) { const r = root(i); if (!parts.has(r)) parts.set(r, { ids: [], tris: [], folded: 0 }); parts.get(r).ids.push(i); }
+    for (let i = 0; i < ix.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(q => at(p, ix[i + q])), n = [0, 1, 2].reduce((s, q) => s.add(at(nor, ix[i + q])), new THREE.Vector3()), part = parts.get(root(ix[i]));
+      part.tris.push(new THREE.Triangle(a, b, c)); if (b.clone().sub(a).cross(c.clone().sub(a)).dot(n) < -1e-12) part.folded++;
+    }
+    return [...parts.values()].map(({ ids, tris, folded }) => {
+      const v = ids.map(i => at(p, i)); let n = 3; while (v[n].distanceTo(v[0]) > 1e-6) n++;
+      const rings = []; for (let i = 0; i < v.length; i += n + 1) rings.push(v.slice(i, i + n));
+      return { tris, folded, mid: rings.map(r => r.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(n)), front: rings.map(r => Math.max(...r.map(q => q.z)) - FACE) };
+    });
+  };
+  for (const skin of ['hairy', 'palm']) {
+    const { pr } = built('skin_layers', { skin }), { object } = pr.inst;
+    for (const goosebumps of [0, 1]) for (const sweat of [0, 0.5, 1]) for (const t of [0, 0.4, 0.9]) {
+      pr.inst.update(t, { params: { goosebumps, sweat }, opacity: 1, points: {} });
+      const found = {};
+      object.traverse(o => { const name = o.material && tubeColors[o.material.color.getHex()]; if (name && o.geometry.type !== 'SphereGeometry') (found[name] ??= []).push(...tubesOf(o)); });
+      assert.deepEqual(Object.keys(found).sort(), skin === 'palm' ? ['blue', 'duct', 'nerve', 'red'] : ['blue', 'duct', 'muscle', 'nerve', 'red']);
+      for (const [name, list] of Object.entries(found)) list.forEach((q, k) => {
+        const tag = `${skin} ${name} ${k} goosebumps ${goosebumps} sweat ${sweat} t ${t}`, seen = q.front.map(f => f > (name === 'duct' ? 0.004 : 0)), from = seen.indexOf(true), to = seen.lastIndexOf(true);
+        assert.ok(from >= 0 && from <= 1 && to >= seen.length - 2, `${tag}: an end is out of sight`);
+        assert.ok(!seen.slice(from, to).includes(false), `${tag}: hidden at ring ${seen.indexOf(false, from)}`);
+        assert.equal(q.folded, 0, `${tag}: folded triangles`);
+        for (let i = 1; i < q.mid.length - 1; i++) assert.ok(q.mid[i].clone().sub(q.mid[i - 1]).angleTo(q.mid[i + 1].clone().sub(q.mid[i])) < 0.8, `${tag}: sharp bend at ring ${i}`);
+      });
+      // The thin vessels run the whole width above the fat; loops are the short tubes just above them.
+      for (const [name, end] of [['red', 0], ['blue', -1]]) {
+        const thin = found[name].find(q => q.mid[0].x < -0.9 && q.mid.at(-1).x > 0.9 && q.mid[0].y > 0), loops = found[name].filter(q => Math.min(q.mid[0].y, q.mid.at(-1).y) > 0.05 && q !== thin);
+        assert.ok(loops.length > 9, `${skin} ${name}: ${loops.length} loops`);
+        for (const q of loops) {                                  // its end lies inside the vessel: on the inner side of the nearest piece of wall
+          const e = q.mid.at(end), walls = thin.tris.map(s => [s, s.closestPointToPoint(e, new THREE.Vector3()).sub(e)]), [wall, way] = walls.reduce((a, b) => (b[1].length() < a[1].length() ? b : a));
+          assert.ok(way.dot(wall.getNormal(new THREE.Vector3())) > 0, `${skin} ${name} loop at x ${e.x.toFixed(2)} stops ${way.length().toFixed(4)} short of its vessel`);
+        }
+      }
+    }
+    pr.inst.dispose();
+  }
+});
 
 test('iceberg without tank melts down onto the water: its base stays at the waterline', () => {
   const { pr } = built('iceberg', {});

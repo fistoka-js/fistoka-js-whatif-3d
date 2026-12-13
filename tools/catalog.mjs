@@ -52,10 +52,13 @@ export const INSIDE = {
     'house', 'rock', 'island', 'fire', 'water_drop', 'crystal', 'person', 'chameleon', 'brain', 'heart', 'eye', 'virus', 'fish', 'bird',
     'skeleton_bone', 'dinosaur', 'car', 'plane', 'ship', 'submarine', 'battery', 'clock', 'bars', 'gauge', 'coin_stack', 'phone', 'gear', 'tuner',
     'mountain', 'marshmallow', 'bullet', 'hailstone', 'round_hailstone', 'hair_dryer', 'ocean_surface', 'river', 'salt_crystal', 'ice_cube', 'octopus', 'roman_arch',
-    'octopus_swim', 'concrete_cross_section', 'pantheon_dome', 'stomach', 'muscle'].map(k => [k, X])),
+    'octopus_swim', 'concrete_cross_section', 'pantheon_dome', 'stomach', 'muscle', 'hand'].map(k => [k, X])),
   harbor_pier: 'cutaway: the sea round the pier is see-through; particles go in the water beside the pier, below the surface',
   kidney: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
   tooth: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  ear: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  nose: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
+  skin_layers: 'cutaway: the front side shows the layers; put particles just in front of it or above the skin, never inside the block',
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
