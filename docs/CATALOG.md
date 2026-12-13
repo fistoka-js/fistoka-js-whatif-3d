@@ -1699,6 +1699,105 @@ Floats: yes
 | `kind` | one of: great_white \| hammerhead \| whale_shark; default "great_white" | whale_shark: spotted, wide front mouth |
 | `mouth_open` | true or false; default false | open mouth; shows the teeth |
 
+### penguin
+
+A realistic penguin (emperor, Adelie or crested rockhopper): standing, waddling on the spot, or swimming with beating flippers.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | dark back colour (default: natural); white and markings stay |
+| `kind` | one of: emperor \| adelie \| rockhopper; default "emperor" | rockhopper has the yellow crest |
+| `pose` | one of: standing \| waddling \| swimming; default "standing" | swimming: level, floating |
+
+### owl
+
+A realistic owl (barn, great horned or snowy): perched on a branch turning its head, standing on the ground, or flying slowly.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | main feather colour (default: natural); face and markings stay |
+| `kind` | one of: barn \| great_horned \| snowy; default "great_horned" | which owl |
+| `pose` | one of: perched \| flying \| standing; default "perched" | perched includes a branch |
+
+### flower
+
+A realistic rose, sunflower or tulip that can open from bud to full flower; or a tulip cut open to show its parts.
+
+Notes: cut shows ovary, ovules, stigma and stamens. The open tulip shows its stamens from above.
+
+Floats: cut floats; the rest stands on the ground
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | petal colour; default is the natural one |
+| `kind` | one of: rose \| sunflower \| tulip; default "rose" | which flower |
+| `cut` | true or false; default false | flower head sliced lengthwise (always a tulip) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `bloom` 0..1, default 1: 0 = closed bud, 1 = fully open
+
+### leaf
+
+A realistic maple, oak or beech leaf, green or autumn-coloured; or a magnified cross-section of leaf tissue.
+
+Notes: section: cuticle, epidermis, palisade and spongy cells, vein, stomata; kind and season do not matter there.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | blade colour (section: chloroplasts); default is the natural one |
+| `kind` | one of: maple \| oak \| beech; default "maple" | which tree |
+| `season` | one of: green \| autumn; default "green" | summer or autumn colours |
+| `view` | one of: whole \| section; default "whole" | whole leaf or magnified block of tissue |
+
+Animatable with `set` (also usable as a starting value):
+
+- `stomata` 0..1, default 0.6: section: 0 = pores shut, 1 = wide open
+
+### seed_sprout
+
+A seed germinating: swelling, coat splitting, root with hairs, hooked shoot, first leaves. Set or animate growth.
+
+Notes: growth: 0.2 root out, 0.5 hook, 0.9 upright, 1 true leaves.
+
+Floats: stands on the ground with soil, floats without
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#5da836" | shoot and leaves |
+| `kind` | one of: bean \| pea; default "bean" | bean lifts its seed leaves; pea keeps them in the soil |
+| `soil` | true or false; default true | cut-open soil block, root visible |
+
+Animatable with `set` (also usable as a starting value):
+
+- `growth` 0..1, default 1: 0 dry seed, 1 seedling
+
+### mushroom
+
+A mushroom with gills, ring and natural skin: fly agaric, button mushroom or glowing ones; can grow, be cut, drop spores.
+
+Notes: growth: 0 closed button, 0.6 veil tears, 1 open cap.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | cap colour; default is the natural one |
+| `kind` | one of: fly_agaric \| button \| glowing; default "fly_agaric" | glowing = small green group on a twig |
+| `cut` | true or false; default false | cut lengthwise, flesh and gills visible |
+| `mycelium` | true or false; default false | threads, in a cut soil block (glowing: on the twig) |
+| `spores` | true or false; default false | spores drift from the gills |
+
+Animatable with `set` (also usable as a starting value):
+
+- `growth` 0..1, default 1: 0 button, 1 open
+
 ## Environments
 
 ### space
