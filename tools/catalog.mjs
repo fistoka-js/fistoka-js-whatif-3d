@@ -41,8 +41,8 @@ const fields = specs => Object.fromEntries(Object.entries(specs).map(([k, v]) =>
 // prop or the open part of a cutaway; inside a solid prop they are hidden. open = nothing to put inside.
 const S = 'see-through', X = 'solid';
 export const INSIDE = {
-  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube'].map(k => [k, S])),
-  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria'].map(k => [k, 'open'])),
+  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube', 'lens', 'prism'].map(k => [k, S])),
+  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria', 'flame_burner', 'mirror', 'pendulum', 'spring'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
   iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
   terrain: 'cutaway: only the soil edge shows; put particles on or just above the surface',

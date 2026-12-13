@@ -1908,6 +1908,118 @@ Animatable with `set` (also usable as a starting value):
 - `fill` 0..1, default 0.6: 1 = 40 ml
 - `reaction` 0..1, default 0: 0 before, 1 finished
 
+### flame_burner
+
+A lit Bunsen burner, spirit lamp or candle.
+
+Notes: On the tripod: beaker y = 1 (bunsen), 0.9 (lamp), 0.67 (candle) x burner size; beaker size 0.45 (bunsen), 0.57 (lamp, candle) x.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | burner base / spirit / wax |
+| `kind` | one of: bunsen \| spirit_lamp \| candle; default "bunsen" | which burner; each has its own base colour and flame size |
+| `stand` | one of: none \| tripod; default "none" | tripod with gauze |
+
+Animatable with `set` (also usable as a starting value):
+
+- `air` 0..1, default 1: bunsen only: 0 sooty yellow, 1 hot blue
+- `flame` 0..1, default 1: 0 = out
+
+### mirror
+
+A plane, concave or convex mirror on a stand with exact light rays.
+
+Notes: Does not mirror the real scene. Light comes from the left. rotate y -30 (convex -20) = exact side view.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | light rays (without rays: the frame) |
+| `kind` | one of: plane \| concave \| convex; default "plane" | concave: rays meet; convex: rays spread |
+| `rays` | true or false; default true | false: progress and angle do nothing |
+
+Animatable with `set` (also usable as a starting value):
+
+- `progress` 0..1, default 1: rays arrive, reflect, travel on
+- `angle` 0..70, default 40: plane only: degrees from the normal
+
+### pendulum
+
+A swinging pendulum with true timing: ball on a thread, Newton's cradle, chaotic double pendulum or grandfather clock.
+
+Notes: Swings by itself; 1 m takes about 2 s there and back.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | ball or bob; default brass, cradle steel |
+| `kind` | one of: simple \| cradle \| double \| clock; default "simple" | cradle = Newton's cradle |
+| `angle` | number 1..180 | start in degrees; default 40 (max 90), double 120 (180), clock 2.5 (3) |
+| `length` | number 0.4..1; default 1 | metres; shorter swings faster |
+| `balls` | whole number 1..4; default 1 | cradle only: how many of the 5 are let go |
+| `damping` | number 0..0.5; default 0 | swing dies away; 0.1 = about 10 % a second |
+| `trail` | true or false; default false | simple, double only: the path |
+| `arrows` | true or false; default false | simple: red gravity, blue tension, green velocity; double: velocity only |
+
+### spring
+
+A steel coil spring to squeeze, pull, hang a bouncing weight on, measure with a ruler (Hooke's law), or a slinky with a wave.
+
+Notes: hanging and slinky move by themselves; the others follow load. Ruler: 10 cm per weight.
+
+Floats: extension floats, the others stand on the ground
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | spring; default steel |
+| `kind` | one of: compression \| extension \| hanging \| ruler \| slinky; default "compression" | hanging = bouncing weight |
+| `weights` | whole number 1..4; default 2 | hanging only: more bounce slower |
+
+Animatable with `set` (also usable as a starting value):
+
+- `load` 0..1, default 0.5: squeeze or pull; ruler: one weight per 0.25; hanging, slinky: size of the motion
+
+### lens
+
+A glass lens (convex, concave or magnifying glass) bending parallel light rays to a focus or apart.
+
+Notes: Light comes from the left; the small blur at the focus is real. Background is not bent by the glass.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e6f7f3" | tint of the glass |
+| `kind` | one of: convex \| concave \| magnifying_glass; default "convex" | concave spreads the light; dashes lead to its virtual focus |
+| `rays` | true or false; default true | false: lens faces the viewer, progress does nothing |
+
+Animatable with `set` (also usable as a starting value):
+
+- `progress` 0..1, default 1: how far the light has come
+- `bulge` 0..1, default 0.5: rounder = focus nearer, as in the eye
+
+### prism
+
+A glass prism splitting a white ray into the rainbow, joining it back to white, or reflecting light inside.
+
+Notes: Light comes from the left; colour spread drawn 2x real. Background is not bent by the glass.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e6f7f3" | tint of the glass |
+| `kind` | one of: spectrum \| rejoin \| turn_90 \| turn_180; default "spectrum" | rejoin = a lens makes white again; turn_90 = periscope mirror, turn_180 = as in binoculars |
+
+Animatable with `set` (also usable as a starting value):
+
+- `progress` 0..1, default 1: how far the light has come
+- `angle` -12..25, default 0: turns the prism (not rejoin); spectrum: from about 4 violet starts to be reflected inside, from 22 all light is reflected inside; turn kinds: above 5 light leaks out (turn_180 also below -5)
+
 ## Environments
 
 ### space
