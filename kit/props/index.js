@@ -110,5 +110,11 @@ import * as cat from './cat.js';
 import * as dog from './dog.js';
 import * as bee from './bee.js';
 import * as ant from './ant.js';
+import * as spider from './spider.js';
+import * as butterfly from './butterfly.js';
+import * as snake from './snake.js';
+import * as frog from './frog.js';
+import * as elephant from './elephant.js';
+import * as shark from './shark.js';
 
-export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier, blood_cell, lungs, stomach, kidney, tooth, neuron, muscle, bacteria, skin_layers, hand, ear, nose, cat, dog, bee, ant };
+export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier, blood_cell, lungs, stomach, kidney, tooth, neuron, muscle, bacteria, skin_layers, hand, ear, nose, cat, dog, bee, ant, spider, butterfly, snake, frog, elephant, shark };

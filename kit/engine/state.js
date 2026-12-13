@@ -68,7 +68,8 @@ export function makeShotState(shot, catalog, prev = null) {
     return {
       presence: { shown: !p.startsHidden, opacity: 1, scaleMul: 1, fly: null },
       position: p.at, scale: 1, rotation: [0, 0, 0],
-      color: parseColor(p.params.color) ?? 0xffffff, glow: p.glow || 0, params,
+      // meta.ownColor (optional): a prop's natural main colour for its params, so a change of colour starts from what is on screen.
+      color: parseColor(p.params.color) ?? parseColor(catalog.props[p.type].meta.ownColor?.(p.params)) ?? 0xffffff, glow: p.glow || 0, params,
     };
   }
   const bases = new Map(scene.props.map(p => [p.id, baseOf(p)]));

@@ -1619,6 +1619,86 @@ Floats: no (stands on the ground)
 | `pose` | one of: standing \| walking; default "walking" | walking stays on the spot |
 | `carry` | one of: none \| leaf \| crumb; default "none" | what it holds in its jaws |
 
+### spider
+
+A realistic spider: orb-weaver, tarantula or jumping spider, standing, walking or hanging on a silk thread.
+
+Notes: It walks on the spot.
+
+Floats: hanging floats; the others stand on the ground
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b5702f" | body colour; on the tarantula, the knees |
+| `kind` | one of: orb-weaver \| tarantula \| jumping; default "orb-weaver" | orb-weaver = white cross; jumping = huge front eyes |
+| `pose` | one of: standing \| walking \| hanging; default "standing" | hanging = head down |
+
+### butterfly
+
+A realistic butterfly: monarch, blue morpho or swallowtail, flying or resting with wings closed or slowly opening.
+
+Notes: The wings beat in slow motion. Undersides differ from the tops.
+
+Floats: flying floats; resting stands on the ground
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | wing colour; default is the natural one |
+| `species` | one of: monarch \| morpho \| swallowtail; default "monarch" | wing shape and pattern |
+| `pose` | one of: flying \| closed \| open; default "flying" | closed, open = resting |
+
+### snake
+
+A realistic snake (python, rattlesnake or cobra): slithering in waves, coiled, or with its front raised. The tongue flicks.
+
+Notes: Slithers on the spot toward its head. The cobra always spreads its hood.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | main skin colour (default: natural); markings and belly stay |
+| `kind` | one of: python \| rattlesnake \| cobra; default "python" | which snake |
+| `pose` | one of: slithering \| coiled \| raised; default "slithering" | raised = front lifted, alert |
+
+### frog
+
+A realistic frog (green, red-eyed tree or poison dart frog): sitting with a breathing throat, leaping, or calling.
+
+Notes: leaping: one leap on the spot every 3 s (in the air from 1.85 to 2.45 s).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | main skin colour (default: natural); markings and belly stay |
+| `kind` | one of: green \| red_eyed \| poison_dart; default "green" | which frog |
+| `pose` | one of: sitting \| leaping \| calling; default "sitting" | calling = throat blown up |
+
+### elephant
+
+A realistic elephant, African or Asian: standing, walking on the spot, or spraying water from its raised trunk.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#8f8780" | skin colour |
+| `kind` | one of: african \| asian; default "african" | african: big ears, hollow back; asian: small ears, round back, two-domed head |
+| `pose` | one of: standing \| walking \| spraying; default "standing" | walking stays on the spot |
+
+### shark
+
+A realistic swimming shark: great white, hammerhead or whale shark, with its mouth closed or open.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#66737d" | colour of the back; the belly stays pale |
+| `kind` | one of: great_white \| hammerhead \| whale_shark; default "great_white" | whale_shark: spotted, wide front mouth |
+| `mouth_open` | true or false; default false | open mouth; shows the teeth |
+
 ## Environments
 
 ### space
