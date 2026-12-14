@@ -2020,6 +2020,123 @@ Animatable with `set` (also usable as a starting value):
 - `progress` 0..1, default 1: how far the light has come
 - `angle` -12..25, default 0: turns the prism (not rejoin); spectrum: from about 4 violet starts to be reflected inside, from 22 all light is reflected inside; turn kinds: above 5 light leaks out (turn_180 also below -5)
 
+### sound_wave_speaker
+
+A loudspeaker whose cone pushes air dots into a travelling sound wave: box, bare driver or cut-open driver.
+
+Notes: Faces right. Show the waves from the side (rotate 0, camera front): at an angle the bands blur. Slowed and enlarged: 1.5 swings a second. Dots only move back and forth, the wave travels. cutaway shows cone, coil and magnet.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | cabinet (box) or cone (driver, cutaway) |
+| `kind` | one of: box \| driver \| cutaway; default "box" | cutaway = driver cut in half |
+| `finish` | one of: wood \| black; default "wood" | box only |
+| `waves` | true or false; default true | air dots in front of the cone |
+| `pitch` | one of: low \| mid \| high; default "mid" | wavelength; fixed (cannot be animated) |
+| `tracers` | true or false; default true | a few red dots to follow |
+
+Animatable with `set` (also usable as a starting value):
+
+- `volume` 0..1, default 1: cone stroke and wave strength
+
+### tuning_fork
+
+A steel tuning fork whose prongs swing apart and together; alone, on a resonance box, optionally with sound-wave air dots.
+
+Notes: Waves go out left and right. Show them from the side (rotate 0, camera front): at an angle the bands blur. Slowed and enlarged: 1.5 swings a second.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | the steel |
+| `mount` | one of: plain \| box; default "plain" | box = on a wooden resonance box |
+| `waves` | true or false; default false | air dots going out sideways as a sound wave |
+| `pitch` | one of: low \| mid \| high; default "mid" | wave length of the dots; fixed |
+
+Animatable with `set` (also usable as a starting value):
+
+- `ring` 0..1, default 1: 0 silent, 1 full ring (swing and wave strength)
+
+### pipe_flow
+
+Water flowing in a see-through pipe on stands, with dye beads that show the speed; narrowing, bend or standing tubes.
+
+Notes: Flows left to right. narrowing: beads run 4 times faster in the throat. pressure: the water stands lowest in the tube over the throat.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | steel frame, stands and flanges |
+| `kind` | one of: straight \| narrowing \| elbow \| pressure; default "narrowing" | pressure = narrowing with 3 standing tubes |
+| `flow` | one of: laminar \| turbulent; default "laminar" | laminar: smooth layers, fast in the middle; turbulent: swirling |
+| `speed` | number 0.25..2; default 1 | bead speed, fixed (not animatable) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `open` 0..1, default 1: valve: 0 shut, 1 full; changes the number of beads and the tube levels, not the bead speed
+
+### steam_plume
+
+A rising plume of white steam from an opening: wisp, nozzle jet with its clear gap, cooling-tower cloud, or pulsing geyser.
+
+Notes: wisp and tower are steam only (no cup or tower is drawn). jet brings its nozzle, geyser its rock mound. The clear gap is real: steam is invisible until it cools to droplets.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | steam tint |
+| `kind` | one of: wisp \| jet \| tower \| geyser; default "wisp" | wisp: hot drink; jet: nozzle; tower: cooling tower; geyser: water and steam in pulses |
+| `lean` | number -1..1; default 0 | wind: lean of the plume to the right (+) or left (-) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `amount` 0..1, default 1: 0 nothing, 1 full plume; between: smaller and thinner
+
+### computer_chip
+
+A computer chip: processor package, black chip with legs, bare die, wafer or transistor close-up; layers pull it apart.
+
+Notes: layers 1 splits processor into lid, paste, die, base and contacts, or lifts the top half off dip and quad. activity: signals run. gate (transistor only): 0 off, 1 on. Lies flat: show it from above (wafer and transistor face the viewer).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | package, body or silicon colour |
+| `kind` | one of: processor \| dip \| quad \| die \| wafer \| transistor; default "processor" | which chip; dip = in-line legs, quad = legs on four sides |
+| `contacts` | one of: pads \| pins; default "pads" | processor only: contacts underneath |
+| `board` | true or false; default false | processor, dip, quad: on a piece of circuit board |
+
+Animatable with `set` (also usable as a starting value):
+
+- `activity` 0..1, default 0.6: signal pulses run along traces, die blocks light up (0 = idle)
+- `layers` 0..1, default 0: pull the package apart in order (processor, dip, quad)
+- `gate` 0..1, default 1: transistor only: 0 off (no current), 1 on (current flows)
+
+### laptop
+
+A laptop with keys, touchpad, hinge and ports; its lid opens and its screen can show a desktop, code, chart or video call.
+
+Notes: Keyboard and screen face the viewer. Show cutaway from above (camera high): the lid stays on, keys and top case are gone.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | case colour (aluminium or dark) |
+| `finish` | one of: aluminium \| dark; default "aluminium" | default case colour and key tone |
+| `screen` | one of: off \| desktop \| code \| chart \| video_call; default "desktop" | what the screen shows |
+| `cutaway` | true or false; default false | top case off: battery, board, fan, memory visible |
+
+Animatable with `set` (also usable as a starting value):
+
+- `open` 0..1, default 1: lid angle: 0 shut, 1 fully open (about 110 degrees)
+
 ## Environments
 
 ### space

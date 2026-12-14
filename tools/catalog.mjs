@@ -41,8 +41,8 @@ const fields = specs => Object.fromEntries(Object.entries(specs).map(([k, v]) =>
 // prop or the open part of a cutaway; inside a solid prop they are hidden. open = nothing to put inside.
 const S = 'see-through', X = 'solid';
 export const INSIDE = {
-  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube', 'lens', 'prism'].map(k => [k, S])),
-  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria', 'flame_burner', 'mirror', 'pendulum', 'spring'].map(k => [k, 'open'])),
+  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube', 'lens', 'prism', 'pipe_flow'].map(k => [k, S])),
+  ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria', 'flame_burner', 'mirror', 'pendulum', 'spring', 'steam_plume'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
   iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
   terrain: 'cutaway: only the soil edge shows; put particles on or just above the surface',
@@ -52,7 +52,7 @@ export const INSIDE = {
     'house', 'rock', 'island', 'fire', 'water_drop', 'crystal', 'person', 'chameleon', 'brain', 'heart', 'eye', 'virus', 'fish', 'bird',
     'skeleton_bone', 'dinosaur', 'car', 'plane', 'ship', 'submarine', 'battery', 'clock', 'bars', 'gauge', 'coin_stack', 'phone', 'gear', 'tuner',
     'mountain', 'marshmallow', 'bullet', 'hailstone', 'round_hailstone', 'hair_dryer', 'ocean_surface', 'river', 'salt_crystal', 'ice_cube', 'octopus', 'roman_arch',
-    'octopus_swim', 'concrete_cross_section', 'pantheon_dome', 'stomach', 'muscle', 'hand', 'cat', 'dog', 'bee', 'ant', 'spider', 'butterfly', 'snake', 'frog', 'elephant', 'shark', 'penguin', 'owl'].map(k => [k, X])),
+    'octopus_swim', 'concrete_cross_section', 'pantheon_dome', 'stomach', 'muscle', 'hand', 'cat', 'dog', 'bee', 'ant', 'spider', 'butterfly', 'snake', 'frog', 'elephant', 'shark', 'penguin', 'owl', 'tuning_fork'].map(k => [k, X])),
   harbor_pier: 'cutaway: the sea round the pier is see-through; particles go in the water beside the pier, below the surface',
   kidney: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
   tooth: 'solid without cut; cutaway with cut true: put particles on or just in front of the cut face (z a little above 0)',
@@ -67,6 +67,9 @@ export const INSIDE = {
   egg: 'solid for whole, boiled and fried; cutaway with view cutaway: put particles in front of the cut yolk, z 0.12 x the egg size above the cut (the yolk bulges 0.09 x size)',
   popcorn: 'solid for single and tub; cutaway with view cutaway: put particles just in front of the cut face (z a little above 0)',
   seed_sprout: 'cutaway: the front of the soil shows root and seed; put particles just in front of it or above the ground, never inside the block',
+  sound_wave_speaker: 'solid for box and driver; cutaway with kind cutaway: put particles just in front of the cut face (z a little above 0)',
+  computer_chip: 'solid (layers 1 only spreads the parts): put particles above or beside it, never inside',
+  laptop: 'solid without cutaway; cutaway with cutaway true: the parts show from above: put particles just above the open case, never inside',
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
