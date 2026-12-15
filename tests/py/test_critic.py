@@ -413,6 +413,35 @@ def test_the_best_version_is_kept_and_rebuilt(tmp_path):
     assert shots(d2) == ["new2"] and rebuilt == [1, 1] and "kept" not in state
 
 
+def test_a_repair_that_made_it_worse_stops_the_rounds_and_review_says_why(tmp_path):
+    d, rebuilt = make_show(tmp_path), []
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": reply(1, 2)})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: rebuilt.append(1))
+    assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-after"]      # no repair 2
+    assert shots(d) == ["old"] and rebuilt == [1, 1] and state["kept"] == 0 and state["done"]
+    assert state["stopped"] == "repair 1 made it worse (3 failing vs 2)"
+    lines = "\n".join(critic.review_lines(state))
+    assert "stopped: repair 1 made it worse (3 failing vs 2), so no more repairs were tried" in lines
+    assert "rolled back and the video rebuilt from the original show" in lines
+
+
+@pytest.mark.parametrize("after1", [reply(2), reply(1)])      # better (1 + transition), and tied (1 + transition = 2)
+def test_a_better_or_tied_repair_still_gets_round_two(tmp_path, after1):
+    d = make_show(tmp_path)
+    fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW, "critic-after": after1,
+                                    "critic-repair2": NEW_SHOW2, "critic-after2": reply()})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None)
+    assert "critic-repair2" in [c.purpose for c in fake.calls] and "stopped" not in state
+
+
+def test_a_worse_last_round_is_not_reported_as_a_stop(tmp_path):
+    d = make_show(tmp_path)
+    fake = Fake(critic=reply(1, 2), **{"critic-repair": NEW_SHOW, "critic-after": reply(2),
+                                       "critic-repair2": NEW_SHOW2, "critic-after2": reply(1, 2, 3)})
+    state = critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None)
+    assert "stopped" not in state and state["kept"] == 1
+
+
 def test_a_failed_round_1_rebuild_with_two_rounds_rolls_back_to_the_original_with_no_round_2(tmp_path):
     d, n = make_show(tmp_path), []
 

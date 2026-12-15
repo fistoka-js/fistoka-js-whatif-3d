@@ -376,6 +376,13 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
             state["after" + k] = after
             save()
         last = state["after" + k]
+        # Worse than the best so far: stop, no more repair calls (the pick below rolls back to the best).
+        top = min([score(before)] + [score(state["after" + suffix(i)]) for i in applied[:-1]
+                                     if state.get("qa_ok" + suffix(i)) and state.get("after" + suffix(i))])
+        if score(last) > top and r < min(repairs, MAX_REPAIRS):
+            state["stopped"] = f"repair {r} made it worse ({score(last)} failing vs {top})"
+            save()
+            break
     if applied:
         built = applied[-1]             # show.json holds the last applied repair
         kept = [(score(before), 0)] + [(score(state["after" + suffix(r)]), r) for r in applied
@@ -455,6 +462,8 @@ def _review_lines(state):
         elif state.get("repair_note" + k):
             tried = True
             out.append(f"- Picture critic, repair {r}: not applied ({state['repair_note' + k]})")
+    if state.get("stopped"):
+        out.append(f"- Picture critic: stopped: {state['stopped']}, so no more repairs were tried")
     if state.get("rolled_back"):
         if state.get("kept"):
             out.append(f"- Picture critic: kept the show from repair {state['kept']} and rebuilt the video from it ({state['rolled_back']})")
