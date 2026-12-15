@@ -74,6 +74,10 @@ export const INSIDE = {
   telescope: 'solid without cutaway; cutaway with cutaway true: the tube is see-through, so put particles in the tube along the light path',
   solar_panel: 'solid without cutaway; cutaway with cutaway true: put particles just above the lifted-off cell, never inside the panel',
   bridge: 'solid (put particles above or beside the deck, never inside the beams)',
+  wind_turbine: 'solid without cutaway; cutaway with cutaway true: the nacelle is glass, so put particles in the nacelle at hub height, never inside the tower or blades',
+  microscope: 'solid without cutaway; cutaway with cutaway true: the tube is see-through, so put particles in the tube along the light path',
+  hot_air_balloon: 'solid while cutaway is 0; animate cutaway to 1 and the envelope is see-through: put particles inside the envelope, above the burner',
+  ...Object.fromEntries(['candle', 'crop_field', 'mouse'].map(k => [k, X])),
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real

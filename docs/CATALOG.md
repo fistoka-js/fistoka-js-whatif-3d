@@ -2356,6 +2356,107 @@ Animatable with `set` (also usable as a starting value):
 
 - `load` 0..1, default 0.5: weight on the deck: 0 = empty and flat, 1 = heavy (deck sags, forces show as colour)
 
+### candle
+
+A wax candle with wick, melt pool and flickering flame. Animate "burn" (shorter, drips) and "flame". Vapour burns.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f6ecd2" | wax colour |
+| `shape` | one of: pillar \| taper; default "pillar" | fat short pillar candle, or thin tall taper candle |
+
+Animatable with `set` (also usable as a starting value):
+
+- `burn` 0..1, default 0: how far it has burnt (0 = new, 1 = a stub with long drips)
+- `flame` 0..1, default 1: flame (0 = out, a thin smoke wisp rises; 1 = full flickering flame)
+
+### wind_turbine
+
+Spinning three-blade wind turbine; cutaway shows gearbox and generator. For wind power, energy.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f1f4f7" | colour of tower, nacelle and blades (white by default) |
+| `cutaway` | true or false; default false | true: nacelle becomes glass and shows main shaft, gearbox and generator with coil and magnets |
+
+Animatable with `set` (also usable as a starting value):
+
+- `rpm` 0..30, default 15: blade turns per minute (real turbines: 10 to 20); also the generator glow. Set at shot start; 0 = still. Do NOT animate rpm with set: the blade angle is rpm times the shot time, so changing rpm mid-shot makes the blades jump, unwind backwards (ramp to 0 for "wind drops") or speed up more than asked. A turbine that is stopped must have rpm 0 from the start of the shot
+
+### crop_field
+
+A patch of farmland with rows of wheat or corn; grow it from sprouts, wave it in wind. Farming, food, weather.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `crop` | one of: wheat \| corn; default "wheat" | wheat (gold ears) or corn (tall, with cobs) |
+| `soil` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#5a3b24" | soil colour |
+
+Animatable with `set` (also usable as a starting value):
+
+- `grow` 0..1, default 1: growth (0 = bare soil with tiny sprouts, 1 = full plants; wheat turns gold near the end)
+- `wind` 0..1, default 0.3: wind (0 = still, 1 = strong waves rolling along the rows)
+
+### hot_air_balloon
+
+Hot air balloon with striped panels, basket, burner. Animate "heat" and "cutaway" to show warm air inside.
+
+Notes: About 1 unit tall. "cutaway" turns the envelope see-through so the warm air particles and glow inside show; "heat" drives the flame.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e5483c" | main panel colour |
+| `color2` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#f6c445" | alternate panel colour |
+| `panels` | whole number 4..16; default 12 | number of vertical coloured panels (gores); odd values round up to the next even number so the two colours alternate all the way round |
+
+Animatable with `set` (also usable as a starting value):
+
+- `heat` 0..1, default 0.6: 0 = burner off (cool air), 1 = roaring flame and glowing warm air
+- `cutaway` 0..1, default 0: 0 = solid envelope, 1 = see-through to show the warm air inside
+
+### microscope
+
+A light microscope with lamp, slide, 2-3 lenses and eyepiece; focus moves the tube, light lights the beam.
+
+Notes: Faces the camera, eyepiece up. cutaway: true shows the light path through slide, objective and eyepiece.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2e6bb8" | colour of the arm, base and tube |
+| `objectives` | one of: 2 \| 3; default "3" | how many lenses on the turret |
+| `cutaway` | true or false; default false | true: see-through tube with the light path drawn |
+
+Animatable with `set` (also usable as a starting value):
+
+- `focus` 0..1, default 0.4: focus knob: 0 tube up, far from the slide, 1 tube down close to it
+- `light` 0..1, default 1: lamp brightness and light beam through the slide: 0 off, 1 full
+
+### mouse
+
+A small cartoon mouse (stand/run/sit) with big ears and a long tail. Good for biology and scale scenes.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#a9a39b" | fur colour |
+| `pose` | one of: stand \| run \| sit; default "stand" | stand on four feet, run (stretched out), or sit up |
+
+Animatable with `set` (also usable as a starting value):
+
+- `run` 0..1, default 0: leg cycle strength: 0 = feet still, 1 = full scamper (run pose never goes below 0.4)
+- `breathe` 0..1, default 0.5: how much the body gently rises and falls
+
 ## Environments
 
 ### space
