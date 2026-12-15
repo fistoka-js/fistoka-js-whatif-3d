@@ -34,7 +34,7 @@ Shape:
 - Top level: {"format": 1, "title": "...", "voice": {"audio": "voice.mp3", "words": "words.json"}, "shots": [...]}. Optional: "dials", "style": {"accent": "#ffe14d"}, "tail" (seconds after the last word, 0..3). Nothing else.
 - Shot fields: "id" (unique; a-z, 0-9 and dashes), "start" (not on the first shot), "env", "props", "camera", "actions", optional "transition" ("cut", "dip" or "dive"), optional "continue": true. Nothing else. A continuing shot gives NO "env"; its "props" (may be left out) add NEW props only, with new ids; its actions may use any prop of the scene declared so far.
 - "env" is {"type": "<environment>", ...that environment's params} or just "<environment>".
-- Prop fields: "id" (unique in the scene), "type", "at", "size", "rotate", "hidden", "glow", plus ONLY the params listed for that prop, plus that prop's "anim" params as starting values (e.g. "thrust": 0 on a rocket). Unknown fields are errors everywhere. Where a binding is allowed, a value may be {"dial": ...} instead of a plain value.
+- Prop fields: "id" (unique in the scene), "type", "at", "size", "rotate", "hidden", "glow", plus ONLY the params listed for that prop, plus that prop's "anim" params as starting values (e.g. "thrust": 0 on a rocket). Unknown fields are errors everywhere. Where a binding is allowed, a value may be {"dial": ...} instead of a plain value. A number binding MUST have "to": [low, high] (e.g. {"dial": "heat", "to": [0, 1]}); a colour binding has "colors".
 - An action that changes a value bound to a dial ("set" on a bound param, "color" on a bound colour, "glow" on a bound glow, "scale" on a bound size, "move" or "orbit" on a bound "at") is an error: change the dial instead.
 - Action fields: "at" (WHEN, an anchor), "do", "prop" where the action takes one, "over" (seconds) ONLY on actions that list a default over, or "until" where listed, plus the fields listed for that action.
 - "set" may only animate a param listed in that prop's "anim" list, inside its range. If an anim param has the same name as a prop field (the fire's "size"), "size" on the prop means the prop's scale; change the anim value only with "set".
@@ -49,7 +49,7 @@ Timing (this is where most rejections come from):
 - Every action's time must fall inside its own shot. A word spoken in the next shot cannot be used ("until" ramps may run on into the scene's continuing shots).
 - Each shot must last 1.5 to 12 seconds (over 9 s gives a warning). Aim for 3 to 8 seconds.
 - Shot starts must come in spoken order.
-- For a moment between words use {"phrase": "some words", "offset": 0.3} (seconds; may be negative) or {"phrase": "some words", "edge": "end"}. To fire several things one after another, give them the same phrase with offsets 0, 0.15, 0.3. {"shot": 0.5} means halfway through the current shot (not in dial keys). Never use {"time": ...}.
+- For a moment between words use {"phrase": "some words", "offset": 0.3} (seconds; may be negative) or {"phrase": "some words", "edge": "end"}. To fire several things one after another, give them the same phrase with offsets 0, 0.15, 0.3. {"shot": 0.5} means halfway through the current shot (not in dial keys). Never use {"time": ...}. An offset goes inside "at" ({"phrase": ..., "offset": ...}), never as a field of the action.
 
 Story rules (checked from the file, before any picture is drawn):
 - Every sentence needs a change STARTING inside it, or a dial moving during it that is bound to a visible prop.

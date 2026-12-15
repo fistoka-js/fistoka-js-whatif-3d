@@ -133,7 +133,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    `validate.mjs --json`'s `overlays` list); and a wire, arrow or beam the storyboard gives a `from` and `to`
    does not run the other way (an end is tied to a prop by its id, or by an [x, y, z] point within 1 unit of
    the prop's x and z). These problems have paths starting with `storyboard.`. Otherwise the model gets its previous show plus those messages and must send a
-   corrected full file: up to `max_repairs` (3) repair rounds. Other warnings of the accepted show are
+   corrected full file: up to `max_repairs` (3) repair rounds. Before the checker runs, `normalise_show` (also on the picture-check repair) fixes two slips that always cost a round: a number dial binding on a prop param or an environment `dialParams` param with no `"to"` gets `"to": [min, max]` from the catalogue (colour, place and bindings that have a `"to"` stay as they are), and an action's own `"offset"` beside a phrase `"at"` moves inside it (`"at": {"phrase": ..., "offset": ...}`). The number of errors of each attempt goes to `writer.json` (`first_errors`, `repair_errors`) and to the "How the show was made" list in `review.md`. The storyboard code check also reports more than 6 distinct `scene` values (the show checker's `story.scenes` limit). Other warnings of the accepted show are
    listed in `review.md`. A reply that is not valid JSON
    (after removing one code fence) counts as a failed round, and so does an API failure (refusal, answer
    cut off, outage after retries).
@@ -220,6 +220,8 @@ missing uses the default). The writer reads only these keys:
 {"slug": "moon-gone", "topic": "...", "status": "ok | fallback | needs_props | failed",
  "title": "...", "description": "...", "tags": ["..."],
  "show": "llm | fallback | none", "repairs": 0, "qa": "pass | warn | fail | not_run",
+ "first_errors": "checker errors + story problems of the first show attempt (null: no show attempt or no usable reply)",
+ "repair_errors": "[the same count after each repair round; null for a round with no usable reply]",
  "music_mood": "cosmic | mysterious | hopeful | quirky (null when the script reply gave none of these; never an error)",
  "qa_not_run": false,
  "fallback_note": "fallback: not good enough to publish (only when show is fallback, else null)",

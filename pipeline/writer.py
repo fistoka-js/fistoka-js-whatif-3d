@@ -538,12 +538,40 @@ def as_list(value):
     return []
 
 
-def normalise_show(show, title):
-    """Fill the fixed top-level fields the model might get wrong (they are not creative choices)."""
+def _fill_full_range(binding, spec):
+    """A number binding with no "to" gets the whole allowed range (the repair replies always chose it)."""
+    if (isinstance(binding, dict) and "dial" in binding and "to" not in binding and isinstance(spec, dict)
+            and spec.get("type", "number") == "number" and "min" in spec and "max" in spec):
+        binding["to"] = [spec["min"], spec["max"]]
+
+
+def normalise_show(show, title, cat=None):
+    """Fill the fixed top-level fields the model might get wrong (they are not creative choices), and fix two
+    slips the checker always rejects: a dial binding with no "to", and an action's "offset" beside its "at" phrase."""
     show["format"] = 1
     show["voice"] = {"audio": "voice.mp3", "words": "words.json"}
     if not isinstance(show.get("title"), str) or not show["title"].strip():
         show["title"] = title
+    cat = cat or catalog_text.load_catalog()
+    def items(v):    # the model's JSON may have any shape: only walk real lists
+        return v if isinstance(v, list) else []
+
+    def kind(d, table):    # the catalogue entry for d["type"]; a non-string type has none
+        t = d.get("type") if isinstance(d, dict) else None
+        return table.get(t) if isinstance(t, str) else None
+
+    for shot in (s for s in items(show.get("shots")) if isinstance(s, dict)):
+        for p in items(shot.get("props")):
+            entry = kind(p, cat["props"])
+            for k, v in (p.items() if entry else ()):
+                _fill_full_range(v, {**entry.get("params", {}), **entry.get("animatable", {})}.get(k))
+        env = shot.get("env")
+        e = kind(env, cat["envs"])
+        for k in (e or {}).get("dialParams", []):
+            _fill_full_range(env.get(k), e.get("params", {}).get(k))
+        for a in items(shot.get("actions")):
+            if isinstance(a, dict) and "offset" in a and isinstance(a.get("at"), str):
+                a["at"] = {"phrase": a["at"], "offset": a.pop("offset")}
     return show
 
 
@@ -632,6 +660,7 @@ class Run:
         self.show_source = "none"        # llm | fallback | none
         self.repairs = 0
         self.history = []                # one line per show attempt
+        self.error_counts = []           # per show attempt: checker errors + story problems (None = no usable reply)
         self.qa = {"result": "not_run", "reason": "no show", "findings": []}
         self.qa_not_run = False          # the picture check was tried but could not run (see qa_step)
         # The storyboard step (None when it is off): the board, the reviewer's last verdict and notes, repairs.
@@ -1002,18 +1031,21 @@ def show_step(run, complete, validate_fn, cat, words):
         except llm.LlmError as e:
             # Refused, cut off or API down: a failed round. Ask again with the same prompt.
             run.history.append(f"{purpose}: no answer ({str(e)[:120]})")
+            run.error_counts.append(None)
             purpose = f"repair{attempt + 1}"
             continue
         try:
-            show = normalise_show(parse_show_reply(text), title)
+            show = normalise_show(parse_show_reply(text), title, cat)
         except BadReply as e:
             run.history.append(f"{purpose}: not valid JSON ({str(e)[:120]})")
+            run.error_counts.append(None)
             errors_text = f"- reply: {e}. Reply with the JSON object only, starting with {{ and ending with }}."
             previous = text if len(text) < 60000 else text[:60000]
         else:
             (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False), encoding="utf-8")
             result = validate_fn(folder)
             blocking = story_problems(show, result, board, words) if result.get("ok") else []   # a rejected show is not story-checked
+            run.error_counts.append(len(result.get("errors", [])) + len(blocking))
             if result.get("ok") and not blocking:
                 run.warnings = list(result.get("warnings", []))
                 run.history.append(f"{purpose}: valid ({len(run.warnings)} warning(s))")
@@ -1183,6 +1215,10 @@ def storyboard_problems(board, words, cat):
     for k in ("hook", "answer"):
         if not board[k]:
             out.append(f'"{k}" is empty')
+    scenes = {s["scene"] for s in board["sentences"] if s["scene"]}   # the show checker's story.scenes limit is 6
+    if len(scenes) > 6:
+        out.append(f"the storyboard has {len(scenes)} separate scenes; the show checker allows at most 6 "
+                   f"(2 to 4 main scenes, plus a short opening and closing one): merge sentences into fewer scenes")
     gaps = [o for _, o in storyboard_gaps(board)]
     # The hero is a prop the board uses (or a gap's stand-in). A hero that cannot be drawn is the usual central
     # gap: then it names that gap (or "none"). A central gap elsewhere does not excuse any other hero.
@@ -1723,7 +1759,7 @@ def qa_step(run, complete, validate_fn, qa_fn, cat, words, show, sleep_fn=time.s
                                                               encoding="utf-8"))
     try:
         text = _ask(run, complete, show_system_prompt(cat, board, show), user, "qa-repair", SHOW_MAX_TOKENS)
-        new = normalise_show(parse_show_reply(text), title)
+        new = normalise_show(parse_show_reply(text), title, cat)
     except (BadReply, llm.LlmError) as e:
         keep_old(f"no usable answer ({str(e)[:80]})")
         return show
@@ -1951,6 +1987,9 @@ def review_text(run):
                   "## Tags", ", ".join(as_list(d.get("tags"))), ""]
     lines += ["## How the show was made"]
     lines += [f"- {h}" for h in run.history] or ["- (no show attempts)"]
+    if run.error_counts:
+        lines.append("- checker errors + story problems per attempt (first, then after each repair): "
+                     + ", ".join("no usable reply" if n is None else str(n) for n in run.error_counts))
     if run.warnings:
         lines += ["", "## Checker warnings on the accepted show", _error_lines(run.warnings)]
     if run.qa.get("findings"):
@@ -1986,6 +2025,9 @@ def writer_json(run):
     return {
         "slug": run.slug, "topic": run.topic, "status": run.status, **text,
         "show": run.show_source, "repairs": run.repairs,
+        # Checker errors of the first show attempt and after each repair round (null: no usable reply that round).
+        "first_errors": run.error_counts[0] if run.error_counts else None,
+        "repair_errors": run.error_counts[1:],
         # For pipeline/run.py's track pick; null when the script reply gave none of the known moods.
         "music_mood": clean_mood(d.get("music_mood")),
         # Set only for the fallback: the pipeline runner and people must not publish that show.
