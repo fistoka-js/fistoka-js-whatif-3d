@@ -61,7 +61,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
 4. **Storyboard** (setting `storyboard`, on by default; off = the old steps exactly). Strict scripting of
    the pictures before the show is built, because one blind show call used to decide everything.
    - `storyboard` call (`storyboard_system.md`, `storyboard_user.md`): gets the voiced sentences with their
-     start and end times, the beat list and the prop and environment names. It replies with JSON: the hook
+     start and end times, the beat list and a short menu of the props (one line each) and the environments. It replies with JSON: the hook
      question, the one-sentence answer, the hero prop, a plain summary, the scenes, and for EVERY sentence its
      scene, the objects on screen (catalogue prop, look, place, what it stands for), the change (a visible event on a named object: it appears, moves, breaks, flips, fills), the camera,
      on-screen texts (`words`, the phrase that `starts` it, the sentence at whose start it `ends`: kept until the idea changes, at least
@@ -104,7 +104,8 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    - `storyboard.json` (the plan plus the last review) and `storyboard.md` (a shot-by-shot plan to read) are
      written in the show folder, also when the run fails.
 5. **Show.** The model gets the show rules, the compact catalogue (now including dials, bindings,
-   continuing shots, `until` ramps and the camera's `fill` and `glide`), one worked example (the
+   continuing shots, `until` ramps and the camera's `fill` and `glide`; with a storyboard, full prop lines
+   only for the props it chose, see "Changing the prompts" below), one worked example (the
    chameleon video), the script as numbered sentences with every word's start time, the beat list and, when
    the storyboard step ran, the approved storyboard as the source of truth.
    The rules ask for 2-4 main scenes (runs of `continue` shots) instead of a new room per sentence, a
@@ -261,7 +262,17 @@ All model-facing text is in `pipeline/prompts/`. Edit it there; no code change i
   particle rings, bars, the planet's own turn, circuit wires, particles inside a prop, a held text for
   every unit number), a checklist.
   `{{CATALOG}}` is filled from `kit/catalog.json` by `pipeline/catalog_text.py`; `{{EXAMPLES}}` with the
-  examples; `{{TEXT_SECONDS}}` from `TEXT_MIN_SECONDS` in `writer.py`.
+  examples; `{{TEXT_SECONDS}}` from `TEXT_MIN_SECONDS` in `writer.py`. With an approved storyboard only
+  the props it chose get their full catalogue line (`writer.board_props`: its objects, gap stand-ins and
+  the flows' `by`, `from` and `to`, plus any prop the show being repaired already uses); every other prop
+  is listed by name only (one "OTHER PROPS" line). Actions, slots, camera, environments, colours and the
+  rest are always given in full. With no storyboard (the step is off, or the board names no catalogue
+  prop) every prop gets its full line, as before. The show repairs, the QA repair and the critic's repair
+  (which reads `storyboard.json` in the show folder) use the same rule.
+- `storyboard_system.md`: its `{{CATALOG}}` is the short menu (`catalog_text.menu_text`): one line per prop
+  with its kinds and on/off switches, what can change, what it is and its inside tag without the placement
+  detail, then the full environment lines. Ranges, colours, the floats and stage-space flags and the
+  prop notes are left to the show call.
 - `show_user.md` (gets the beat list as `{{BEATS}}` and the approved storyboard as `{{STORYBOARD}}`, which is
   empty when the step is off, else `show_storyboard.md` with the board in `{{BOARD}}`), `repair_user.md`, `qa_repair_user.md`, `shorten_user.md`: the per-call parts.
 - `storyboard_system.md`, `storyboard_user.md`, `storyboard_review_system.md`, `storyboard_review_user.md`,
@@ -287,6 +298,13 @@ All model-facing text is in `pipeline/prompts/`. Edit it there; no code change i
 - New environment in the kit: add it to `ENV_GROUND` in `catalog_text.py` (a test reminds you).
 
 ## Prompt sizes and cost (ESTIMATE until a real api run)
+
+Catalogue text, measured on 2026-12-14 at 138 props (`python -m pipeline.catalog_text`, tokens = characters / 4):
+the full text (no storyboard) is about 13,791 tokens; the storyboard menu is 27,257
+characters (about 6,814 tokens; 158 characters per prop line, the rest is the environments); the show
+call's catalogue for a 3-prop board (battery, wire, lightbulb) is 15,000 characters (about 3,750 tokens).
+`tests/py/test_catalog_text.py` caps each menu line at 400 characters and the show catalogue with the 5
+longest prop lines at 22,000 characters, so adding props needs no raise. The table below is older.
 
 Measured on 2026-11-13 (round 2), tokens = characters / 4:
 

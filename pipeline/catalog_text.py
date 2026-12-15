@@ -1,10 +1,13 @@
 """Compact text version of kit/catalog.json for the LLM prompt that writes show.json.
 
 kit/catalog.json is generated from the kit's code (tools/catalog.mjs) and is too long for a
-prompt (about 38 KB). catalog_text() turns it into short lines: one per prop, one per
-environment, one per action, plus slots, camera options and colour names.
+prompt. catalog_text() turns it into short lines: one per prop, one per
+environment, one per action, plus slots, camera options and colour names. Given a list of
+props, it writes the full line only for those (the props the storyboard chose).
+menu_text() is the short menu for the storyboard call: one short line per prop, plus the
+environments.
 
-Run `python -m pipeline.catalog_text` to print it (and its size).
+Run `python -m pipeline.catalog_text` to print the full text and the menu sizes.
 """
 import json
 import re
@@ -102,6 +105,16 @@ def prop_line(name, p):
     return out + (f" notes: {p['notes']}" if p.get("notes") else "")
 
 
+def menu_line(name, p):
+    """The short menu line: name, kinds and switches (enum and on/off params), what can change, what it is,
+    and the inside tag without its placement detail (that stays in prop_line)."""
+    kinds = ", ".join(_param(k, v) for k, v in p.get("params", {}).items() if v.get("type") in ("enum", "bool"))
+    anim = ", ".join(p.get("animatable", {}))
+    out = f"- {name}" + (f" ({kinds})" if kinds else "") + (f" anim: {anim}" if anim else "")
+    out += f" -- {_summary(p)}"
+    return out + (f" inside: {p['inside'].split(':')[0]}." if p.get("inside") else "")
+
+
 def env_line(name, e):
     params = ", ".join(_param(k, v) for k, v in e.get("params", {}).items())
     ground = ENV_GROUND.get(name, "UNKNOWN ground")
@@ -144,11 +157,15 @@ def action_line(name, a):
     return f"- {name} [{prop}{over}] {fields} -- {a['doc']}"
 
 
-def catalog_text(cat=None):
-    """The whole compact catalogue as one string."""
+def catalog_text(cat=None, props=None):
+    """The whole compact catalogue as one string. props: the prop names to give in full (None = all); every
+    other prop is then listed by name only, so the writer still knows it exists."""
     cat = cat or load_catalog()
     lines = ["PROPS (name [floats/STAGE-SPACE] (params) anim: animatable params for the \"set\" action -- what it is)"]
-    lines += [prop_line(n, p) for n, p in cat["props"].items()]
+    lines += [prop_line(n, p) for n, p in cat["props"].items() if props is None or n in props]
+    others = [n for n in cat["props"] if props is not None and n not in props]
+    if others:
+        lines += ["OTHER PROPS (names only; their full line comes when a show uses them): " + ", ".join(others)]
     lines += ["", "ENVIRONMENTS (name (params) [ground or not] -- what it is)"]
     lines += [env_line(n, e) for n, e in cat["envs"].items()]
     lines += ["", "ACTIONS [needs a prop or not, default \"over\" seconds] fields -- what it does. Every action has \"at\" (anchor) and \"do\". \"over\" (seconds) is allowed only where a default is listed."]
@@ -183,11 +200,11 @@ def catalog_text(cat=None):
     return "\n".join(lines) + "\n"
 
 
-def props_text(cat=None):
-    """Only the prop and environment lines of catalog_text (for the storyboard prompt: what each thing is, its
-    notes, its inside tag and what can vary, without the actions, slots and camera the show call needs)."""
+def menu_text(cat=None):
+    """The storyboard call's menu: one short line per prop, then the full environment lines. Ranges, colours,
+    placement flags and notes are left to the show call, which gets them for the chosen props only."""
     cat = cat or load_catalog()
-    lines = [prop_line(n, p) for n, p in cat["props"].items()]
+    lines = [menu_line(n, p) for n, p in cat["props"].items()]
     lines += ["", "ENVIRONMENTS (name (params) [ground or not] -- what it is)"]
     lines += [env_line(n, e) for n, e in cat["envs"].items()]
     return "\n".join(lines) + "\n"
@@ -197,7 +214,11 @@ def main():
     text = catalog_text()
     sys.stdout.reconfigure(encoding="utf-8")
     print(text)
-    print(f"[{len(text)} characters, about {len(text) // 4} tokens]", file=sys.stderr)
+    cat = load_catalog()
+    menu = menu_text(cat)
+    per_prop = sum(len(menu_line(n, p)) + 1 for n, p in cat["props"].items()) // len(cat["props"])
+    print(f"[{len(text)} characters, about {len(text) // 4} tokens; storyboard menu {len(menu)} characters, "
+          f"about {len(menu) // 4} tokens, {per_prop} characters per prop line]", file=sys.stderr)
 
 
 if __name__ == "__main__":

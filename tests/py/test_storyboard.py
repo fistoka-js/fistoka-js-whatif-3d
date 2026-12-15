@@ -78,7 +78,7 @@ def test_storyboard_prompts_take_their_numbers_from_the_code():
     for name in ("storyboard_system.md", "storyboard_review_system.md"):
         raw = writer.read_prompt(name)
         # The seconds are filled from the constants, never written by hand, so they cannot drift.
-        key = "{{CATALOG}}" if name == "storyboard_system.md" else "{{CATALOG_NAMES}}"   # the planner sees the full prop lines
+        key = "{{CATALOG}}" if name == "storyboard_system.md" else "{{CATALOG_NAMES}}"   # the planner sees the prop menu
         assert "{{TEXT_SECONDS}}" in raw and "{{TAIL}}" in raw and key in raw, name
         assert "2.5" not in raw, name
     show = writer.read_prompt("show_system.md")
@@ -123,6 +123,11 @@ def test_storyboard_pass_runs_in_order_and_is_written(tmp_path):
     review_prompt = fake.calls[3].user
     assert "S1 [" in review_prompt and '"hero": "planet"' in review_prompt
     assert "Assume the storyboard has problems" in fake.calls[3].system
+    # The planner reads the short menu; the show call gets the full line of the board's prop only.
+    car = next(l for l in fake.calls[2].system.splitlines() if l.startswith("- car "))
+    assert "notes:" not in car and car == writer.catalog_text.menu_line("car", writer.catalog_text.load_catalog()["props"]["car"])
+    show_system = fake.calls[-1].system
+    assert "\n- planet " in show_system and "\n- car (" not in show_system and "OTHER PROPS" in show_system
     sb = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
     assert sb["hero"] == "planet" and sb["review"]["verdict"] == "pass"
     md = (folder / "storyboard.md").read_text(encoding="utf-8")
@@ -762,6 +767,27 @@ def test_show_prompt_explains_gaps_and_text_ends():
     for phrase in ('draw the "stand_in" prop instead (if "stand_in" is none, draw nothing for it)',
                    'until the START of that sentence', 'the word "end"'):
         assert phrase in system, phrase
+
+
+def test_show_prompt_details_follow_the_board():
+    cat = writer.catalog_text.load_catalog()
+    board = writer.normalise_storyboard({
+        "sentences": [{"objects": [{"prop": "battery"}, {"prop": "not_a_prop"},
+                                   {"missing": "a tide", "stand_in": "lightbulb", "central": False},
+                                   {"missing": "a smell", "stand_in": "none", "central": False}],
+                       "flows": [{"what": "current", "by": "wire", "from": "battery", "to": "Earth"}]}]})
+    # Objects, gap stand-ins and flow drawers count; an unknown name and "none" are skipped, never an error.
+    assert writer.board_props(board, cat) == ["wire", "lightbulb", "battery"]
+    # A prop the show already uses (a repair) gets its full line too.
+    assert "car" in writer.board_props(board, cat, {"shots": [{"props": [{"type": "car"}]}]})
+    system = writer.show_system_prompt(cat, board)
+    assert "\n- battery (" in system and "\n- car (" not in system and "OTHER PROPS" in system
+    # No storyboard (the step is off), or a board with no catalogue prop: every prop in full, as before.
+    full = writer.show_system_prompt(cat)
+    assert "\n- car (" in full and "OTHER PROPS" not in full
+    empty = writer.normalise_storyboard({"sentences": [{"objects": [{"prop": "not_a_prop"}]}]})
+    assert writer.show_system_prompt(cat, empty) == full
+    assert writer.show_system_prompt(cat, empty, {"shots": [{"props": [{"type": "car"}]}]}) == full
 
 
 def test_review_sentence_label_odd_values_and_empty_what():

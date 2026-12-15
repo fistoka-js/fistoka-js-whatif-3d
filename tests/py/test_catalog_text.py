@@ -61,11 +61,48 @@ def test_writer_text_does_not_offer_time_anchor():
 
 
 def test_size_stays_compact():
-    # Target from the brief: about 3,500 tokens for 70 props (estimate: characters / 4), plus about
-    # 600 tokens for the dials, bindings and continuing-shots text (round 2).
+    # The full text grows with every prop, so the caps are per part (characters; tokens = characters / 4).
+    # Each menu line stays short (296 measured at 138 props): the storyboard menu stays small at 200+ props.
     cat = CT.load_catalog()
-    tokens = len(CT.catalog_text(cat)) / 4
-    assert tokens < 3500 * len(cat["props"]) / 61 * 1.2 + 600 + 200 + 330 + 300 + 400 + 1050 + 450 + 200 + 100 + 250 + 100 + 330   # under 1% headroom (13,791 of 13,812 at 138 props); +330 tokens: sound_wave_speaker, tuning_fork, pipe_flow, steam_plume, computer_chip and laptop, with notes on how to show them; +100 tokens: flame_burner, mirror, pendulum, spring, lens and prism, with notes on what each kind uses; +250 tokens: apple, bread_loaf, egg, popcorn, beaker and test_tube, four of them with cutaway notes; +100 tokens: penguin, owl, flower, leaf, seed_sprout and mushroom, four of them with cutaway notes; +200 tokens: four body props (skin_layers, hand, ear, nose) with cutaway notes; +450 tokens: two water environments (ocean, riverside) with topic notes and the longer notes of the variant props (bubble_dome, octopus_swim, Roman set); +1050 tokens: seven place environments (desert, arctic, street, forest, beach, cave, mountains) with topic notes; +400 tokens: haze/debris/hail/sparks, from/to on lightning, hex lattice, tank; +200 tokens: writer-facing prop notes; +330: see-through/cutaway/solid tag on each prop
+    for name, p in cat["props"].items():
+        assert len(CT.menu_line(name, p)) < 400, name
+    # The show call with the 5 longest prop lines plus the shared part (17,885 measured at 138 props; the
+    # names-only line grows about 9 characters per prop, so this leaves room for about 450 more props).
+    longest = sorted(cat["props"], key=lambda n: len(CT.prop_line(n, cat["props"][n])))[-5:]
+    assert len(CT.catalog_text(cat, longest)) < 22000
+
+
+def test_menu_lists_every_prop_with_its_kinds_and_inside_tag():
+    cat = CT.load_catalog()
+    lines = {l.split(" ")[1]: l for l in CT.menu_text(cat).splitlines() if l.startswith("- ")}
+    for name, p in cat["props"].items():
+        line = lines[name]
+        assert re.search(r"inside: (see-through|cutaway|solid|open)", line), name
+        for k, v in p.get("params", {}).items():
+            if v.get("type") in ("enum", "bool"):
+                assert CT._param(k, v) in line, f"{name}.{k}: {line}"
+        for k in p.get("animatable", {}):
+            assert k in line, f"{name}.{k}"
+        assert "notes:" not in line
+    for name in cat["envs"]:
+        assert f"- {name} (" in CT.menu_text(cat)
+    # The switch a cutaway needs is on the line ("cutaway with cut true" needs the cut param).
+    assert "cut:bool" in lines["kidney"] and "cutaway with cut true." in lines["kidney"]
+    for name, p in cat["props"].items():
+        for param in re.findall(r"cutaway with (\w+) \w+", p.get("inside", "").split(":")[0]):
+            assert f" {param}" in lines[name] and param in p["params"], (name, param)
+
+
+def test_details_only_for_the_chosen_props():
+    cat = CT.load_catalog()
+    text = CT.catalog_text(cat, ["battery", "wire", "lightbulb"])
+    full = {l.split(" ")[1] for l in text.splitlines() if l.startswith("- ") and l.split(" ")[1] in cat["props"]}
+    assert full == {"battery", "wire", "lightbulb"}
+    others = next(l for l in text.splitlines() if l.startswith("OTHER PROPS"))
+    assert "car" in others and "battery" not in others.split(": ", 1)[1].split(", ")
+    assert "ACTIONS" in text and "DIALS: " in text and "ENVIRONMENTS" in text
+    assert CT.catalog_text(cat, None) == CT.catalog_text(cat)       # None: every prop, as before
+    assert "OTHER PROPS" not in CT.catalog_text(cat)
 
 
 def test_every_prop_line_carries_its_inside_tag():

@@ -30,5 +30,5 @@ REPLY with strict JSON only, no other text, in exactly this shape:
   "ending": {"closing_question": "the payoff sentence that answers the hook, copied from the script (the key name is kept for compatibility)", "comment_line": "copied from the script", "tail": "what the picture does after the last word"}
 }
 
-PROPS (3D objects the video can show; one line each: name [flags] (params the prop takes) anim: the values that can change smoothly with their range -- what it is, "inside:" whether things can be placed inside it (see-through, cutaway, open, solid), "notes:" what it cannot do). Plan a change only through those params, and a "gap" for what no prop can do. Then ENVIRONMENTS (backgrounds):
+PROPS (3D objects the video can show; a short menu, one line each: name (its kinds and on/off switches) anim: the values that can change smoothly -- what it is, "inside:" whether things can be placed inside it (see-through, cutaway, open, solid; a cutaway may need a kind or switch). The show writer gets the full detail of the props you choose). Plan a change only through those kinds and values, and a "gap" for what no prop can do. Then ENVIRONMENTS (backgrounds):
 {{CATALOG}}

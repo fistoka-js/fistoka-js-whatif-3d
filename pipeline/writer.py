@@ -447,9 +447,25 @@ def examples_text():
     return "\n\n".join(out)
 
 
-def show_system_prompt(cat=None):
+def board_props(board, cat, show=None):
+    """The catalogue props the storyboard chose (objects, gap stand-ins, flow drawers and ends) plus the prop
+    types a show already uses, in catalogue order. Names not in the catalogue are skipped."""
+    names = set()
+    for s in _dicts((board or {}).get("sentences")):
+        names |= {_text(o.get("stand_in") if _text(o.get("missing")) else o.get("prop")) for o in _dicts(s.get("objects"))}
+        names |= {_text(f.get(k)) for f in _dicts(s.get("flows")) for k in ("by", "from", "to")}
+    for shot in _dicts((show or {}).get("shots")):
+        names |= {_text(p.get("type")) for p in _dicts(shot.get("props"))}
+    return [n for n in cat["props"] if n in names]
+
+
+def show_system_prompt(cat=None, board=None, show=None):
+    """board: the approved storyboard. With one, only its props (and those the show already uses) get their
+    full catalogue line; without one (the storyboard step is off), or when it names no catalogue prop, every
+    prop does, as before."""
     cat = cat or catalog_text.load_catalog()
-    return fill(read_prompt("show_system.md"), CATALOG=catalog_text.catalog_text(cat).strip(),
+    chosen = board_props(board, cat, show) if board and board_props(board, cat) else None
+    return fill(read_prompt("show_system.md"), CATALOG=catalog_text.catalog_text(cat, chosen).strip(),
                 EXAMPLES=examples_text(), TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}")
 
 
@@ -973,8 +989,8 @@ def show_step(run, complete, validate_fn, cat, words):
     """Show call + validator repairs. Returns the valid show dict, or None."""
     folder = run.folder
     title = run.draft.get("title") or run.topic
-    system = show_system_prompt(cat)
     board = (run.storyboard or {}).get("board")
+    system = show_system_prompt(cat, board)
     original = show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board)
     user, purpose = original, "show"
     max_rounds = int(run.settings["max_repairs"])
@@ -1006,6 +1022,9 @@ def show_step(run, complete, validate_fn, cat, words):
                                f"{len(blocking)} story problem(s)")
             errors_text = _error_lines(list(result.get("errors", [])) + blocking)
             previous = compact_json(show)
+            # A prop the board did not plan gets its full line for the repair. With no new prop, the text, and so
+            # the prompt cache, stays the same.
+            system = show_system_prompt(cat, board, show)
         user = fill(read_prompt("repair_user.md"), ORIGINAL=original, PREVIOUS=previous, ERRORS=errors_text)
         purpose = f"repair{attempt + 1}"
     return None
@@ -1351,7 +1370,7 @@ def storyboard_step(run, complete, cat, words):
     sb = run.storyboard = {"board": None, "verdict": None, "notes": [], "repairs": 0, "history": [], "fresh": False}
     names = catalog_names(cat)
     nums = dict(TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}", TAIL=f"{TAIL_SECONDS:g}")
-    system = fill(read_prompt("storyboard_system.md"), CATALOG=catalog_text.props_text(cat).strip(), **nums)
+    system = fill(read_prompt("storyboard_system.md"), CATALOG=catalog_text.menu_text(cat).strip(), **nums)
     review_system = review_system_prompt(names, nums)
     lines = sentence_lines(words)
     original = fill(read_prompt("storyboard_user.md"), TITLE=run.draft.get("title") or run.topic, TOPIC=run.topic,
@@ -1703,7 +1722,7 @@ def qa_step(run, complete, validate_fn, qa_fn, cat, words, show, sleep_fn=time.s
                             (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False),
                                                               encoding="utf-8"))
     try:
-        text = _ask(run, complete, show_system_prompt(cat), user, "qa-repair", SHOW_MAX_TOKENS)
+        text = _ask(run, complete, show_system_prompt(cat, board, show), user, "qa-repair", SHOW_MAX_TOKENS)
         new = normalise_show(parse_show_reply(text), title)
     except (BadReply, llm.LlmError) as e:
         keep_old(f"no usable answer ({str(e)[:80]})")

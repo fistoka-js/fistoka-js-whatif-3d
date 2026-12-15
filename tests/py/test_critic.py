@@ -125,6 +125,26 @@ def test_fail_means_one_repair_a_rebuild_and_a_second_look(tmp_path):
     assert "after repair 1: 0 of 3 sentences failed: none" in lines and "repair 2" not in lines
 
 
+def test_repair_gets_full_lines_for_the_storyboard_props_only(tmp_path):
+    d = make_show(tmp_path)
+    (d / "storyboard.json").write_text(json.dumps({"sentences": [{"objects": [{"prop": "iceberg"}]}],
+                                                   "review": {"verdict": "pass"}}), encoding="utf-8")
+    fake = Fake(critic=reply(2), **{"critic-repair": NEW_SHOW, "critic-after": reply()})
+    critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None)
+    system = fake.calls[1].system
+    assert "\n- iceberg (" in system and "\n- car (" not in system and "OTHER PROPS" in system
+
+
+@pytest.mark.parametrize("text", ["{not json", "[1]", '{"review": {"verdict": "pass"}}'])
+def test_repair_with_an_unusable_storyboard_gets_every_prop(tmp_path, text):
+    d = make_show(tmp_path)
+    (d / "storyboard.json").write_text(text, encoding="utf-8")
+    fake = Fake(critic=reply(2), **{"critic-repair": NEW_SHOW, "critic-after": reply()})
+    critic.critic_step(d, d / "out" / "zz-c-final.mp4", fake, OK, lambda: None)
+    system = fake.calls[1].system
+    assert "\n- car (" in system and "OTHER PROPS" not in system
+
+
 def test_a_repair_the_checker_rejects_is_undone_and_nothing_is_rebuilt(tmp_path):
     d, rebuilt = make_show(tmp_path), []
     fake = Fake(critic=reply(1), **{"critic-repair": NEW_SHOW})
@@ -584,14 +604,14 @@ def test_api_call_sends_images_as_base64_blocks_before_the_text(tmp_path):
     assert seen["messages"][0]["content"] == "plain"                   # no images: unchanged
 
 
-def test_storyboard_prompt_carries_the_full_prop_lines():
+def test_storyboard_prompt_carries_the_prop_menu():
     from pipeline import catalog_text
     cat = catalog_text.load_catalog()
-    text = catalog_text.props_text(cat)
+    text = catalog_text.menu_text(cat)
     for name, p in cat["props"].items():
         line = next(l for l in text.splitlines() if l.startswith(f"- {name} "))
         assert "inside:" in line and (not p.get("animatable") or "anim:" in line), name
-    assert any("notes:" in l for l in text.splitlines())
+    assert not any("notes:" in l for l in text.splitlines() if l.split(" ")[1:2] and l.split(" ")[1] in cat["props"])
     system = writer.fill(writer.read_prompt("storyboard_system.md"), CATALOG=text, TEXT_SECONDS="2.5", TAIL="2.5")
     assert "{{" not in system and "inside:" in system and "ENVIRONMENTS" in system
 
