@@ -4,8 +4,9 @@ kit/catalog.json is generated from the kit's code (tools/catalog.mjs) and is too
 prompt. catalog_text() turns it into short lines: one per prop, one per
 environment, one per action, plus slots, camera options and colour names. Given a list of
 props, it writes the full line only for those (the props the storyboard chose).
-menu_text() is the short menu for the storyboard call: one short line per prop, plus the
-environments.
+menu_text() is the menu for the storyboard call: the props grouped under kit headings (KITS),
+one line per prop (kinds, number params with ranges, floats / STAGE-SPACE flag, summary), plus
+the environments. Still ONE storyboard call; the kits only make the menu easier to scan.
 
 Run `python -m pipeline.catalog_text` to print the full text and the menu sizes.
 """
@@ -38,6 +39,30 @@ ENV_GROUND = {
     "ocean": "ground (props sit on the sea surface; the water is opaque)",
     "riverside": "ground (grassy river bank with the river behind the props; spot: river = the water surface mid-river)",
 }
+
+# Prop kits: the storyboard menu prints the props grouped under these headings. catalog.json has no
+# category, so it is kept here by hand. EVERY catalogue prop is in exactly one kit: when you add a prop,
+# add it to the right kit below (tests/py/test_catalog_text.py fails otherwise).
+KITS = {
+    "space": "planet sun black_hole asteroid comet rocket satellite galaxy crater",
+    "weather and earth": "cloud lightning tornado rainbow hail hailstone round_hail round_hailstone snowflake wind haze mountain "
+                         "volcano magma_chamber rock terrain iceberg island",
+    "water and ocean": "ocean_surface river waterfall puddle water_drop glass_of_water ship submarine fish shark "
+                       "whale coral octopus octopus_swim",
+    "plants and food": "tree flower leaf seed_sprout mushroom apple bread_loaf egg popcorn marshmallow",
+    "animals": "chameleon bird dinosaur cat dog bee ant spider butterfly snake frog elephant penguin owl",
+    "human body": "person crowd brain heart eye skeleton_bone tooth lungs stomach kidney neuron muscle skin_layers "
+                  "hand ear nose blood_cell",
+    "micro and chemistry": "virus cell dna bacteria atom molecule lattice crystal salt_crystal ice_cube bubble "
+                           "bubble_dome bubble_cluster beaker test_tube flame_burner",
+    "physics and energy": "magnet wave light_wave mirror lens prism pendulum spring sound_wave_speaker tuning_fork "
+                          "pipe_flow steam_plume fire sparks lightbulb battery wire tuner thermometer bullet",
+    "tech and machines": "car plane gear phone laptop computer_chip bomb_blast hair_dryer telescope solar_panel",
+    "everyday objects": "clock coin_stack scale_balance toothpaste_tube",
+    "buildings and places": "city house bridge roman_arch pantheon_dome harbor_pier concrete_cross_section",
+    "diagrams and effects": "ball box arrow beam ring particles bars gauge layer_stack shield_dome debris",
+}
+KITS = {k: v.split() for k, v in KITS.items()}
 
 
 # Easing names, listed once in the text instead of on every action that has an "ease" field.
@@ -106,11 +131,14 @@ def prop_line(name, p):
 
 
 def menu_line(name, p):
-    """The short menu line: name, kinds and switches (enum and on/off params), what can change, what it is,
-    and the inside tag without its placement detail (that stays in prop_line)."""
-    kinds = ", ".join(_param(k, v) for k, v in p.get("params", {}).items() if v.get("type") in ("enum", "bool"))
+    """The menu line: name, floats / STAGE-SPACE flag, kinds and switches (enum and on/off params), number
+    params with their range, what can change, what it is, and the inside tag without its placement detail
+    (that stays in prop_line)."""
+    flag = " [STAGE-SPACE]" if p.get("stageSpace") else (" [" + (p.get("floatsNote") or "floats") + "]" if p.get("floats") else "")
+    kinds = ", ".join(_param(k, v) for k, v in p.get("params", {}).items()
+                      if v.get("type") in ("enum", "bool", "number", "int") and k != "seed")
     anim = ", ".join(p.get("animatable", {}))
-    out = f"- {name}" + (f" ({kinds})" if kinds else "") + (f" anim: {anim}" if anim else "")
+    out = f"- {name}{flag}" + (f" ({kinds})" if kinds else "") + (f" anim: {anim}" if anim else "")
     out += f" -- {_summary(p)}"
     return out + (f" inside: {p['inside'].split(':')[0]}." if p.get("inside") else "")
 
@@ -201,10 +229,18 @@ def catalog_text(cat=None, props=None):
 
 
 def menu_text(cat=None):
-    """The storyboard call's menu: one short line per prop, then the full environment lines. Ranges, colours,
-    placement flags and notes are left to the show call, which gets them for the chosen props only."""
+    """The storyboard call's menu: props under kit headings, then the full environment lines. Colours and
+    notes are left to the show call, which gets them for the chosen props only. A prop missing from KITS
+    still shows, under 'other' (the test fails so it gets a kit)."""
     cat = cat or load_catalog()
-    lines = [menu_line(n, p) for n, p in cat["props"].items()]
+    props = cat["props"]
+    kits = dict(KITS)
+    kits["other (add to KITS)"] = [n for n in props if all(n not in v for v in KITS.values())]
+    lines = []
+    for kit, names in kits.items():
+        names = [n for n in names if n in props]
+        if names:
+            lines += [f"KIT {kit}:"] + [menu_line(n, props[n]) for n in names]
     lines += ["", "ENVIRONMENTS (name (params) [ground or not] -- what it is)"]
     lines += [env_line(n, e) for n, e in cat["envs"].items()]
     return "\n".join(lines) + "\n"
@@ -218,7 +254,8 @@ def main():
     menu = menu_text(cat)
     per_prop = sum(len(menu_line(n, p)) + 1 for n, p in cat["props"].items()) // len(cat["props"])
     print(f"[{len(text)} characters, about {len(text) // 4} tokens; storyboard menu {len(menu)} characters, "
-          f"about {len(menu) // 4} tokens, {per_prop} characters per prop line]", file=sys.stderr)
+          f"about {len(menu) // 4} tokens, {per_prop} characters per prop line, {len(cat['props'])} props in "
+          f"{len(KITS)} kits: " + ", ".join(f"{k} {len(v)}" for k, v in KITS.items()) + "]", file=sys.stderr)
 
 
 if __name__ == "__main__":

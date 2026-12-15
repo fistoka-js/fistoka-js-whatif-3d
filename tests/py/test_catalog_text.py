@@ -93,6 +93,48 @@ def test_menu_lists_every_prop_with_its_kinds_and_inside_tag():
             assert f" {param}" in lines[name] and param in p["params"], (name, param)
 
 
+def test_every_prop_is_in_exactly_one_kit():
+    cat = CT.load_catalog()
+    listed = [n for names in CT.KITS.values() for n in names]
+    missing = sorted(set(cat["props"]) - set(listed))
+    assert not missing, f"props with no kit: {missing}. Add each new prop to KITS in pipeline/catalog_text.py"
+    unknown = sorted(set(listed) - set(cat["props"]))
+    assert not unknown, f"KITS names props not in the catalogue: {unknown}. Fix KITS in pipeline/catalog_text.py"
+    dupes = sorted({n for n in listed if listed.count(n) > 1})
+    assert not dupes, f"props in more than one kit: {dupes}. Fix KITS in pipeline/catalog_text.py"
+
+
+def test_menu_groups_props_under_kit_headings_with_ranges_and_flags():
+    cat = CT.load_catalog()
+    menu = CT.menu_text(cat)
+    for kit in CT.KITS:
+        assert f"KIT {kit}:" in menu, kit
+    assert "other (add to KITS)" not in menu
+    # each prop's line sits under its own kit heading
+    kit_of = {n: k for k, names in CT.KITS.items() for n in names}
+    current = None
+    for l in menu.splitlines():
+        if l.startswith("KIT "):
+            current = l[4:-1]
+        elif l.startswith("ENVIRONMENTS"):
+            current = None
+        elif l.startswith("- ") and current in CT.KITS:
+            assert kit_of[l.split(" ")[1]] == current, l
+    lines = {l.split(" ")[1]: l for l in menu.splitlines() if l.startswith("- ")}
+    for part in ("width 0.05..1", "height 0.05..1", "depth 0.05..1"):
+        assert part in lines["box"]
+    assert "[floats]" in lines["plane"] and "[STAGE-SPACE]" in lines["beam"] and "[" not in lines["car"].split("(")[0]
+    assert "seed" not in lines["planet"].split("--")[0]
+
+
+def test_menu_size_guard():
+    # menu_text() is the storyboard call's input on every video, so its size is a running cost. It was
+    # 30,878 characters at 145 props; this cap leaves about 20% room. When the library grows past it, raise
+    # the number on purpose (and note the new size) so the growth is a decision, not a surprise.
+    size = len(CT.menu_text(CT.load_catalog()))
+    assert size < 37000, f"storyboard menu is {size} characters (cap 37000): raise the cap on purpose if the library grew"
+
+
 def test_details_only_for_the_chosen_props():
     cat = CT.load_catalog()
     text = CT.catalog_text(cat, ["battery", "wire", "lightbulb"])
