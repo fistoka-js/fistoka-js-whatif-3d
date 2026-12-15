@@ -1265,12 +1265,13 @@ Animatable with `set` (also usable as a starting value):
 
 A soap bubble: clear, thin, with shifting rainbow colours on its skin. Wobbles gently.
 
-Notes: One bubble (a thin transparent shell: things placed inside it stay visible).
+Notes: One bubble (a thin transparent shell: things placed inside it stay visible). For a SQUARE or CUBE bubble use shape "cube" (see-through soap film, thin rainbow edges); never draw one with a box. A cube bubble fits in the same space as a round bubble of the same size (its edge is about 0.7 x size), so use the same size for both; it stays in frame from any angle.
 
 Floats: yes
 
 | field | type | what |
 |---|---|---|
+| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
 
 ### octopus
@@ -1308,6 +1309,7 @@ Floats: no (stands on the ground)
 
 | field | type | what |
 |---|---|---|
+| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
 
 ### bubble_cluster
@@ -1320,6 +1322,7 @@ Floats: yes
 
 | field | type | what |
 |---|---|---|
+| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
 
 ### octopus_swim
@@ -2255,15 +2258,103 @@ Floats: no (stands on the ground)
 
 | field | type | what |
 |---|---|---|
-| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2f80ed" | tube body colour (a band round the shoulder takes the stripe colour) |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2f80ed" | tube body colour (a band round the body takes the stripe colour) |
 | `paste` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | paste colour |
-| `stripe` | true or false; default true | three coloured stripes spiral round the paste ribbon |
+| `stripe` | true or false; default true | two coloured stripes spiral round the paste ribbon |
 | `stripeColor` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8353d" | colour of the stripes (also the band on the tube when stripe is on) |
 | `cap` | true or false; default false | true: screw cap on the nozzle, no paste can come out; false: cap off and lying beside the tube, paste can come out |
 
 Animatable with `set` (also usable as a starting value):
 
 - `squeeze` 0..1, default 0: 0 full tube and no paste out; 1 tube flat from the crimped end and a long coiled ribbon of paste (only with cap=false)
+
+### rainbow
+
+A see-through 7-colour rainbow arc, optional faint second bow. Animate "reveal" to grow it in.
+
+Notes: Flat: best seen from the front or three-quarter, edge-on from the top it is a thin line. Primary bow radius 0.5 (about 42 degrees), secondary 0.6 to 0.71.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `bow` | one of: double \| single; default "double" | double adds the faint second bow outside, colours reversed, with the dark band between |
+| `strength` | number 0.2..1; default 0.7 | how solid the colours are (1 = nearly opaque, 0.2 = faint) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `reveal` 0..1, default 1: 0 = nothing, 1 = full arc; it grows in from the left end
+
+### tornado
+
+A swirling grey tornado funnel under a storm cloud, with dust and debris. Animate "strength". For storms.
+
+Notes: Stands on the ground; the cloud is part of it. strength 0 = thin rope touching down, 1 = wide funnel with a big debris cloud.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#3f434b" | funnel colour (the cloud is darker) |
+| `dust` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b79b6c" | colour of the dust ring at the ground |
+
+Animatable with `set` (also usable as a starting value):
+
+- `strength` 0..1, default 0.6: size: 0 = thin rope funnel barely touching down, 1 = wide funnel with a big debris cloud
+- `spin` 0..3, default 1: spin speed (0 = still, 1 = normal, 3 = frantic)
+
+### solar_panel
+
+A solar panel on a stand: blue cells, output cable. power lights it, tilt aims it, cutaway shows a cell.
+
+Notes: The face looks toward the camera (+z) and tilts up and back. The cable leaves the stand and ends in a plug on the right (+x). cutaway lifts one cell off the top right as a stack of layers, top to bottom: glass, n-type silicon (blue), p-type silicon (red), back contact (silver).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#16337a" | cell colour |
+| `cutaway` | true or false; default false | lift one cell off and show its four layers |
+
+Animatable with `set` (also usable as a starting value):
+
+- `power` 0..1, default 0.5: power output: cells brighten and glow pulses run down the cable to the plug (0 = dark, 1 = full)
+- `tilt` 0..1, default 0.5: panel angle from the ground (0 = nearly flat, 1 = nearly upright)
+
+### telescope
+
+A refracting telescope on a tripod that tilts up; optional cutaway shows light rays focusing inside.
+
+Notes: The tube points to the right (+x). Rays are only drawn when cutaway is true.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2a67c9" | colour of the tube |
+| `cutaway` | true or false; default false | true: see-through tube with light rays, focus and eyepiece |
+
+Animatable with `set` (also usable as a starting value):
+
+- `aim` 0..1, default 0.35: tilt of the tube: 0 level, 1 steep (60 degrees up)
+- `light` 0..1, default 1: how far the light rays have travelled (cutaway only)
+
+### bridge
+
+A road bridge over a gap: beam, arch or suspension. The load makes the deck sag; blue = squeezed, orange = stretched.
+
+Notes: Seen from the side (it is 0.7 deep, 2.7 wide). Beam sags most, suspension less (cables in tension), arch least (compression). For bridges, loads, forces, engineering.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `kind` | one of: beam \| arch \| suspension; default "beam" | beam = flat girder, arch = stone-like arch under the deck, suspension = towers and cables |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#cfd5dd" | colour of the steel and concrete |
+
+Animatable with `set` (also usable as a starting value):
+
+- `load` 0..1, default 0.5: weight on the deck: 0 = empty and flat, 1 = heavy (deck sags, forces show as colour)
 
 ## Environments
 

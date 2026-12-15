@@ -136,6 +136,7 @@ import * as pendulum from './pendulum.js';
 import * as spring from './spring.js';
 import * as lens from './lens.js';
 import * as prism from './prism.js';
+import * as telescope from './telescope.js';
 import * as sound_wave_speaker from './sound_wave_speaker.js';
 import * as tuning_fork from './tuning_fork.js';
 import * as pipe_flow from './pipe_flow.js';
@@ -147,5 +148,9 @@ import * as puddle from './puddle.js';
 import * as snowflake from './snowflake.js';
 import * as glass_of_water from './glass_of_water.js';
 import * as toothpaste_tube from './toothpaste_tube.js';
+import * as rainbow from './rainbow.js';
+import * as tornado from './tornado.js';
+import * as solar_panel from './solar_panel.js';
+import * as bridge from './bridge.js';
 
-export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier, blood_cell, lungs, stomach, kidney, tooth, neuron, muscle, bacteria, skin_layers, hand, ear, nose, cat, dog, bee, ant, spider, butterfly, snake, frog, elephant, shark, whale, coral, penguin, owl, flower, leaf, seed_sprout, mushroom, apple, bread_loaf, egg, popcorn, beaker, test_tube, flame_burner, mirror, pendulum, spring, lens, prism, sound_wave_speaker, tuning_fork, pipe_flow, steam_plume, computer_chip, laptop, waterfall, puddle, snowflake, glass_of_water, toothpaste_tube };
+export const PROPS = { ball, box, planet, sun, particles, arrow, beam, wire, mountain, volcano, cloud, black_hole, asteroid, comet, rocket, satellite, galaxy, atom, molecule, wave, magnet, lightning, ring, tree, city, house, rock, island, iceberg, fire, water_drop, crystal, person, terrain, crowd, chameleon, brain, heart, eye, virus, cell, dna, fish, bird, skeleton_bone, dinosaur, car, plane, ship, submarine, lightbulb, battery, thermometer, clock, bars, gauge, coin_stack, scale_balance, phone, gear, bomb_blast, shield_dome, lattice, layer_stack, light_wave, tuner, marshmallow, magma_chamber, haze, debris, hail, hailstone, round_hail, round_hailstone, sparks, bullet, crater, wind, hair_dryer, ocean_surface, river, salt_crystal, ice_cube, bubble, octopus, roman_arch, bubble_dome, bubble_cluster, octopus_swim, concrete_cross_section, pantheon_dome, harbor_pier, blood_cell, lungs, stomach, kidney, tooth, neuron, muscle, bacteria, skin_layers, hand, ear, nose, cat, dog, bee, ant, spider, butterfly, snake, frog, elephant, shark, whale, coral, penguin, owl, flower, leaf, seed_sprout, mushroom, apple, bread_loaf, egg, popcorn, beaker, test_tube, flame_burner, mirror, pendulum, spring, lens, prism, sound_wave_speaker, tuning_fork, pipe_flow, steam_plume, computer_chip, laptop, waterfall, puddle, snowflake, glass_of_water, toothpaste_tube, rainbow, tornado, solar_panel, telescope, bridge };

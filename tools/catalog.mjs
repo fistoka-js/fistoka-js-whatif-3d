@@ -41,7 +41,7 @@ const fields = specs => Object.fromEntries(Object.entries(specs).map(([k, v]) =>
 // prop or the open part of a cutaway; inside a solid prop they are hidden. open = nothing to put inside.
 const S = 'see-through', X = 'solid';
 export const INSIDE = {
-  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube', 'glass_of_water', 'lens', 'prism', 'pipe_flow'].map(k => [k, S])),
+  ...Object.fromEntries(['particles', 'haze', 'atom', 'lattice', 'lightbulb', 'thermometer', 'cell', 'shield_dome', 'bubble', 'bubble_dome', 'bubble_cluster', 'lungs', 'beaker', 'test_tube', 'glass_of_water', 'lens', 'prism', 'pipe_flow', 'rainbow'].map(k => [k, S])),
   ...Object.fromEntries(['arrow', 'beam', 'wire', 'wave', 'light_wave', 'lightning', 'debris', 'hail', 'round_hail', 'sparks', 'ring', 'galaxy', 'dna', 'crowd', 'scale_balance', 'molecule', 'bomb_blast', 'crater', 'wind', 'neuron', 'blood_cell', 'bacteria', 'flame_burner', 'mirror', 'pendulum', 'spring', 'steam_plume'].map(k => [k, 'open'])),
   layer_stack: 'cutaway: top 3 slabs are glassy (particles show through), bottom 2 are solid; keep particles in the top 3',
   iceberg: 'solid without tank (just the ice, all above the surface); cutaway with tank true: particles go in the see-through sea round the bulk, below the waterline',
@@ -70,6 +70,10 @@ export const INSIDE = {
   sound_wave_speaker: 'solid for box and driver; cutaway with kind cutaway: put particles just in front of the cut face (z a little above 0)',
   computer_chip: 'solid (layers 1 only spreads the parts): put particles above or beside it, never inside',
   laptop: 'solid without cutaway; cutaway with cutaway true: the parts show from above: put particles just above the open case, never inside',
+  tornado: 'solid funnel: put particles beside it or at the base, never inside the funnel',
+  telescope: 'solid without cutaway; cutaway with cutaway true: the tube is see-through, so put particles in the tube along the light path',
+  solar_panel: 'solid without cutaway; cutaway with cutaway true: put particles just above the lifted-off cell, never inside the panel',
+  bridge: 'solid (put particles above or beside the deck, never inside the beams)',
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
