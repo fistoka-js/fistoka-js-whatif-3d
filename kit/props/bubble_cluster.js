@@ -10,6 +10,7 @@ export const meta = {
   name: 'bubble_cluster',
   summary: 'A clump of soap bubbles stuck together (foam): one big bubble with smaller ones round it, rainbow skins, wobbling.',
   notes: 'Bubbles joined into foam; floats like "bubble". For foam, soap, suds, froth, bubbles in a drink. One bubble: "bubble"; a half-bubble on a surface: "bubble_dome".',
+  animatable: {},   // every shell is replaced by a sphere, so stretch/cube/lumps cannot show
   params: (({ shape, ...rest }) => rest)(one.params),   // no "shape": every shell is replaced by a sphere, so it cannot be a cube
 };
 

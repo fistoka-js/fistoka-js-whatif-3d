@@ -11,6 +11,7 @@ export const meta = {
   summary: 'Half a soap bubble resting on a surface: a clear rainbow dome with white highlights. Wobbles gently.',
   notes: 'A half-bubble (dome) that sits on the ground or on water, flat side down. For bubbles on a surface, foam, soap. A whole floating bubble: "bubble"; many: "bubble_cluster".',
   floats: false,
+  animatable: {},   // the dome swaps in a half sphere, so stretch/cube/lumps would only misplace the highlights
   params: (({ shape, ...rest }) => rest)(whole.params),   // no "shape": the dome swaps in a half sphere, so it cannot be a cube
 };
 

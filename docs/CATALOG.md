@@ -1263,16 +1263,22 @@ Animatable with `set` (also usable as a starting value):
 
 ### bubble
 
-A soap bubble: clear, thin, with shifting rainbow colours on its skin. Wobbles gently.
+A soap bubble: clear, thin, rainbow skin. Can be a cube, a long sausage or lumpy, and round off.
 
-Notes: One bubble (a thin transparent shell: things placed inside it stay visible). For a SQUARE or CUBE bubble use shape "cube" (see-through soap film, thin rainbow edges); never draw one with a box. A cube bubble fits in the same space as a round bubble of the same size (its edge is about 0.7 x size), so use the same size for both; it stays in frame from any angle.
+Notes: One bubble (a thin transparent shell: things placed inside it stay visible). Shapes: "cube" 1 = a square see-through soap-film bubble with corners (thin rainbow edges; never draw one with a box), "stretch" 1 = a long thin sausage (lying left-right), "lumps" 1 = bumps and dents. Its volume stays the same, so a sausage is longer and thinner. To show a square or sausage bubble rounding off: give the starting shape on the prop ("cube": 1 or "stretch": 1) and add a set action, e.g. {"do": "set", "prop": "b", "param": "cube", "to": 0, "over": 3} (or "param": "stretch"); the corners pull in, flat sides bulge, it ends round. The frame is set by the starting shape, so the round end looks smaller than a plain bubble of the same size (after "stretch": 1 the round bubble is about 0.55 x size wide, after "cube": 1 about 0.9 x size; give it a bigger size if needed). Always start at the most extreme shape: a bubble that starts round and is set TO a cube or sausage grows past its frame. A lumpy bubble that keeps its bumps: just "lumps": 0.8, no set. On stage the cube edge is about 0.73 x size (about 1.0 x size wide when turned 45 degrees). shape "cube" is the same as "cube": 1 but cannot be set back to round; to round it off use the cube param.
 
 Floats: yes
 
 | field | type | what |
 |---|---|---|
-| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges |
+| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges (same as cube 1, fixed) |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `stretch` 0..1, default 0: 0 round, 1 long thin sausage (left-right)
+- `cube` 0..1, default 0: 0 round, 1 cube with corners; set to 0 to round it off
+- `lumps` 0..1, default 0: 0 smooth, 1 bumps and dents
 
 ### octopus
 
