@@ -16,7 +16,8 @@ export const T = {
   FROZEN_DIFF: 0.3,          // mean pixel change (of 255) between samples one step apart under this counts as frozen
   FROZEN_SECONDS: 2.5,       // FAIL when frozen longer than this
   TARGET_INSIDE_MIN: 0.6,    // FAIL when a targeted/focused prop has less than this fraction inside the frame (the better of its box and its real shape is used)
-  ARROW_HEAD_INSET: 0.1,     // FAIL when an arrow's head point is closer than this fraction of the frame width to an edge (or outside): the head is wider than its tip, so it is cut off
+  ARROW_HEAD_WIDTH_SAFETY: 1.2, // FAIL when the arrow's head, drawn this much wider than measured (half the box's short side), would cross an edge it does not point at: the head is wider than the shaft, so it is cut off
+  ARROW_TIP_REACH_PX: 8,     // ...or when the head, drawn at least this many pixels past the head point (measured at most 3.9 px, plus about 4 px for rounding) or as far as its box reaches that way, would cross an edge it points at
   ARROW_VISIBLE_MIN: 0.5,    // ...or when less than this fraction of the arrow's length (tail to head) is inside the frame (an arrow may enter from the side)
   CAPTION_ZONE: 0.28,       // bottom fraction of the frame reserved for captions
   CAPTION_OVERLAP_MAX: 0.4,  // WARN when more than this fraction of a prop's real shape (clipped to its box) sits in the caption zone
@@ -196,8 +197,17 @@ function segmentInside(a, b, rect) {
 function arrowFinding(shot, box, p, t, frame) {
   const { head, tail } = box;
   if (p.type !== 'arrow' || !head) return null;
-  const m = frame.w * T.ARROW_HEAD_INSET, inner = { x: m, y: m, w: frame.w - 2 * m, h: frame.h - 2 * m };
-  const tip = !head.behind && head.x >= inner.x && head.x <= inner.x + inner.w && head.y >= inner.y && head.y <= inner.y + inner.h;
+  // Room the head needs from each edge. On the sides the arrow points toward (per axis) it is what the arrow's own screen box reaches past the head
+  // point: the box holds the whole drawing, so it is never too small, and it does not grow with a slanted arrow's length (the length lies behind the head).
+  // On the other sides (and for an unknown direction, all sides) the head reaches sideways by its half width, read as half the box's short side.
+  const dx = tail && !tail.behind ? head.x - tail.x : 0, dy = tail && !tail.behind ? head.y - tail.y : 0, len = Math.hypot(dx, dy);
+  const ux = len ? Math.abs(dx) / len : 1, uy = len ? Math.abs(dy) / len : 1, hw = T.ARROW_HEAD_WIDTH_SAFETY * Math.min(box.w, box.h) / 2;
+  const room = (d, u, v, lo, hi) => { // d: head minus tail on this axis; lo/hi: how far the box reaches past the head point toward the low/high edge
+    const back = hw * v + T.ARROW_TIP_REACH_PX * u, ahead = r => Math.max(T.ARROW_TIP_REACH_PX * u, Math.min(r, back)); // the head never reaches further ahead than sideways
+    return [d < 0 ? ahead(lo) : back, d > 0 ? ahead(hi) : back];
+  };
+  const [ml, mr] = room(dx, ux, uy, head.x - box.x, box.x + box.w - head.x), [mt, mb] = room(dy, uy, ux, head.y - box.y, box.y + box.h - head.y);
+  const tip = !head.behind && head.x >= ml && head.x <= frame.w - mr && head.y >= mt && head.y <= frame.h - mb;
   const seen = tail && !tail.behind && !head.behind ? segmentInside(tail, head, { x: 0, y: 0, w: frame.w, h: frame.h }) : tip ? 1 : 0;
   if (tip && seen >= T.ARROW_VISIBLE_MIN) return null;
   return mk('FAIL', 'arrow-outside', shot, t,

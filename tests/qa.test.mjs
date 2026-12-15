@@ -343,12 +343,20 @@ test('solidForOverlap: fire, cloud and a tank iceberg are not judged; a plain ic
 
 test('framing: an arrow whose head is outside, near the edge or mostly cut off FAILs; one well inside passes; beams are not checked', () => {
   const arrow = P('a', { type: 'arrow', stageSpace: true }), beam = P('b', { type: 'beam', stageSpace: true });
-  const row = (id, head, tail) => ({ ...box(id, 0, 0, 10, 10), head: { ...head, behind: false }, tail: { ...tail, behind: false } });
-  const run = (p, head, tail) => framingFindings(showWith([p]), [sample(3, [row(p.id, head, tail)], ['grid'])], frame).filter(f => f.code === 'arrow-outside');
+  // b: the arrow's screen box [x, y, w, h]; its short side is the head's width for an arrow along an axis (a normal head at the sizes shows use is about 78 px wide, measured in docs/QA.md)
+  const row = (id, head, tail, b = [0, 0, 10, 10]) => ({ ...box(id, ...b), head: { ...head, behind: false }, tail: { ...tail, behind: false } });
+  const run = (p, head, tail, b) => framingFindings(showWith([p]), [sample(3, [row(p.id, head, tail, b)], ['grid'])], frame).filter(f => f.code === 'arrow-outside');
   assert.equal(run(arrow, { x: 270, y: 400 }, { x: 150, y: 300 }).length, 0, 'well inside');
   const off = run(arrow, { x: 600, y: 400 }, { x: 400, y: 300 });
   assert.equal(off.length, 1); assert.equal(off[0].level, 'FAIL'); assert.match(off[0].fix, /prop id/);
-  assert.equal(run(arrow, { x: 47, y: 320 }, { x: -16, y: 166 }).length, 1, 'the bubbles shot 9 arrow: head 8% from the edge');
+  assert.equal(run(arrow, { x: 47, y: 320 }, { x: -16, y: 166 }, [-40, 166, 90, 154]).length, 1, 'a slanted arrow pointing down-right with a 90 px wide head 47 px from the left edge: the head crosses it sideways');
+  assert.equal(run(arrow, { x: 41, y: 400 }, { x: 300, y: 400 }, [37, 361, 263, 78]).length, 0, 'bubbles ao2: a normal left-pointing arrow 41 px from the left edge is whole (its head only reaches up and down)');
+  assert.equal(run(arrow, { x: 499, y: 400 }, { x: 250, y: 400 }, [250, 361, 253, 78]).length, 0, 'bubbles ao1: the same pointing right, 41 px from the right edge');
+  assert.equal(run(arrow, { x: 270, y: 48 }, { x: 500, y: 48 }, [266, 9, 234, 78]).length, 0, 'head just inside: 48 px from the top, needs 46.8 + 0');
+  assert.equal(run(arrow, { x: 270, y: 30 }, { x: 500, y: 30 }, [266, -9, 234, 78]).length, 1, 'head cut off: 30 px from the top, its 39 px half width crosses the edge');
+  assert.equal(run(arrow, { x: 270, y: 4 }, { x: 270, y: 300 }, [231, 0, 78, 300]).length, 1, 'tip pointing up 4 px from the top: under the 8 px tip reach');
+  assert.equal(run(arrow, { x: 100, y: 500 }, { x: 380, y: 220 }, [96, 215, 299, 290]).length, 0, 'a long 45 degree arrow pointing down-left, head 100 px from the left edge: its box reaches only 4 px past the head that way, so it is whole');
+  assert.equal(run(arrow, { x: 8, y: 500 }, { x: 288, y: 220 }, [-4, 215, 299, 290]).length, 1, 'the same 8 px from the left edge: its box reaches 12 px past the head, so the head is cut');
   assert.equal(run(arrow, { x: 270, y: 400 }, { x: -300, y: 400 }).length, 1, 'head inside but the tail is far off the frame');
   assert.equal(run(arrow, { x: 270, y: 400 }, { x: 270, y: 400 }).length, 0, 'zero length arrow inside');
   assert.equal(run(beam, { x: 900, y: 400 }, { x: -300, y: 400 }).length, 0, 'beams may cross the frame');
