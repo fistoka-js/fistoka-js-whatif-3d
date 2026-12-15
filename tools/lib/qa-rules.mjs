@@ -16,7 +16,9 @@ export const T = {
   FROZEN_DIFF: 0.3,          // mean pixel change (of 255) between samples one step apart under this counts as frozen
   FROZEN_SECONDS: 2.5,       // FAIL when frozen longer than this
   TARGET_INSIDE_MIN: 0.6,    // FAIL when a targeted/focused prop has less than this fraction inside the frame (the better of its box and its real shape is used)
-  CAPTION_ZONE: 0.28,        // bottom fraction of the frame reserved for captions
+  ARROW_HEAD_INSET: 0.1,     // FAIL when an arrow's head point is closer than this fraction of the frame width to an edge (or outside): the head is wider than its tip, so it is cut off
+  ARROW_VISIBLE_MIN: 0.5,    // ...or when less than this fraction of the arrow's length (tail to head) is inside the frame (an arrow may enter from the side)
+  CAPTION_ZONE: 0.28,       // bottom fraction of the frame reserved for captions
   CAPTION_OVERLAP_MAX: 0.4,  // WARN when more than this fraction of a prop's real shape (clipped to its box) sits in the caption zone
   SUBJECT_MIN_AREA: 0.06,    // WARN when all visible prop boxes together cover less than this fraction of the frame
   EMPTY_WARN_SECONDS: 1.5,   // WARN when nothing at all is visible for longer than this inside a shot
@@ -176,6 +178,35 @@ function targetIds(shot, actions, withCameraFocus) {
   return ids;
 }
 
+// Fraction (0..1) of the segment a-b that lies inside rect (Liang-Barsky clipping).
+function segmentInside(a, b, rect) {
+  let t0 = 0, t1 = 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [p, q] of [[-dx, a.x - rect.x], [dx, rect.x + rect.w - a.x], [-dy, a.y - rect.y], [dy, rect.y + rect.h - a.y]]) {
+    if (p === 0) { if (q < 0) return 0; continue; }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+  }
+  return t1 > t0 ? t1 - t0 : (dx === 0 && dy === 0 && t0 === 0 ? 1 : 0);
+}
+
+// An arrow's box is only the bounding box of a line, so it cannot say whether the arrow is seen. The page gives the screen
+// points of its two ends (box.head = the "to" tip, box.tail = the "from" end); the tip must sit well inside the frame and
+// most of the length must be visible. Only arrows: beams and wires cross the frame on purpose, so they are not checked.
+function arrowFinding(shot, box, p, t, frame) {
+  const { head, tail } = box;
+  if (p.type !== 'arrow' || !head) return null;
+  const m = frame.w * T.ARROW_HEAD_INSET, inner = { x: m, y: m, w: frame.w - 2 * m, h: frame.h - 2 * m };
+  const tip = !head.behind && head.x >= inner.x && head.x <= inner.x + inner.w && head.y >= inner.y && head.y <= inner.y + inner.h;
+  const seen = tail && !tail.behind && !head.behind ? segmentInside(tail, head, { x: 0, y: 0, w: frame.w, h: frame.h }) : tip ? 1 : 0;
+  if (tip && seen >= T.ARROW_VISIBLE_MIN) return null;
+  return mk('FAIL', 'arrow-outside', shot, t,
+    `arrow "${box.id}" is cut off by the frame: its head is at x ${Math.round(head.x)}, y ${Math.round(head.y)} of ${frame.w} x ${frame.h}${tip ? '' : ' (too close to the edge or outside)'} and ${pct(seen)} of its length is inside the frame`,
+    { arrow: box.id, head: [head.x, head.y].map(Math.round), tail: tail ? [tail.x, tail.y].map(Math.round) : null, visiblePct: Math.round(seen * 100) },
+    `make the arrow's "to" a prop id (or a point on that prop), start "from" within about one prop size of it, and list both the target and the arrow "${box.id}" under the shot camera's "focus" so the camera keeps both ends in view.`,
+    `arrow-outside|${shot.id}|${box.id}`);
+}
+
 export function framingFindings(show, samples, frame) {
   const out = [], capTop = frame.h * (1 - T.CAPTION_ZONE);
   const capRect = { x: 0, y: capTop, w: frame.w, h: frame.h - capTop };
@@ -184,6 +215,14 @@ export function framingFindings(show, samples, frame) {
   for (const s of samples) {
     const shot = show.shots[s.shotIndex];
     const props = s.boxes.filter(b => b.kind === 'prop');
+    // Not while the camera is still gliding in from the previous shot, nor while the arrow flies in or out (as for the other framing checks).
+    const gliding = shot.continue && shot.camera && shot.camera.glide > 0 && s.t < shot.start + shot.camera.glide + 0.05;
+    for (const box of props) { // every sample, not only mid/action ones: an arrow is often only there between two actions
+      const p = propIn(shot, box.id);
+      const flying = shot.actions.some(a => TRANSITIONAL.includes(a.do) && a.prop === box.id && s.t >= a.t0 - 0.05 && s.t <= a.t0 + (a.over || 0) + 0.3);
+      const f = p && !gliding && !flying && arrowFinding(shot, box, p, s.t, frame);
+      if (f) out.push(f);
+    }
     const isMid = s.kinds.has('mid'), isAct = s.kinds.has('action');
     if (!isMid && !isAct) continue;
     const targets = new Set();

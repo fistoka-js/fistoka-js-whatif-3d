@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "title": "qa fixture",
+ "voice": {
+  "audio": "voice.mp3",
+  "words": "words.json"
+ },
+ "shots": [
+  {
+   "id": "one",
+   "env": {
+    "type": "studio",
+    "color": "teal"
+   },
+   "props": [
+    {
+     "id": "cube",
+     "type": "box",
+     "at": [
+      0,
+      0.3,
+      0
+     ],
+     "size": 1.15,
+     "width": 1,
+     "height": 1,
+     "depth": 1
+    },
+    {
+     "id": "drag",
+     "type": "arrow",
+     "from": [
+      -0.55,
+      1.95,
+      0.9
+     ],
+     "to": [
+      -0.35,
+      1.4,
+      0.8
+     ],
+     "color": "#ff5fa2",
+     "thickness": 0.08
+    }
+   ],
+   "actions": [
+    {
+     "at": "blue",
+     "do": "pulse",
+     "prop": "cube"
+    }
+   ],
+   "camera": {
+    "focus": [
+     "cube"
+    ],
+    "framing": "medium",
+    "angle": "three-quarter",
+    "move": "orbit",
+    "amount": 0.3,
+    "fill": 0.7
+   }
+  }
+ ]
+}

@@ -340,3 +340,35 @@ test('solidForOverlap: fire, cloud and a tank iceberg are not judged; a plain ic
   assert.equal(solidForOverlap('iceberg', { tank: true }), false);
   for (const t of ['fire', 'cloud', 'lightbulb', 'terrain']) assert.equal(solidForOverlap(t, {}), false, t);
 });
+
+test('framing: an arrow whose head is outside, near the edge or mostly cut off FAILs; one well inside passes; beams are not checked', () => {
+  const arrow = P('a', { type: 'arrow', stageSpace: true }), beam = P('b', { type: 'beam', stageSpace: true });
+  const row = (id, head, tail) => ({ ...box(id, 0, 0, 10, 10), head: { ...head, behind: false }, tail: { ...tail, behind: false } });
+  const run = (p, head, tail) => framingFindings(showWith([p]), [sample(3, [row(p.id, head, tail)], ['grid'])], frame).filter(f => f.code === 'arrow-outside');
+  assert.equal(run(arrow, { x: 270, y: 400 }, { x: 150, y: 300 }).length, 0, 'well inside');
+  const off = run(arrow, { x: 600, y: 400 }, { x: 400, y: 300 });
+  assert.equal(off.length, 1); assert.equal(off[0].level, 'FAIL'); assert.match(off[0].fix, /prop id/);
+  assert.equal(run(arrow, { x: 47, y: 320 }, { x: -16, y: 166 }).length, 1, 'the bubbles shot 9 arrow: head 8% from the edge');
+  assert.equal(run(arrow, { x: 270, y: 400 }, { x: -300, y: 400 }).length, 1, 'head inside but the tail is far off the frame');
+  assert.equal(run(arrow, { x: 270, y: 400 }, { x: 270, y: 400 }).length, 0, 'zero length arrow inside');
+  assert.equal(run(beam, { x: 900, y: 400 }, { x: -300, y: 400 }).length, 0, 'beams may cross the frame');
+});
+
+test('arrow in a browser: an arrow aimed by points above the cube FAILs; "to": the cube id passes', { skip, timeout: 240000 }, async () => {
+  const bad = await qa('arrow-bad');
+  const f = bad.findings.find(x => x.code === 'arrow-outside');
+  assert.ok(f, codes(bad).join()); assert.equal(f.level, 'FAIL'); assert.equal(bad.result, 'fail');
+  const good = await qa('arrow-good');
+  assert.equal(good.findings.filter(x => x.code === 'arrow-outside').length, 0, good.findings.map(formatFinding).join('\n'));
+});
+
+test('framing: an arrow is not checked while the camera glides in or while it flies in', () => {
+  const arrow = P('a', { type: 'arrow', stageSpace: true });
+  const row = { ...box('a', 0, 0, 10, 10), head: { x: 600, y: 400, behind: false }, tail: { x: 500, y: 400, behind: false } };
+  const mk = (actions, camera) => ({ shots: [{ id: 's', start: 10, end: 16, continue: true, props: [arrow], actions, camera }] });
+  const n = (show, t) => framingFindings(show, [{ ...sample(t, [row], ['grid']), shotIndex: 0 }], frame).filter(f => f.code === 'arrow-outside').length;
+  assert.equal(n(mk([], { glide: 1 }), 10.5), 0, 'gliding');
+  assert.equal(n(mk([], { glide: 1 }), 11.2), 1, 'glide over');
+  assert.equal(n(mk([{ do: 'appear', prop: 'a', t0: 12, over: 0.3 }], {}), 12.4), 0, 'flying in');
+  assert.equal(n(mk([{ do: 'appear', prop: 'a', t0: 12, over: 0.3 }], {}), 13), 1, 'settled');
+});

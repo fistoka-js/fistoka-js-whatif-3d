@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { resolveShow, formatProblem } from './show.js';
 import { catalog } from './registry.js';
-import { buildStage } from './stage.js';
+import { buildStage, propEndpoint } from './stage.js';
 import { makeOverlay } from './overlay.js';
 import { makeCaptions } from './captions.js';
 import { countTriangles } from './tris.js';
@@ -88,7 +88,20 @@ async function boot() {
       const r = stage.propRect(pr.p.id);
       const sh = r ? stage.propShapeRect(pr.p.id) : null;
       const wb = r ? stage.propWorldBox(pr.p.id) : null; // world box, for the prop-overlap check (3D contact)
-      if (r) out.push({ kind: 'prop', id: pr.p.id, x: r.x, y: r.y, w: r.w, h: r.h, ...(sh ? { shape: sh } : {}),
+      // head/tail: screen points of a stage-space prop's "to" and "from" ends (an arrow's tip and tail), for the framing
+      // check; its box is only a line's bounding box. A prop id end is the prop's drawn centre, as the prop itself uses it.
+      let head = null, tail = null;
+      if (r && pr.p.stageSpace) {
+        const pts = s.state.propAt(pr.p.id, t).points || {};
+        const end = name => {
+          if (!pts[name]) return null;
+          const tp = typeof pr.p.params[name] === 'string' && s.props.find(x => x.p.id === pr.p.params[name]);
+          const h = stage.project(tp && !tp.p.stageSpace ? propEndpoint(tp, s.state.propAt(tp.p.id, t), s.shot.env.ground).at : pts[name].at);
+          return { x: h.x, y: h.y, behind: h.behind };
+        };
+        head = end('to'); tail = end('from');
+      }
+      if (r) out.push({ kind: 'prop', id: pr.p.id, x: r.x, y: r.y, w: r.w, h: r.h, ...(sh ? { shape: sh } : {}), ...(head ? { head } : {}), ...(tail ? { tail } : {}),
         ...(wb ? { world: { min: wb.min.toArray(), max: wb.max.toArray() } } : {}) });
     }
     out.push(...overlay.boxes());
