@@ -12,6 +12,7 @@ import { makeRng, hashString } from './rng.js';
 import { parseColor } from './palette.js';
 import { effectiveRadius, cameraUp } from './camera.js';
 import { bindingAt } from './dials.js';
+import { plumeSort } from './plumes.js';
 
 const DEG = Math.PI / 180;
 
@@ -118,23 +119,45 @@ export function buildStage(show, catalog, renderer) {
 
   let current = null;
 
+  function placeProp(s, pr, st) {
+    if (pr.p.stageSpace) return;
+    const k = pr.p.size * st.scale;
+    // On a ground the state gives the centre of a full-height unit box; lower it if the prop is flatter.
+    const drop = s.shot.env.ground && !pr.p.floats ? (0.5 - pr.halfHeight) * k : 0;
+    pr.wrapper.position.set(st.position[0], st.position[1] - drop, st.position[2]);
+    pr.wrapper.rotation.set(st.rotation[0] * DEG, st.rotation[1] * DEG, st.rotation[2] * DEG);
+    pr.wrapper.scale.setScalar(Math.max(k, 1e-4));
+  }
+
+  // Sets pr.spots for plumeSort: where the plume or prop stands when it has fully arrived and, while it is off that place (flying, bobbing), where it is now.
+  // Both at the size it has without growing in, shrinking away or pulsing. Leaves the wrapper there: placeProp must follow before it is drawn.
+  function placeSpots(s, pr, t) {
+    const id = pr.p.id, known = s.state.has(id), body = pr.inst.plume || pr.wrapper;
+    // A plume that a later shot of the scene adds already counts: that shot may glide on without a cut.
+    const { state } = known ? s : shots.find(x => x.props === s.props && x.state.has(id));
+    const rest = state.propAt(id, t, true), now = state.propAt(id, t);
+    const spot = st => { placeProp(s, pr, st); body.updateWorldMatrix(true, false); return body.matrixWorld.clone(); };
+    // The strongest shake moves a prop by 0.24 along an axis (actions.js, shake): less than 0.25 off its place does not count, or it would flicker at the edge of the steam.
+    const near = pr.inst.plume ? 1e-6 : 0.25;
+    pr.spots = [spot(rest)];
+    // On a ground the state lifts a prop by half its size, so its height also changes with its scale: take that out.
+    const lift = s.shot.env.ground && !pr.p.floats ? 0.5 * pr.p.size * (rest.scale - now.scale) : 0;
+    const position = [now.position[0], now.position[1] + lift, now.position[2]];
+    if (known && position.some((v, i) => Math.abs(v - rest.position[i]) > near)) pr.spots.push(spot({ ...rest, position }));
+  }
+
   // Sets every prop of shot s for time t (all values from the pure state).
   function poseProps(s, t) {
     const tl = t - s.runStart; // time since the scene began (continuous across continuing shots)
+    const steam = s.props.some(pr => pr.inst.plume);
     for (const pr of s.props) {
       const w = pr.wrapper;
+      if (steam) placeSpots(s, pr, t);
       // The scene's objects include props that later shots of the run add; this shot does not know them yet, so they are not there.
       if (!s.state.has(pr.p.id)) { w.visible = false; if (pr.shadow) pr.shadow.visible = false; continue; }
       const st = s.state.propAt(pr.p.id, t);
       w.visible = st.visible;
-      if (!pr.p.stageSpace) {
-        const k = pr.p.size * st.scale;
-        // On a ground the state gives the centre of a full-height unit box; lower it if the prop is flatter.
-        const drop = s.shot.env.ground && !pr.p.floats ? (0.5 - pr.halfHeight) * k : 0;
-        w.position.set(st.position[0], st.position[1] - drop, st.position[2]);
-        w.rotation.set(st.rotation[0] * DEG, st.rotation[1] * DEG, st.rotation[2] * DEG);
-        w.scale.setScalar(Math.max(k, 1e-4));
-      }
+      placeProp(s, pr, st);
       mat.setOpacity(pr.inst.object, st.opacity);
       if (pr.inst.setColor) pr.inst.setColor(st.color); else mat.setColor(pr.inst.object, st.color);
       if (pr.inst.setGlow) pr.inst.setGlow(st.glow); else mat.setGlow(pr.inst.object, st.glow);
@@ -181,7 +204,11 @@ export function buildStage(show, catalog, renderer) {
     s.env.update(t - s.runStart, { position: pose.position, target: pose.target, distance: pose.distance, up: pose.up });
     poseProps(s, t);
     s.scene.updateMatrixWorld(true);
+    // Only a scene with a steam prop gets its own draw order, on all its frames; every other scene keeps three.js's.
+    const sort = plumeSort(s.props, camera);
+    if (sort) renderer.setTransparentSort(sort);
     renderer.render(s.scene, camera);
+    if (sort) renderer.setTransparentSort(null);
   }
 
   // Screen position (CSS pixels of the canvas) of a stage point, for the current frame.

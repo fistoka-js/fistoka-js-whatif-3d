@@ -1,12 +1,12 @@
 // Prop: steam_plume. A rising plume of white steam from an opening: a wisp from a hot drink, a nozzle jet, a cooling-tower cloud, or a geyser.
-// Exports: meta, build(params, ctx), KINDS, GEYSER, geyserTop(t), geyserFall(t), reach(kind, lean), bound(...), size(amount), CEIL.
+// Exports: meta, build(params, ctx), KINDS, GEYSER, geyserTop(t), geyserFall(t), discs(kind, lean), reach(kind, lean), bound(...), size(amount), CEIL.
 // Sources. Steam itself is invisible gas; the white is droplets that condense when it mixes with cooler air, so there is a clear gap at the opening:
 //   Indiana Public Media "A Moment of Science: Clouds in the Kitchen"; Scientific American "How does bathwater give off steam?".
 // A turbulent round jet widens at a half-angle of about 11.8 degrees (radius = 1/5 of the distance): Dartmouth ENGS 43 Turbulent-Jet notes; Chapter 9 of Fluid Mechanics (Dartmouth EFM).
 // A buoyant plume widens by entrainment coefficient 0.10 to 0.16 (the jet value is lower): Morton, Taylor and Turner 1956; J. Fluid Mech. 763 (2015). I use 0.075 for the tower (by eye, so that it stays a column).
 // Geyser: Old Faithful throws boiling water 106 to 184 ft (32 to 56 m, mean 130 ft), eruption 1.5 to 5 min: NPS "Old Faithful Geyser" and the NPS 2010 brochure. Cooling-tower plume is condensed water, not smoke: Wikipedia "Cooling tower".
 // By eye: all sizes, the gap length (0.14, a bit over the nozzle's width), the jet's white part being 0.63 of the theory width, the pulse shape (rises fast, falls back slowly, about 4 s apart), lobes, strands, droplets, speeds, colours.
-// Not checked: real droplet optics; the plume does not hide behind objects that stand inside its box (the box is drawn as one see-through volume).
+// Not checked: real droplet optics; the plume does not hide behind objects that stand inside its box (the box is drawn as one see-through volume); in front of or behind the box is right (engine/plumes.js).
 // The plume is one see-through body: the shader walks along the line of sight, adds up the light (from the scene's own lights, with a little self-shadow) and the cover.
 // The box never cuts it: the density is zero above CEIL x height and beyond 1.45 x the visible radius, and the box is built from reach() with a margin (tested).
 // No state: every number is a pure function of t and the params. Frequencies are fixed; amount only changes size and thickness.
@@ -57,15 +57,21 @@ export function geyserFall(t) {
   return ss(0.4, 0.6, u) * (1 - ss(0.9, 1, u));
 }
 
-// The farthest the density can reach (same numbers as the shader: radius cap 1.45 R, sway, lean, ceiling), in the prop's own units.
-export function reach(kind, lean) {
-  const K = KINDS[kind], top = K.h * CEIL; let x0 = 0, x1 = 0, z = 0;
+// The farthest the density can reach at any time (same numbers as the shader: radius cap 1.45 R, sway, lean, ceiling), in the prop's own units:
+// level discs from the opening up, { x, y, r } = middle (z is 0) and radius.
+export function discs(kind, lean) {
+  const K = KINDS[kind], top = K.h * CEIL, out = [];
   for (let i = 0; i <= 60; i++) {
     const y = top * i / 60, h = y / K.h, e = 1.45 * K.rf * (K.r0 + K.sp * y), cx = lean * 0.55 * K.h * Math.pow(h, 1.6), m = K.mea * h;
-    x0 = Math.min(x0, cx - m - e); x1 = Math.max(x1, cx + m + e); z = Math.max(z, m + e);
-    if (kind === 'geyser') { x0 = Math.min(x0, 0.3 * cx - m - WATER); x1 = Math.max(x1, 0.3 * cx + m + WATER); z = Math.max(z, m + WATER); }   // the water column sits at 0.3 of the lean
+    out.push({ x: cx, y: K.src + y, r: m + e });
+    if (kind === 'geyser') out.push({ x: 0.3 * cx, y: K.src + y, r: m + WATER });   // the water column sits at 0.3 of the lean
   }
-  return { x0, x1, z, top: K.src + top };
+  return out;
+}
+// The sides and the top of all the discs together.
+export function reach(kind, lean) {
+  const all = discs(kind, lean);
+  return { x0: Math.min(...all.map(d => d.x - d.r)), x1: Math.max(...all.map(d => d.x + d.r)), z: Math.max(...all.map(d => d.r)), top: all.at(-1).y };
 }
 // The upper bound of the density at a point p = {x, y, z}: 0 above the ceiling and beyond the radius cap (the same tests the shader makes first), else 1. amount = the shader's uAmt.
 export function bound(kind, lean, amount, t, p) {
@@ -193,7 +199,7 @@ export function build(params, ctx) {
   // The opening: a short steel pipe with a reducing nozzle (jet) or a mound of mineral crust (geyser).
   if (kind === 'jet') add(plain(lathe([[0, 0], [0.26, 0], [0.26, 0.05], [0.14, 0.07], [0.105, 0.1], [0.105, 0.17], [0.15, 0.18], [0.15, 0.23], [0.105, 0.24], [0.105, 0.4], [0.095, 0.42], [0.078, 0.5], [0.068, 0.58], [0.064, 0.61], [0.06, 0.62], [0.05, 0.62], [0.05, 0.5], [0, 0.5]])), keep(dress(ctx.mat.solid(0x9aa4ad, { rough: 0.35, metal: 0.8, rim: 0.08, main: false }), 'steam-steel', STEEL, {})), 'nozzle');
   if (kind === 'geyser') add(plain(lathe([[0, 0], [0.8, 0], [0.74, 0.05], [0.55, 0.13], [0.4, 0.23], [0.3, 0.31], [0.23, 0.34], [0.18, 0.31], [0.15, 0.2], [0, 0.18]])), keep(dress(ctx.mat.solid(0xcfc6b2, { rough: 0.95, rim: 0.03, main: false }), 'steam-rock', ROCK, {})), 'mound');
-  const hull = add(hullG, mat, 'steam'); hull.frustumCulled = false;   // no renderOrder: three.js sorts it by distance, so glass in front is drawn over the steam
+  const hull = add(hullG, mat, 'steam'); hull.frustumCulled = false; hull.userData.discs = discs(kind, lean);   // no renderOrder: engine/plumes.js draws props behind it first and props in front after it
   let glowV = 0;
   const pose = (t, amount) => {
     const a = clamp(amount), g = kind === 'geyser', b = g ? a * (0.5 + 0.5 * ss(0.12, 1, geyserTop(t))) : a;
@@ -204,7 +210,7 @@ export function build(params, ctx) {
   pose(0, 1);
   const bounds = tightBounds(object, () => pose(0, 1), [0], 0.002); bounds.min.y = 0;
   return {
-    object, bounds,
+    object, bounds, plume: hull,
     setColor(h) { u.uColor.value.setHex(h); },
     setGlow(g) { glowV = g; u.uGlow.value = g; },
     update(t, state) { pose(t, state?.params?.amount ?? 1); },

@@ -18,7 +18,7 @@ kit/                 the browser player (ES modules, no build step)
   index.html         page: canvas + caption/label overlays
   vendor/            three.js (pinned copy) and the few addons used (see vendor/README.md)
   engine/            player.js show.js anchors.js state.js stage.js camera.js captions.js overlay.js
-                     tween.js rng.js types.js materials.js registry.js places.js palette.js sounds.js
+                     tween.js rng.js types.js materials.js registry.js places.js palette.js sounds.js plumes.js
   props/             one file per prop, plus index.js that lists them; props/lib/ shared prop code (noise, surfaces)
   envs/              one file per environment, plus index.js; envs/lib/parts.js shared env parts
   actions/           actions.js (all generic actions)
@@ -169,6 +169,8 @@ export function build(params, ctx) {        // ctx: { THREE, rng (seeded per pro
                                             //   rotation, color, glow, params: { <animatable>: value }, points: { <point param>: { at, radius } } }
     setColor(hex) {}, setGlow(v) {},        // optional; default: the materials marked "main" (ctx.mat.solid) are tinted / made emissive
     bounds,                                 // optional THREE.Box3 (object space): use instead of measuring (parts that move)
+    plume,                                  // optional: the one see-through mesh that other props are ordered around (steam; engine/plumes.js);
+                                            //   its userData.discs = [{ x, y, r }]: level discs that hold all that is visible of it
     dispose() {}
   };
 }
