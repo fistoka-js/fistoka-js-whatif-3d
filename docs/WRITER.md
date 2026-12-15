@@ -83,6 +83,11 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
      tell the same story, (b) that the hook question is answered, (c) every named object is shown or a gap,
      (d) flow directions, (e) text kept long enough, (f) variety (S1 limit, no 3 sentences in a row with the same picture; no prop quota), (g) the ending, (h) central gaps, (i) the picture matches the words, sentence by sentence. It
      replies `{"verdict": "pass" | "problems", "problems": [{"sentence", "kind", "what", "fix", "blocking"}]}`.
+     Its prop list (`{{CATALOG_NAMES}}`, `writer.review_system_prompt(cat, board, nums)`) is built again for
+     every review round from the board being reviewed: each prop that board uses (`board_props`) gets the same
+     menu line the storyboard writer saw (`catalog_text.menu_line`: kinds such as `shape=sphere|cube`, number
+     ranges, what can change), so the reviewer does not call a real option a gap; every other prop stays one
+     short "name: summary" line to keep this paid prompt small.
      `"blocking": true` means the picture would be wrong or confusing to a viewer (a named thing not shown, a
      wrong object, a broken flow); `false` is a polish note. Only blocking problems fail the review and go to
      repair; a missing `blocking` counts as blocking (old replies still parse). A "problems" verdict whose
@@ -278,8 +283,8 @@ All model-facing text is in `pipeline/prompts/`. Edit it there; no code change i
 - `show_user.md` (gets the beat list as `{{BEATS}}` and the approved storyboard as `{{STORYBOARD}}`, which is
   empty when the step is off, else `show_storyboard.md` with the board in `{{BOARD}}`), `repair_user.md`, `qa_repair_user.md`, `shorten_user.md`: the per-call parts.
 - `storyboard_system.md`, `storyboard_user.md`, `storyboard_review_system.md`, `storyboard_review_user.md`,
-  `storyboard_repair_user.md`: the storyboard step. `{{CATALOG_NAMES}}` is the same list as in the script
-  prompt; `{{TEXT_SECONDS}}` (also in `show_system.md`) and `{{TAIL}}` (the two storyboard files only) are
+  `storyboard_repair_user.md`: the storyboard step. `{{CATALOG_NAMES}}` is the list in the script
+  prompt, except that the props the reviewed board uses get their full menu line (see the review call above); `{{TEXT_SECONDS}}` (also in `show_system.md`) and `{{TAIL}}` (the two storyboard files only) are
   filled from `TEXT_MIN_SECONDS` and `TAIL_SECONDS` in
   `writer.py`, so the seconds never drift (a test checks that no "2.5" is typed into these two files). The
   templating is plain `{{NAME}}` replacement with no includes, so the few planning facts (stage directions,

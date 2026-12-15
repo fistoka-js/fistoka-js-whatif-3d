@@ -756,7 +756,7 @@ Animatable with `set` (also usable as a starting value):
 
 ### thermometer
 
-A thermometer whose liquid rises and turns blue to red. For temperature, heat, cold, fever, climate.
+A thermometer: liquid rises, blue to red, by a tick-mark scale (no numbers) beside the tube. For temperature, heat, cold, fever, climate.
 
 Notes: As a side prop it stays clear of the hero, not touching or overlapping it, with its outer edge at most about a quarter of the hero size past the hero side; keep a side prop's z between -0.5 and 0.5.
 
@@ -1309,7 +1309,6 @@ Floats: no (stands on the ground)
 
 | field | type | what |
 |---|---|---|
-| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
 
 ### bubble_cluster
@@ -1322,7 +1321,6 @@ Floats: yes
 
 | field | type | what |
 |---|---|---|
-| `shape` | one of: sphere \| cube; default "sphere" | sphere = the normal round bubble; cube = a square see-through soap-film bubble with thin iridescent edges |
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | tint of the rainbow film (white = full rainbow) |
 
 ### octopus_swim

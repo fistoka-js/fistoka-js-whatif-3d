@@ -6,7 +6,7 @@ import { rbox, kit } from './lib/machines.js';
 
 export const meta = {
   name: 'thermometer',
-  summary: 'A thermometer whose liquid rises and turns blue to red. For temperature, heat, cold, fever, climate.',
+  summary: 'A thermometer: liquid rises, blue to red, by a tick-mark scale (no numbers) beside the tube. For temperature, heat, cold, fever, climate.',
   tags: ['machine', 'everyday', 'info'],
   floats: false,
   notes: "As a side prop it stays clear of the hero, not touching or overlapping it, with its outer edge at most about a quarter of the hero size past the hero side; keep a side prop's z between -0.5 and 0.5.",

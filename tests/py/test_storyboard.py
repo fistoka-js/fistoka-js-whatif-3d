@@ -1004,3 +1004,25 @@ def test_coverage_wind_direction():
 def test_a_low_sun_warning_goes_to_the_repair():
     warning = {"path": "story.sun", "message": "m", "hint": "h"}
     assert warning in writer.story_problems({}, {"ok": True, "warnings": [warning]})
+
+
+def test_the_review_prompt_shows_the_kinds_of_the_props_the_board_uses():
+    # A reviewer that saw only "bubble: summary" called bubble shape "cube" a gap; it must see the menu line.
+    cat = writer.catalog_text.load_catalog()
+    board = {"sentences": [{"objects": [{"prop": "bubble"}], "flows": []}]}
+    text = writer.review_system_prompt(cat, board, {"TEXT_SECONDS": "2", "TAIL": "1"})
+    assert writer.catalog_text.menu_line("bubble", cat["props"]["bubble"]) in text and "(shape=sphere|cube)" in text
+    assert "- planet: " in text and "look=earth|" not in text     # a prop the board does not use stays short
+    assert "{{" not in text
+
+
+def test_each_review_round_is_built_from_the_board_it_reviews(tmp_path):
+    def add_bubble(b, words):
+        b["sentences"][0]["objects"].append({"prop": "bubble", "look": "a cube bubble", "place": "left",
+                                             "stands_for": "a bubble"})
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(add_bubble)],
+                                           "storyboard-review": [REVIEW_BAD, REVIEW_PASS], "show": [good_show],
+                                           "show-any": [good_show] * 4})   # the fake show has no bubble: later calls may repair
+    first, second = [c.system for c in fake.calls if c.purpose == "storyboard-review"]
+    assert "look=earth|" in first and "(shape=sphere|cube)" not in first and "- bubble: " in first
+    assert "(shape=sphere|cube)" in second and "- bubble: " not in second

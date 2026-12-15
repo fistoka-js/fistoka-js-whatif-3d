@@ -11,10 +11,11 @@ export const meta = {
   summary: 'Half a soap bubble resting on a surface: a clear rainbow dome with white highlights. Wobbles gently.',
   notes: 'A half-bubble (dome) that sits on the ground or on water, flat side down. For bubbles on a surface, foam, soap. A whole floating bubble: "bubble"; many: "bubble_cluster".',
   floats: false,
+  params: (({ shape, ...rest }) => rest)(whole.params),   // no "shape": the dome swaps in a half sphere, so it cannot be a cube
 };
 
 export function build(params, ctx) {
-  const inst = buildBubble(params, ctx), [shell, , hi2] = inst.object.children;
+  const inst = buildBubble({ ...params, shape: 'sphere' }, ctx), [shell, , hi2] = inst.object.children;
   const dome = new THREE.SphereGeometry(0.5, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
   const rimG = new THREE.TorusGeometry(0.5, 0.006, 6, 64).rotateX(Math.PI / 2);
   const old = shell.geometry; shell.geometry = dome; old.dispose();

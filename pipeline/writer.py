@@ -415,11 +415,16 @@ def compact_json(show):
     return "\n".join(lines)
 
 
-def catalog_names(cat):
+def catalog_names(cat, full=()):
     """For the script prompt: prop and environment names with their one-line summaries, each prop's
-    animatable values and each environment's dial parameters (what a dial can drive)."""
+    animatable values and each environment's dial parameters (what a dial can drive). Props named in "full"
+    get the storyboard menu line instead (kinds such as shape=sphere|cube and number ranges), so the
+    storyboard reviewer sees the same options the storyboard writer saw for the props the board uses."""
     lines = ["Props:"]
     for n, p in cat["props"].items():
+        if n in full:
+            lines.append(catalog_text.menu_line(n, p))
+            continue
         anim = ", ".join(p.get("animatable", {}))
         lines.append(f"- {n}: {catalog_text._summary(p)}" + (f" [can vary: {anim}]" if anim else ""))
     lines += ["Environments:"]
@@ -1393,8 +1398,10 @@ def _save_storyboard(run, words):
     (run.folder / "storyboard.md").write_text(storyboard_md(run, words), encoding="utf-8")
 
 
-def review_system_prompt(names, nums):
-    return fill(read_prompt("storyboard_review_system.md"), CATALOG_NAMES=names, NOTES=script_notes(), **nums)
+def review_system_prompt(cat, board, nums):
+    """Built from the board under review: its props get their full menu line, the rest stay one line each."""
+    return fill(read_prompt("storyboard_review_system.md"), CATALOG_NAMES=catalog_names(cat, board_props(board, cat)),
+                NOTES=script_notes(), **nums)
 
 
 def storyboard_step(run, complete, cat, words):
@@ -1404,10 +1411,8 @@ def storyboard_step(run, complete, cat, words):
     # "board" is the last storyboard that parsed. "fresh" is False when the newest reply did not parse, so
     # "board" is then an older one: it is still saved (for a person to read) but never decides anything.
     sb = run.storyboard = {"board": None, "verdict": None, "notes": [], "repairs": 0, "history": [], "fresh": False}
-    names = catalog_names(cat)
     nums = dict(TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}", TAIL=f"{TAIL_SECONDS:g}")
     system = fill(read_prompt("storyboard_system.md"), CATALOG=catalog_text.menu_text(cat).strip(), **nums)
-    review_system = review_system_prompt(names, nums)
     lines = sentence_lines(words)
     original = fill(read_prompt("storyboard_user.md"), TITLE=run.draft.get("title") or run.topic, TOPIC=run.topic,
                     SENTENCES=lines, BEATS=beats_block(run.draft.get("script", ""), run.draft.get("beats"),
@@ -1449,7 +1454,7 @@ def storyboard_step(run, complete, cat, words):
                                        STORYBOARD=previous)
                     dropped = []
                     try:
-                        verdict, problems = parse_review(_ask(run, complete, review_system, review_user,
+                        verdict, problems = parse_review(_ask(run, complete, review_system_prompt(cat, board, nums), review_user,
                                                               "storyboard-review", STORYBOARD_MAX_TOKENS), dropped)
                     except (BadReply, llm.LlmError) as e:
                         # An unreadable or cut-off review is a failed round like an unreadable storyboard: it uses a repair.

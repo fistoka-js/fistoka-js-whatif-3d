@@ -1840,7 +1840,7 @@ def test_script_notes_reach_the_script_and_review_prompts(tmp_path, monkeypatch)
     (tmp_path / "script_notes.md").write_text("# header\n- UNIQUE-NOTE-XYZ\n", encoding="utf-8")
     cat = catalog_text.load_catalog()
     nums = dict(TEXT_SECONDS="2", TAIL="1")
-    for text in (writer.script_system_prompt(cat), writer.review_system_prompt(writer.catalog_names(cat), nums)):
+    for text in (writer.script_system_prompt(cat), writer.review_system_prompt(cat, None, nums)):
         assert "UNIQUE-NOTE-XYZ" in text and "{{" not in text and "# header" not in text
 
 

@@ -34,3 +34,17 @@ test('cube bubble fits the framing ball: its size box is 1.41 wide, so even turn
   assert.ok(Math.SQRT2 * (geo.max.x - geo.min.x) / s.x < 1.03);
   sph.dispose(); cub.dispose();
 });
+
+test('bubble_dome and bubble_cluster offer no shape (they cannot draw a cube); a stray shape "cube" still builds round shells', () => {
+  for (const name of ['bubble_dome', 'bubble_cluster']) {
+    const p = catalog.props[name];
+    assert.equal(p.meta.params.shape, undefined, name);
+    assert.ok(p.meta.params.color, name);
+    const i = p.build({ color: '#ffffff', shape: 'cube' }, { THREE, mat, quality: 'high', scale: 1, rng: makeRng(5), color: c => new THREE.Color(c).getHex() });
+    i.update(0);
+    assert.equal(i.bounds, undefined, name);   // a cube bubble would bring its own size box
+    i.object.traverse(o => { if (o.isMesh) assert.notEqual(o.geometry.type, 'RoundedBoxGeometry', name); });
+    i.dispose();
+  }
+  assert.ok(catalog.props.bubble.meta.params.shape);   // the whole bubble keeps it
+});

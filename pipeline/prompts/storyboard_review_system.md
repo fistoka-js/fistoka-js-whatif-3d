@@ -20,5 +20,5 @@ REPLY with strict JSON only, no other text:
 THE OWNER'S STANDING NOTES ON WRITING (may be empty; judge the hook, the open questions and the ending by them too):
 {{NOTES}}
 
-PROPS and ENVIRONMENTS the storyboard may use:
+PROPS and ENVIRONMENTS the storyboard may use. A prop this storyboard uses is listed in full: after its name (and any [floats] or [STAGE-SPACE] flag), in round brackets, its kinds and switches (for example shape=sphere|cube) and number settings with their range; "anim:" lists what can change during the video. Any option listed there is something the prop really draws, so do not call it a gap. Other props get one short line each:
 {{CATALOG_NAMES}}

@@ -10,6 +10,7 @@ export const meta = {
   name: 'bubble_cluster',
   summary: 'A clump of soap bubbles stuck together (foam): one big bubble with smaller ones round it, rainbow skins, wobbling.',
   notes: 'Bubbles joined into foam; floats like "bubble". For foam, soap, suds, froth, bubbles in a drink. One bubble: "bubble"; a half-bubble on a surface: "bubble_dome".',
+  params: (({ shape, ...rest }) => rest)(one.params),   // no "shape": every shell is replaced by a sphere, so it cannot be a cube
 };
 
 // [x, y, z, radius]: one big bubble, the rest pressed into it and into each other (they overlap a little, like real foam).
@@ -19,7 +20,7 @@ const LAYOUT = [[0, 0, 0, 0.5], [0.56, -0.18, 0.12, 0.3], [-0.5, -0.22, 0.18, 0.
 export function build(params, ctx) {
   const sg = new THREE.SphereGeometry(0.5, 32, 20), group = new THREE.Group();
   const parts = LAYOUT.map(([x, y, z, r], i) => {
-    const b = buildBubble(params, ctx), shell = b.object.children[0], old = shell.geometry;
+    const b = buildBubble({ ...params, shape: 'sphere' }, ctx), shell = b.object.children[0], old = shell.geometry;
     shell.geometry = sg; old.dispose();
     if (r < 0.2) b.object.children[2].visible = false;   // tiny bubbles keep only the main highlight
     b.object.position.set(x, y, z); b.object.scale.setScalar(r / 0.5);
