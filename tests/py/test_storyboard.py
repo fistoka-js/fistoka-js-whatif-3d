@@ -66,11 +66,11 @@ def run_sb(tmp_path, replies, settings=None):
 # ---------------------------------------------------------------- settings and prompts
 
 def test_storyboard_is_on_by_default_and_settings_can_turn_it_off(tmp_path):
-    assert writer.DEFAULTS["storyboard"] is True and writer.DEFAULTS["storyboard_repairs"] == 2
+    assert writer.DEFAULTS["storyboard"] is True and writer.DEFAULTS["storyboard_repairs"] == 1
     f = tmp_path / "settings.yaml"
-    f.write_text("writer:\n  storyboard: false\n  storyboard_repairs: 1\n", encoding="utf-8")
+    f.write_text("writer:\n  storyboard: false\n  storyboard_repairs: 2\n", encoding="utf-8")
     s = writer.load_settings(f)
-    assert s["storyboard"] is False and s["storyboard_repairs"] == 1
+    assert s["storyboard"] is False and s["storyboard_repairs"] == 2
 
 
 def test_storyboard_prompts_take_their_numbers_from_the_code():
@@ -445,12 +445,11 @@ def test_mixed_review_then_accepted_review_keeps_only_the_accepted_notes(tmp_pat
     assert "NOTE-POLISH-XYZ" not in (folder / "review.md").read_text(encoding="utf-8")
 
 
-def test_blocking_problem_fails_after_default_two_repairs(tmp_path):
-    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
-                                           "storyboard-review": [MIXED] * 3, "show": [good_show]})
+def test_blocking_problem_fails_after_default_one_repair(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board()],
+                                           "storyboard-review": [MIXED] * 2, "show": [good_show]})
     assert code == 0
-    assert fake.purposes[3:] == ["storyboard-review", "storyboard-repair1", "storyboard-review",
-                                 "storyboard-repair2", "storyboard-review", "show"]
+    assert fake.purposes[3:] == ["storyboard-review", "storyboard-repair1", "storyboard-review", "show"]
     repair_text = fake.calls[4].user
     assert "BLOCKER-ABC" in repair_text and "NOTE-POLISH-XYZ" not in repair_text
 
@@ -500,6 +499,55 @@ def test_coverage_flow_direction():
     wrong = writer.coverage_problems(board, circuit_show("bat", "bulb"), CIRCUIT_WORDS, {})
     assert [p["path"] for p in wrong] == ["storyboard.flow"]
     assert "from the lightbulb to the battery" in wrong[0]["message"]
+
+
+def test_coverage_flow_ties_points_near_props_in_the_planned_sentence():
+    # The bubbles case: a bubble at the "center" slot round its air (no "at" = centre), arrows given as points
+    # from inside the air out to the skin. The points cannot tell the two props apart, so the check ties them by
+    # prop size; ids would give arrows of no length, so the show is left as it is.
+    board = circuit_board([], objects=("particles", "bubble", "arrow"))
+    board["sentences"][1]["flows"] = [{"what": "push", "by": "arrow", "from": "particles", "to": "bubble"}]
+
+    def show(arrow, second_start="The bulb"):
+        return {"shots": [
+            {"id": "s0", "env": "studio", "props": [{"id": "bubble", "type": "bubble", "at": "center", "size": 1.5},
+                                                    {"id": "film", "type": "particles", "size": 1.9}]},
+            {"id": "s1", "start": second_start, "continue": True,
+             "props": [{"id": "air", "type": "particles", "size": 1.3}, dict(arrow, id="a1", type="arrow")]}]}
+    out = {"from": [0.35, 0, 0.3], "to": [0.85, 0, 0.3]}
+    before = json.dumps(show(out))
+    assert writer.coverage_problems(board, show(out), CIRCUIT_WORDS, {}) == []
+    assert json.dumps(show(out)) == before
+    # Far from both props: not tied, and the message gives the exact form with the real ids of that scene.
+    far = writer.coverage_problems(board, show({"from": [4, 0, 4], "to": [5, 0, 5]}), CIRCUIT_WORDS, {})
+    assert [p["path"] for p in far] == ["storyboard.flow"]
+    assert '{"type": "arrow", "from": "air", "to": "bubble"}' in far[0]["hint"]
+    # The arrow's shot starts in S3, not in S2 that plans it: not tied.
+    late = writer.coverage_problems(board, show(out, "It glows"), CIRCUIT_WORDS, {})
+    assert [p["path"] for p in late] == ["storyboard.flow"]
+    # A shot whose start phrase is not in the words: positions in time unknown, nothing is tied.
+    assert [p["path"] for p in writer.coverage_problems(board, show(out, "no such words"), CIRCUIT_WORDS, {})] \
+        == ["storyboard.flow"]
+
+
+def test_coverage_flow_near_props_needs_as_many_matches_as_planned():
+    board = circuit_board([], objects=("particles", "bubble", "arrow"))
+    board["sentences"][1]["flows"] = [{"what": "push", "by": "arrow", "from": "particles", "to": "bubble"}] * 2
+    near = {"from": [0.35, 0, 0.3], "to": [0.85, 0, 0.3]}
+    far = {"from": [4, 0, 4], "to": [5, 0, 5]}
+
+    def show(*arrows):
+        return {"shots": [
+            {"id": "s0", "env": "studio", "props": [{"id": "bubble", "type": "bubble", "at": "center", "size": 1.5},
+                                                    {"id": "film", "type": "particles", "size": 1.9}]},
+            {"id": "s1", "start": "The bulb", "continue": True,
+             "props": [{"id": "air", "type": "particles", "size": 1.3}]
+             + [dict(a, id=f"a{i}", type="arrow") for i, a in enumerate(arrows)]}]}
+    one = writer.coverage_problems(board, show(near, far), CIRCUIT_WORDS, {})
+    assert [p["path"] for p in one] == ["storyboard.flow"] and "hint" in one[0]
+    assert one[0]["message"] == ("the storyboard plans 2 arrows from the particles to the bubble; only 1 in the show "
+                                 "could be matched, so 1 is missing.")
+    assert writer.coverage_problems(board, show(near, near), CIRCUIT_WORDS, {}) == []
 
 
 def test_coverage_missing_prop():
@@ -591,7 +639,7 @@ def test_a_non_integer_storyboard_repairs_uses_the_default(tmp_path):
     for bad in ("3", True, 1.0):
         code, folder, fake = run_sb(tmp_path / str(bad), {"storyboard": ["not json"], "storyboard-repair": ["not json"] * 2},
                                     settings={"storyboard_repairs": bad})
-        assert code == 1 and sum(p.startswith("storyboard") for p in fake.purposes) == 3   # 1 + the default 2
+        assert code == 1 and sum(p.startswith("storyboard") for p in fake.purposes) == 2   # 1 + the default 1
 
 
 def test_an_unusable_review_reply_costs_a_repair_instead_of_crashing(tmp_path):

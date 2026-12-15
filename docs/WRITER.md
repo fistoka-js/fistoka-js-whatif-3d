@@ -98,7 +98,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
      "what" and no "fix" text is skipped; but if one of them was not marked `"blocking": false` and no readable
      blocking problem remains, the "problems" reply is unreadable (a failed round), so it never becomes a pass. The picture critic judges
      the finished pictures later anyway.
-   - Review problems (or an unreadable reply): up to `storyboard_repairs` repairs (`storyboard-repair1`, a new review, and so on; default 2; `storyboard_repair_user.md`); the repairs are numbered in order across both budgets. Each repair prompt also lists, briefly (last 5, each as the sentence number plus the problem text cut to 150 characters and its Fix cut to 120, each cut marked with "...", without the quoted sentence), the reviewer problems that earlier rounds already fixed (a problem an earlier review listed that the next review no longer does; problems are matched by sentence number such as "S17" (or "whole video") plus at least half the words of the shorter text (the quoted sentence `S17 "...":` is left out of the comparison), not by exact wording, because the reviewer rewords an open problem each time; a different problem on the same sentence is a new one, so the earlier fix is still listed) under "keep these fixed", so a repair does not undo them.
+   - Review problems (or an unreadable reply): up to `storyboard_repairs` repairs (`storyboard-repair1`, a new review, and so on; default 1, which limits REVIEW repairs to one, because in the saved runs no show went from review problems to a pass on a second review repair (code-check repairs have their own budget, `CODE_CHECK_REPAIRS`); `storyboard_repair_user.md`); the repairs are numbered in order across both budgets. Each repair prompt also lists, briefly (last 5, each as the sentence number plus the problem text cut to 150 characters and its Fix cut to 120, each cut marked with "...", without the quoted sentence), the reviewer problems that earlier rounds already fixed (a problem an earlier review listed that the next review no longer does; problems are matched by sentence number such as "S17" (or "whole video") plus at least half the words of the shorter text (the quoted sentence `S17 "...":` is left out of the comparison), not by exact wording, because the reviewer rewords an open problem each time; a different problem on the same sentence is a new one, so the earlier fix is still listed) under "keep these fixed", so a repair does not undo them.
      Still problems after the last repair: if the board passed the code check and the last review was readable, the board is accepted with those REVIEWER problems as open notes: `writer.json` `storyboard.open_problems`, a line "ACCEPTED WITH OPEN PROBLEMS" plus "Problems left" in review.md, and an "OPEN STORYBOARD NOTES" part in the show prompt (only when there are any; `show_user_prompt(open_notes=...)`). The verdict stays `problems`. Code-check problems (shape, names, timing) or an unreadable reply or review after the last repair still fail the run (exit 1, status `failed`, `error` lists the problems left).
    - A gap with `"central": true` in the approved storyboard stops the run like a `feasible: false` script
      (NEEDS-PROPS.md, exit 3, the runner queues the topic in `queue/needs-props/`); so does a last
@@ -137,7 +137,14 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    again in the next shot count as kept up, since a label, text or count ends with its shot; the times come from
    `validate.mjs --json`'s `overlays` list); and a wire, arrow or beam the storyboard gives a `from` and `to`
    does not run the other way (an end is tied to a prop by its id, or by an [x, y, z] point within 1 unit of
-   the prop's x and z). These problems have paths starting with `storyboard.`. Otherwise the model gets its previous show plus those messages and must send a
+   the prop's x and z). A planned arrow, wire or beam that no end could be tied to still counts as there when,
+   in a shot that runs during a sentence that plans it, one has its `from` within one prop size (its `size`, the
+   larger end of a dial) of a `from` prop and its `to` within one prop size of a `to` prop, measured the same way
+   (a prop's place is its `at` point or slot, the centre when it has none). The show is not changed: a bubble and
+   its air both stand in the centre, so an arrow between their ids would have no length; the model's points stay.
+   When two such props stand in one place, the direction is not checked. The repair message for a missing flow
+   gives the exact form with the show's real prop ids, such as `{"type": "arrow", "from": "air", "to": "bubble"}`.
+   These problems have paths starting with `storyboard.`. Otherwise the model gets its previous show plus those messages and must send a
    corrected full file: up to `max_repairs` (3) repair rounds. Before the checker runs, `normalise_show` (also on the picture-check repair) fixes two slips that always cost a round: a number dial binding on a prop param or an environment `dialParams` param with no `"to"` gets `"to": [min, max]` from the catalogue (colour, place and bindings that have a `"to"` stay as they are), and an action's own `"offset"` beside a phrase `"at"` moves inside it (`"at": {"phrase": ..., "offset": ...}`). The number of errors of each attempt goes to `writer.json` (`first_errors`, `repair_errors`) and to the "How the show was made" list in `review.md`. The storyboard code check also reports more than 6 distinct `scene` values (the show checker's `story.scenes` limit). Other warnings of the accepted show are
    listed in `review.md`. A reply that is not valid JSON
    (after removing one code fence) counts as a failed round, and so does an API failure (refusal, answer
@@ -168,7 +175,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
   can make a video with his Claude subscription: a Claude Code agent reads each prompt file and writes the
   reply file. Purposes in order: `script`, (`script-rewrite`), `audit`, (`script-redraft`,
   (`script-rewrite`), `audit-redraft`), (`shorten`, (`script-rewrite`), `audit-shorten`), `storyboard`,
-  `storyboard-review`, (`storyboard-repair1`, `storyboard-review`; `storyboard-repair2` and a review when the first repair is not enough),
+  `storyboard-review`, (`storyboard-repair1`, `storyboard-review`; `storyboard-repair2` and a review only when `storyboard_repairs` is 2 or more and the first repair is not enough),
   `show`, (`repair1`..`repair3`), (`qa-repair`); `script-rewrite` happens at most once; a storyboard repair
   whose code check fails is followed by the next repair, not a review; with `storyboard: false` the four
   storyboard purposes never appear. The file names start with a two-digit call
@@ -207,7 +214,7 @@ missing uses the default). The writer reads only these keys:
 | `rate` | `+12%` | Edge speaking rate |
 | `fallback_seed` | `0` | which variant of the fallback show |
 | `storyboard` | `true` | plan and review every sentence's picture before the show call (step 4); `false` gives the old steps exactly |
-| `storyboard_repairs` | `2` | storyboard repair rounds after a failed review (or an unreadable reply); code-check problems first use their own 2 (`CODE_CHECK_REPAIRS`); reviewer problems still left after the last repair go on to the show call as notes (`open_problems`); code-check problems or an unreadable reply or review still left end the run (exit 1); only a whole number counts (anything else gives 2), below 0 gives 0; `0` means no repair calls at all, so the code-check repairs are 0 too |
+| `storyboard_repairs` | `1` | storyboard repair rounds after a failed review (or an unreadable reply); raise it in `settings.yaml` (`writer: storyboard_repairs: 2`) for more; code-check problems first use their own 2 (`CODE_CHECK_REPAIRS`); reviewer problems still left after the last repair go on to the show call as notes (`open_problems`); code-check problems or an unreadable reply or review still left end the run (exit 1); only a whole number counts (anything else gives 1), below 0 gives 0; `0` means no repair calls at all, so the code-check repairs are 0 too |
 
 ## Exit codes
 
@@ -332,7 +339,7 @@ million tokens; Haiku 5.5 $0.10 / $0.50 (cache rates assumed 0.1x and 1.25x).
 | typical (show valid first time, no rewrite, no redraft): script with beats ~$0.035, audit ~$0.02, show ~$0.12; plus the storyboard step below (on by default) | **about $0.18**, about $0.28 with the storyboard | about $0.009, about $0.014 with the storyboard |
 | the one script rewrite (a sentence with no showable change) | about +$0.03 | about +$0.002 |
 | each extra repair round (system read from cache, previous show + errors resent) | about +$0.10 | about +$0.005 |
-| worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.96 with it (estimate: storyboard + review + 2 repairs with 2 more reviews, 6 calls, about +$0.26) | about $0.035; about $0.05 with it |
+| worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.87 with it (estimate: storyboard + review + 1 repair with 1 more review, 4 calls, about +$0.17) | about $0.035; about $0.04 with it |
 | the storyboard step (2 calls when the first review passes, 4 with one repair (storyboard, review, repair1, review), 6 with two: storyboard ~$0.06, review ~$0.03, the storyboard in the show prompt ~$0.004) | about +$0.10 | about +$0.005 |
 | each storyboard repair (repair + another review) | about +$0.08 | about +$0.004 |
 | ESTIMATE: picture critic, one judge call (on by default; 31 images; the typical case, nothing fails) | about +$0.066 | about +$0.0033 |

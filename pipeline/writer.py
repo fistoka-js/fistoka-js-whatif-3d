@@ -14,7 +14,7 @@ Steps (docs/WRITER.md explains each in plain words):
      (its script is beat-checked and fact-audited, "audit-shorten", before it is voiced), then voice again.
   4. Storyboard (setting "storyboard", on by default): a "storyboard" call plans every sentence's picture
      (storyboard.json, storyboard.md), a code check and a separate "storyboard-review" call judge it, and
-     up to "storyboard_repairs" (setting, default 2) "storyboard-repairN" calls fix the review's problems.
+     up to "storyboard_repairs" (setting, default 1) "storyboard-repairN" calls fix the review's problems.
      Code-check problems: mechanical ones are fixed in code (fix_text_ends), the rest get their own
      CODE_CHECK_REPAIRS repairs first. Still failing -> exit 1.
      A "central" gap -> NEEDS-PROPS.md, exit 3.
@@ -69,7 +69,7 @@ DEFAULTS = {
     "rate": "+12%",
     "fallback_seed": 0,
     "storyboard": True,           # plan and review every sentence's picture before the show call
-    "storyboard_repairs": 2,      # storyboard repair rounds after a failed review
+    "storyboard_repairs": 1,      # storyboard repair rounds after a failed review (no saved run needed a second review repair; code-check repairs have their own budget)
 }
 TAIL_SECONDS = fallback.TAIL      # quiet seconds after the last word (same default as kit/engine/show.js)
 WORD_FLOOR = 180                   # the script prompt asks for 180 to 195 words; a shorten never goes below this
@@ -1463,8 +1463,9 @@ def storyboard_step(run, complete, cat, words):
     user, purpose = original, "storyboard"
     real = []                            # the real problems (code check or reviewer) of the last readable round
     rounds = run.settings.get("storyboard_repairs")
-    # Only a real whole number counts (not a bool, string or float); anything else is the default 2. Below 0 is 0.
-    rounds = max(0, rounds) if isinstance(rounds, int) and not isinstance(rounds, bool) else 2
+    # Only a real whole number counts (not a bool, string or float); anything else is the default. Below 0 is 0.
+    rounds = max(0, rounds) if isinstance(rounds, int) and not isinstance(rounds, bool) \
+        else DEFAULTS["storyboard_repairs"]
     # Two budgets: "rounds" for repairs after a review (or an unreadable reply), CODE_CHECK_REPAIRS for repairs of
     # code-check problems only, so a wrong prop name cannot use up the round the reviewer's problems need.
     ai_left, code_left = rounds, (CODE_CHECK_REPAIRS if rounds > 0 else 0)   # 0 repairs setting = no repair calls at all
@@ -1773,12 +1774,81 @@ def coverage_problems(board, show, words, result):
                         "hint": f'Swap that {by}\'s "from" and "to" (charge and arrows run from "from" to "to").'})
         # wind ends are often bare points, which tie to no planned prop: only a reversed wind is reported
         elif forward == 0 and backward == 0 and by != "wind" and {a, b} <= types:
-            out.append({"path": "storyboard.flow", "message": f'the storyboard sends a {by} from the {a} to the {b}, '
-                        f'but no {by} in the show could be matched to run between them (the wire ends could not '
-                        f'be tied to the planned props, or there is none).',
-                        "hint": f'Start the {by} at the {a} and end it at the {b} (their positions), or use the prop ids '
-                                f'as "from" and "to".'})
+            found, ids = _flow_near_props(show, words, board, by, a, b)
+            if found >= count:
+                continue
+            form = json.dumps({"type": by, "from": ids.get(a, a), "to": ids.get(b, b)})
+            msg = (f'the storyboard plans {count} {by}s from the {a} to the {b}; only {found} in the show could be '
+                   f'matched, so {count - found} is missing.' if found else
+                   f'the storyboard sends a {by} from the {a} to the {b}, '
+                   f'but no {by} in the show could be matched to run between them (the wire ends could not '
+                   f'be tied to the planned props, or there is none).')
+            out.append({"path": "storyboard.flow", "message": msg,
+                        "hint": f'Use the prop ids as "from" and "to", exactly like this: {form}. If the two props '
+                                f'stand in the same place, keep [x, y, z] points instead: "from" within one prop size '
+                                f'of the {a} and "to" within one prop size of the {b}.'})
     return out
+
+
+def _flow_near_props(show, words, board, by, a, b):
+    """(found, ids). found: how many distinct `by` props (arrow, wire, beam) in shots that run during a storyboard sentence planning this flow
+    have their "from" within one prop size of an `a` prop and their "to" within one prop size of a `b` prop.
+    The show is not changed: two props on one spot (a bubble round its air) would give an arrow between their ids
+    no length, so the model's points stay. Same x/z distance as _flow_pairs. Positions: "at" [x, y, z], a slot
+    name, or none (the centre); a prop with any other "at" or size, or a shot whose start phrase is not found, is
+    skipped. ids: the latest `a` and `b` prop ids in those shots' scenes (else the first in the show), for the hint.
+    shortcut: with a and b on one spot the direction is not checked; upgrade if reversed arrows slip by."""
+    slots = catalog_text.load_catalog().get("slots", {})
+    shots = [s for s in show.get("shots") or [] if isinstance(s, dict)] if isinstance(show.get("shots"), list) else []
+    ids = {}
+    for p in (p for s in shots for p in s.get("props") or [] if isinstance(p, dict)):
+        if p.get("type") in (a, b) and isinstance(p.get("id"), str):
+            ids.setdefault(p["type"], p["id"])
+    starts, prev = [], 0.0
+    for i, s in enumerate(shots):
+        t = 0.0 if i == 0 else (phrase_time([w for w in words if w["start"] >= prev], s["start"])
+                                if isinstance(s.get("start"), str) else None)
+        if t is None:
+            return 0, ids
+        starts.append(t)
+        prev = t
+    starts.append(math.inf)
+    sents = sentences(words)
+    spans = [(sents[n][0]["start"], sents[n][-1]["end"]) for n, s in enumerate(board["sentences"][:len(sents)])
+             if any(f["by"] == by and f["from"] == a and f["to"] == b for f in s["flows"])]
+
+    def where(p):    # (x, z, reach) of a placed prop, or None
+        at = p.get("at", "center")
+        at = slots.get(at) if isinstance(at, str) else at
+        size = p.get("size", 1)
+        if isinstance(size, dict) and isinstance(size.get("to"), list):
+            size = max(size["to"], default=None)
+        ok = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        if not (isinstance(at, list) and len(at) == 3 and all(map(ok, at)) and ok(size)):
+            return None
+        return at[0], at[2], size
+
+    def near(v, kind, scene):
+        if not (isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v)):
+            return False
+        return any(math.hypot(x - v[0], z - v[2]) <= reach for p in scene if p.get("type") == kind
+                   for x, z, reach in [where(p) or (0, 0, -1)])
+
+    scene, local, hits = [], {}, []
+    for i, shot in enumerate(shots):
+        if not shot.get("continue"):
+            scene = []
+        scene = scene + [p for p in shot.get("props") or [] if isinstance(p, dict)]
+        if not any(starts[i] < e and starts[i + 1] > s0 for s0, e in spans):
+            continue
+        for p in scene:    # the latest added wins: a shot's own prop before one carried from an earlier shot
+            if p.get("type") in (a, b) and isinstance(p.get("id"), str):
+                local[p["type"]] = p["id"]
+        for p in shot.get("props") or []:
+            if isinstance(p, dict) and p.get("type") == by and near(p.get("from"), a, scene) \
+                    and near(p.get("to"), b, scene) and not any(p is h for h in hits):
+                hits.append(p)
+    return len(hits), {**ids, **local}
 
 
 def _count_fails(qa):
