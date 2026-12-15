@@ -207,3 +207,14 @@ def test_short_common_name_is_not_a_false_existing(tmp_path):
     out = pw.collect([show(tmp_path, "b", md=md)], cat)
     assert len(out) == 1 and "existing" not in out[0]
     assert pw.names_in("a light ray or wave", {"wave"}) == [] and pw.names_in("a ball on a spring", {"ball"}) == ["ball"]
+
+
+def test_stands_for_and_unknown_fields_do_not_crash(tmp_path):
+    md = ("# Needs props: Why are bubbles round?\n\n## Missing\n\n- morphing bubble\n\n## Build plan per missing prop\n\n"
+          "### morphing bubble\n\n- Must look like: a cube-shaped bubble\n- Params it needs: stretch 0..1\n"
+          "- Stands for: the square bubble; the sausage-shaped bubble\n- Stand-in until it exists: bubble\n"
+          "- Brand new field: whatever\n- Sentences that need it:\n  - S15: The pull drags corners inward.\n")
+    out = run(tmp_path, [show(tmp_path, "a", md=md)])
+    what = out[0]["what"]
+    assert "It stands for: the square bubble; the sausage-shaped bubble." in what
+    assert "S15" in what and "whatever" not in what

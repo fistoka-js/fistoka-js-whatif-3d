@@ -64,7 +64,7 @@ def read_needs(path):
     for name in missing:
         if not name or name == NO_NAME:
             continue
-        it = {"missing": name, "look": [], "params": [], "change": [], "sentences": []}
+        it = {"missing": name, "look": [], "params": [], "change": [], "stands_for": [], "sentences": []}
         for line in plans.get(name.lower(), []):
             sm = re.match(r"  - (S\d+: .*)", line)
             if sm:
@@ -138,9 +138,9 @@ def collect(folders, catalog_path=None, problems=None):
                         if ask not in m["asks"]:
                             m["asks"].append(ask)
                     s = m["shows"].setdefault(folder.name, {"topic": topic, "look": [], "params": [], "change": [],
-                                                            "sentences": []})
-                    for k in ("look", "params", "change", "sentences"):
-                        s[k] += [v for v in it[k] if v not in s[k]]
+                                                            "stands_for": [], "sentences": []})
+                    for k in ("look", "params", "change", "stands_for", "sentences"):
+                        s[k] += [v for v in it.get(k, []) if v not in s[k]]
     out = []
     for n, m in sorted(merged.items()):
         old = names_in(" ".join(m["asks"]), have)
@@ -171,7 +171,8 @@ def brief(name, m, existing=()):
         "Reuse it as it is, or extend it (a new param or action) only if it cannot do what is asked."]
     for slug, s in m["shows"].items():
         t = f"Wanted by show {slug}" + (f' (topic: "{s["topic"]}")' if s["topic"] else "") + "."
-        for label, key in (("It must look like", "look"), ("Params it needs", "params"), ("It must be able to change", "change")):
+        for label, key in (("It must look like", "look"), ("Params it needs", "params"), ("It must be able to change", "change"),
+                           ("It stands for", "stands_for")):
             text = " ".join(s[key])
             if text and not (key == "change" and text == " ".join(s["look"])):  # the plan often repeats the look text
                 t += f" {label}: {text}"
