@@ -2245,6 +2245,26 @@ Animatable with `set` (also usable as a starting value):
 - `fill` 0..1, default 0.75: 1 = 250 ml of drink, about 1 cm under the rim
 - `condensation` 0..1, default 0: drops on the outside, as on a cold glass
 
+### toothpaste_tube
+
+A toothpaste tube, cap off by default: squeeze it flat from the crimped end and striped paste coils out.
+
+Notes: Animate squeeze 0..1: the tube flattens from the crimped end and paste ribbon grows and piles in a coil in front of the nozzle. Paste only shows with cap=false (the cap then lies beside the tube); with cap=true the tube still flattens but nothing comes out. The ribbon is a heap that grows as squeeze rises; use it as a stand-in for a rising amount, not as a measured volume.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2f80ed" | tube body colour (a band round the shoulder takes the stripe colour) |
+| `paste` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | paste colour |
+| `stripe` | true or false; default true | three coloured stripes spiral round the paste ribbon |
+| `stripeColor` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8353d" | colour of the stripes (also the band on the tube when stripe is on) |
+| `cap` | true or false; default false | true: screw cap on the nozzle, no paste can come out; false: cap off and lying beside the tube, paste can come out |
+
+Animatable with `set` (also usable as a starting value):
+
+- `squeeze` 0..1, default 0: 0 full tube and no paste out; 1 tube flat from the crimped end and a long coiled ribbon of paste (only with cap=false)
+
 ## Environments
 
 ### space
