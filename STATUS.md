@@ -5,7 +5,15 @@ Last updated: 2026-12-15 (overnight work of 14-15 Dec, up to commit `781fbd5`; t
 ## Where work stopped (read this first)
 Sources for this block: `git log`, `git status -sb`, `OVERNIGHT.md` (the night's log), `kit/catalog.json` (counts), and Jacob's chat message for the to-do list. Checked 15 Dec 2026.
 
-### Overnight 14-15 Dec 2026 (newest, read this first)
+### Repairs and cost work (15 Dec, daytime; newer than the overnight block below)
+Done after the overnight work, all committed (`git log`):
+- Cost estimate: `bccb93a`. In files mode the repeated system part of each call is priced as a cache read, as api mode bills it, so estimates are lower than before. Bubbles writer estimate, recomputed from its prompt files: old method $0.6911, new $0.5703 (source: the last entries of `OVERNIGHT.md`, "Wave results").
+- Arrow edge room: `6f18e2e`. The QA check for arrows measures the room needed from the arrowhead's real size, replacing a fixed 54 px.
+- Critic stop rule: `759ffd8`. If a repair leaves more failing sentences and transitions than the best version so far, the critic stops with no further repair call, keeps the best version, and `review.md` says why.
+- Storyboard: `968086f`. One review repair by default (was 2). Arrows drawn near the planned props count toward the storyboard flow. The flow repair message shows the exact form to use.
+- Dropped: a storyboard "no visible change" check was built and then removed. Measured benefit 0: every such error came from shows made before the storyboard step. It would have forced an extra repair on one past board. Source for the drop and its reason: `OVERNIGHT.md`, entry D2.
+
+### Overnight 14-15 Dec 2026 (older than the daytime block above)
 Jacob's to-do list for the night (his chat message): cut repairs per video; category kits; richer menu descriptions; missing-prop flow; remake the thermometer video; remake the bubbles video; grow the prop library; cleanup. Jacob asked for swarms, commits but no push, no paid runs.
 
 Done (all committed, none pushed):
@@ -74,14 +82,14 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 ## Storyboard step (18 Nov, `75c3233`; changed 26 and 30 Nov)
 - Order now: script, fact check, voice, **storyboard**, **storyboard review**, show, checks.
 - The storyboard call writes a strict per-sentence visual plan (scene, objects with look and placement, what changes, camera, on-screen text with start and end, flow directions, gaps with stand-ins, hook answer, hero, ending) to `storyboard.json` and a plain `storyboard.md`.
-- A separate review call acts as a skeptical story editor: what is shown must match what is said, the hook question must be answered, every named object must be shown or flagged, flows must be physically right, text must stay long enough. A central gap uses the NEEDS-PROPS stop (exit 3). Other gaps go to `props_wanted` and a "Props wanted" list in `review.md`. Review repairs run up to 2 times; if the storyboard still fails, the run ends with a clean failure (exit 1).
+- A separate review call acts as a skeptical story editor: what is shown must match what is said, the hook question must be answered, every named object must be shown or flagged, flows must be physically right, text must stay long enough. A central gap uses the NEEDS-PROPS stop (exit 3). Other gaps go to `props_wanted` and a "Props wanted" list in `review.md`. Review repairs run up to 1 time by default (was 2; commit `968086f`; settable via `storyboard_repairs`); if the storyboard still fails, the run ends with a clean failure (exit 1).
 - Labels and text end with their shot, so the prompts tell the director to repeat them in the next shot.
 - The show step gets the approved storyboard. A code check feeds the repair loop (planned props present, planned text on screen near its phrase, wires and arrows flowing the planned way).
 - 26 Nov (`9b6f05a`): Jacob preferred the round 3 storyboards. A second prop is used only when the words name or imply it. "Change" must be a visible event on a named object. No 3 sentences in a row with the same picture. The reviewer checks per sentence that the picture matches the words. General facts live in an optional per-prop and per-environment `notes` field, carried into the catalogue by `tools/catalog.mjs`.
 - 26 Nov (`8cee77e`): every prop carries an `inside` tag (see-through, cutaway, solid or open) so the writer does not put particles inside a solid prop.
 - 30 Nov (`ce6ca4c`): review problems carry `blocking` true or false (missing counts as blocking). Only blocking problems fail the storyboard. Polish notes go to `review.md`.
 - 30 Nov (`bcafca5`): the review and repair prompts say a text's `ends` is a sentence number, not seconds (a reviewer had read `ends: 4` as 4 seconds).
-- Settings: `storyboard` default true and `storyboard_repairs` default 2 (both in `pipeline/writer.py`; not in `settings.yaml`). With `storyboard` off the old behaviour is unchanged.
+- Settings: `storyboard` default true and `storyboard_repairs` default 1 (both in `pipeline/writer.py`; not in `settings.yaml`). With `storyboard` off the old behaviour is unchanged.
 - Not tried with a real paid model.
 
 ## Picture critic (27 to 30 Nov)
