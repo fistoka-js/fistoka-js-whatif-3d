@@ -224,10 +224,10 @@ export function build(params, ctx) {
     }
     for (const sx of [0.325, 0.675]) part(place(slab(0.012, 0.03, 0.03, 0.003), sx, BT, -0.24), grey, 'ram_clip', 0, 0, 0);
     // SSD (M.2 stick) with chips, a small connector and a screw
-    part(place(slab(0.4, 0.11, 0.004, 0.004), -0.42, BT + 0.004, -0.06), ram, 'ssd', 0, 0, 0);
-    for (let c = 0; c < 3; c++) part(place(slab(0.07, 0.07, 0.004, 0.004), -0.5 + c * 0.1, BT + 0.008, -0.06), chipM, 'ssd_chip', 0, 0, 0);
-    part(place(slab(0.03, 0.12, 0.012, 0.004), -0.205, BT, -0.06), black, 'ssd_socket', 0, 0, 0);
-    part(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 8), grey, 'screw', -0.63, BT + 0.007, -0.06);
+    part(place(slab(0.4, 0.1, 0.004, 0.004), -0.42, BT + 0.004, -0.07), ram, 'ssd', 0, 0, 0);   // z -0.12 to -0.02: on the board (its front edge is z = -0.02), clear of the fan
+    for (let c = 0; c < 3; c++) part(place(slab(0.07, 0.07, 0.004, 0.004), -0.5 + c * 0.1, BT + 0.008, -0.07), chipM, 'ssd_chip', 0, 0, 0);
+    part(place(slab(0.03, 0.1, 0.012, 0.004), -0.205, BT, -0.07), black, 'ssd_socket', 0, 0, 0);
+    part(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 8), grey, 'screw', -0.63, BT + 0.007, -0.07);
     // speakers at the front corners
     for (const sx of [-1, 1]) { part(place(slab(0.09, 0.2, 0.026, 0.01), sx * 0.69, 0, 0.3), black, 'speaker', 0, 0, 0); part(new THREE.CylinderGeometry(0.03, 0.03, 0.002, 18), k.mat('#3a3e46', { rough: 0.7 }), 'speaker_cone', sx * 0.69, 0.027, 0.3); }
     base.userData.fan = rotor;

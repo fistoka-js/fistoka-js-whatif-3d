@@ -1699,6 +1699,41 @@ Floats: yes
 | `kind` | one of: great_white \| hammerhead \| whale_shark; default "great_white" | whale_shark: spotted, wide front mouth |
 | `mouth_open` | true or false; default false | open mouth; shows the teeth |
 
+### whale
+
+A realistic swimming whale: blue, humpback, sperm whale or orca; tail beats up and down, can blow a spout.
+
+Notes: Faces right, side on. Swims on the spot; "move" makes it travel. Its centre is at "at", so above a floor (studio, a seabed) lift it, y about 0.7, or it sinks into the floor. blow 0 -> 1 shows the spout above the blowhole (use it at the water surface only).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | colour of the back (default: natural); belly and markings stay |
+| `kind` | one of: blue \| humpback \| sperm \| orca; default "humpback" | humpback: long white flippers; sperm: block head; orca: black and white |
+
+Animatable with `set` (also usable as a starting value):
+
+- `blow` 0..1, default 0: spout from the blowhole: 0 = none, 1 = full blow
+
+### coral
+
+Realistic coral: staghorn, brain, table, sea fan (polyps not drawn on it) or a small reef; can bleach white.
+
+Notes: Stands on the sea floor; best in "underwater". bleach 0 -> 1 turns the living colour to bare white skeleton. polyps 0 = tentacles pulled in (day), 1 = out feeding (night); this prop does not draw polyps on the sea fan, so it has no effect on it.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | living tissue colour (default: natural for each kind) |
+| `kind` | one of: staghorn \| brain \| fan \| table \| reef; default "staghorn" | reef = all four on a rock |
+
+Animatable with `set` (also usable as a starting value):
+
+- `bleach` 0..1, default 0: 0 = healthy colour, 1 = bleached white
+- `polyps` 0..1, default 1: 0 = tentacles pulled in, 1 = spread out and swaying; no effect on the fan
+
 ### penguin
 
 A realistic penguin (emperor, Adelie or crested rockhopper): standing, waddling on the spot, or swimming with beating flippers.
@@ -2136,6 +2171,79 @@ Floats: no (stands on the ground)
 Animatable with `set` (also usable as a starting value):
 
 - `open` 0..1, default 1: lid angle: 0 shut, 1 fully open (about 110 degrees)
+
+### waterfall
+
+A waterfall: falling sheet, foam, spray and mist, pool below; tall plunge, wide curtain or stepped cascade.
+
+Notes: Water falls at true free-fall speed. Animate flow 0 (dry) to 1 (full). Good for erosion, power, tall-cliff stories.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | rock colour |
+| `kind` | one of: plunge \| curtain \| cascade; default "plunge" | plunge: tall narrow; curtain: wide, thick; cascade: four steps |
+| `water` | one of: clear \| glacial \| tea; default "clear" | water colour: clear blue-green, milky glacial, brown tea |
+
+Animatable with `set` (also usable as a starting value):
+
+- `flow` 0..1, default 1: how much water goes over the lip: 0 dry, 1 full; changes width, thickness, speed, spray
+
+### puddle
+
+A puddle on asphalt, dirt or cobbles: sky reflection, rain ripples, shrinks and thins as it dries, with damp ground left darker.
+
+Notes: Animate rain 0..1 (ripple rings and streaks) and amount 1..0 (the puddle dries up). Good for rain, reflection, evaporation stories.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | ground colour |
+| `kind` | one of: asphalt \| dirt \| cobbles; default "asphalt" | asphalt road, dirt (brown mud), or stone setts |
+| `light` | one of: overcast \| clear \| sunset; default "overcast" | sky the water mirrors |
+
+Animatable with `set` (also usable as a starting value):
+
+- `rain` 0..1, default 0: rain: 0 none, 1 heavy; drops fall and make ripple rings
+- `amount` 0..1, default 1: how much water: 1 full puddle, 0 dry; the water shrinks and thins as it falls, and damp ground stays darker
+
+### snowflake
+
+One six-sided snow crystal: star (dendrite), plates, column or needle; grows from a tiny hexagon and sways.
+
+Notes: Kind follows the cloud temperature (Nakaya): stellar_dendrite and sectored_plate near -15 C, hex_plate near -2 C, column and needle near -6 C.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#5b9be8" | ice colour (the default mid blue shows on dark and pale skies; very pale colours fade into a day sky) |
+| `kind` | one of: stellar_dendrite \| stellar_plate \| sectored_plate \| hex_plate \| column \| needle \| capped_column; default "stellar_dendrite" | crystal shape |
+
+Animatable with `set` (also usable as a starting value):
+
+- `growth` 0..1, default 1: 0 = a tiny hexagonal seed, 1 = fully grown
+- `flutter` 0..1, default 0.5: how much it sways and turns, as when falling
+
+### glass_of_water
+
+A drinking glass of water: still, with ice cubes, or fizzy; fill rises and drops mist the outside.
+
+Notes: Clear water: color #ffffff; cola or juice: set color. White or pale colors look like clear water, so it cannot show milk. Ice floats with most of it under water and lifts the level.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#ffffff" | the drink (white = clear water) |
+| `kind` | one of: still \| ice \| fizzy \| fizzy_ice; default "still" | ice = three cubes, fizzy = rising bubbles |
+
+Animatable with `set` (also usable as a starting value):
+
+- `fill` 0..1, default 0.75: 1 = 250 ml of drink, about 1 cm under the rim
+- `condensation` 0..1, default 0: drops on the outside, as on a cold glass
 
 ## Environments
 
