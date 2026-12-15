@@ -11,7 +11,8 @@ Two modes (make_complete picks one):
          the answer from shows/<slug>/llm/<n>-<purpose>.reply.md. If the answer is not there yet it
          raises WaitingForReply (the writer then exits with code 4). A person or a Claude Code agent
          writes the reply file and runs the same command again; the writer replays earlier answers
-         from disk and carries on. Token counts in this mode are estimates (characters / 4).
+         from disk and carries on. Token counts in this mode are estimates (characters / 4). A system
+         part repeated within one run counts as a cache read, its first use as a cache write, as in api mode.
 
 Tests pass their own fake `complete` to the writer, so nothing here runs in tests except the
 files mode and the cost arithmetic.
@@ -25,6 +26,9 @@ from pathlib import Path
 # Dollars per million tokens: input, output, cache read, cache write (5-minute cache).
 # Cache write is 1.25 x input (Anthropic's standard rate). Haiku's cache read is assumed to be
 # 0.1 x input; check the pricing page before relying on it.
+# Shortest prompt part the API caches: 512 tokens for all three models below (claude-api skill,
+# shared/prompt-caching.md, minimum cacheable prefix table). Shorter system parts are not cached.
+CACHE_MIN_TOKENS = 512
 DEFAULT_MODEL = "claude-sonnet-5-5"
 CHEAP_MODEL = "claude-haiku-5-5"
 PRICES = {
@@ -114,6 +118,7 @@ class FilesLlm:
     def __init__(self, folder):
         self.folder = Path(folder) / "llm"
         self.count = 0
+        self.cached = set()                 # system parts already "written to the cache" in this run
         owner = self.folder / ".owner"      # the show folder's NAME, so moving the project does not trip it
         name = Path(folder).name
         old = owner.read_text(encoding="utf-8").strip() if owner.exists() else ""
@@ -140,8 +145,20 @@ class FilesLlm:
             self.folder.mkdir(parents=True, exist_ok=True)
             prompt_path.write_text(text, encoding="utf-8")
             raise WaitingForReply(prompt_path, reply_path)
-        return LlmReply(text=answer, input_tokens=estimate_tokens(text), output_tokens=estimate_tokens(answer),
-                        model="files", purpose=purpose, estimated=True,
+        # Price the system part the way api mode bills it (cache_control on the system block, 5-minute cache):
+        # the first call with this exact system part writes it to the cache, later ones read it.
+        # shortcut: assumes the calls of one run fall within 5 minutes of each other, as an api run would.
+        sys_tokens = estimate_tokens(system) if system.strip() else 0
+        read = write = 0
+        if sys_tokens >= CACHE_MIN_TOKENS:
+            if system in self.cached:
+                read = sys_tokens
+            else:
+                write = sys_tokens
+                self.cached.add(system)
+        return LlmReply(text=answer, input_tokens=max(0, estimate_tokens(text) - read - write),
+                        output_tokens=estimate_tokens(answer), model="files", purpose=purpose, estimated=True,
+                        cache_read_tokens=read, cache_write_tokens=write,
                         files=[str(prompt_path), str(reply_path)])
 
 
