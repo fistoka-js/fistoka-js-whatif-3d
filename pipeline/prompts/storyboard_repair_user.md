@@ -6,5 +6,5 @@ Your previous storyboard is below, then the problems found in it. Fix every prob
 YOUR PREVIOUS STORYBOARD:
 {{PREVIOUS}}
 
-PROBLEMS:
+{{FIXED}}PROBLEMS:
 {{PROBLEMS}}

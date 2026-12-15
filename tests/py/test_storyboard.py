@@ -133,7 +133,8 @@ def test_storyboard_pass_runs_in_order_and_is_written(tmp_path):
     md = (folder / "storyboard.md").read_text(encoding="utf-8")
     assert "## Scene 1 (studio)" in md and "**S1**" in md and "## Ending" in md
     r = result(folder)
-    assert r["status"] == "ok" and r["storyboard"] == {"verdict": "pass", "repairs": 0, "notes": []}
+    assert r["status"] == "ok" and r["storyboard"] == {"verdict": "pass", "repairs": 0, "notes": [],
+                                                          "open_problems": []}
     assert r["props_wanted"] == []
     review = (folder / "review.md").read_text(encoding="utf-8")
     assert "## Storyboard (see storyboard.md)" in review and "Reviewer verdict: pass" in review
@@ -151,17 +152,117 @@ def test_review_problems_then_repair_then_pass(tmp_path):
     assert result(folder)["storyboard"]["repairs"] == 1
 
 
-def test_still_failing_after_two_repairs_fails_cleanly(tmp_path):
+def test_reviewer_problems_after_last_repair_go_on_to_the_show_as_notes(tmp_path):
     code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
-                                           "storyboard-review": [REVIEW_BAD] * 3},
+                                           "storyboard-review": [REVIEW_BAD] * 3, "show": [good_show]},
                                    settings={"storyboard_repairs": 2})
-    assert code == 1
+    assert code == 0
     assert fake.purposes == ["script", "audit", "storyboard", "storyboard-review", "storyboard-repair1",
-                             "storyboard-review", "storyboard-repair2", "storyboard-review"]
+                             "storyboard-review", "storyboard-repair2", "storyboard-review", "show"]
     r = result(folder)
-    assert r["status"] == "failed" and "after 2 repair round(s)" in r["error"] and "the tides are not shown" in r["error"]
-    assert r["storyboard"]["verdict"] == "problems"
+    assert r["status"] == "ok" and r["storyboard"]["verdict"] == "problems"
+    assert len(r["storyboard"]["open_problems"]) == 1 and "the tides are not shown" in r["storyboard"]["open_problems"][0]
+    show_prompt = fake.calls[-1].user
+    assert "OPEN STORYBOARD NOTES" in show_prompt and "the tides are not shown" in show_prompt
     assert "## Problems left" in (folder / "storyboard.md").read_text(encoding="utf-8")
+    assert "ACCEPTED WITH OPEN PROBLEMS" in (folder / "review.md").read_text(encoding="utf-8")
+
+
+def test_no_open_notes_in_the_show_prompt_when_the_review_passed(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-review": [REVIEW_PASS],
+                                           "show": [good_show]})
+    assert code == 0 and "OPEN STORYBOARD NOTES" not in fake.calls[-1].user
+    assert "ACCEPTED WITH OPEN PROBLEMS" not in (folder / "review.md").read_text(encoding="utf-8")
+
+
+def test_unreadable_review_after_last_repair_still_fails(tmp_path):
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board()],
+                                           "storyboard-review": ["not json"] * 2},
+                                   settings={"storyboard_repairs": 1})
+    r = result(folder)
+    assert code == 1 and r["status"] == "failed" and "after 1 repair round(s)" in r["error"]
+
+
+def test_repair_prompt_lists_problems_earlier_rounds_fixed(tmp_path):
+    other = json.dumps({"verdict": "problems", "problems": [
+        {"sentence": 3, "kind": "story", "what": "SECOND-PROBLEM", "fix": "f"}]})
+    first = json.dumps({"verdict": "problems", "problems": [
+        {"sentence": 2, "kind": "story", "what": "FIRST-PROBLEM", "fix": "f"}]})
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
+                                           "storyboard-review": [first, other, first], "show": [good_show]},
+                                   settings={"storyboard_repairs": 2})
+    repairs = [c.user for c in fake.calls if c.purpose.startswith("storyboard-repair")]
+    assert "ALREADY FIXED" not in repairs[0]
+    assert "ALREADY FIXED IN EARLIER ROUNDS" in repairs[1] and "keep these fixed" in repairs[1]
+    fixed_part = repairs[1].split("ALREADY FIXED")[1].split("PROBLEMS:")[0]
+    assert "FIRST-PROBLEM" in fixed_part and "SECOND-PROBLEM" not in fixed_part
+    assert code == 0    # the third review lists FIRST-PROBLEM again: it is open, not "fixed"
+
+
+def test_reworded_open_problem_is_not_listed_as_fixed(tmp_path):
+    def rev(sentence, what):
+        return json.dumps({"verdict": "problems", "problems": [
+            {"sentence": sentence, "kind": "story", "what": what, "fix": "f"}]})
+    # S2 stays open but is worded differently each time; S3 really gets fixed after review 2.
+    reviews = [rev(2, "the number is not shown on screen"), rev(2, "number not shown on the screen at all"),
+               rev(3, "OTHER")]
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
+                                           "storyboard-review": reviews, "show": [good_show]},
+                                   settings={"storyboard_repairs": 2})
+    repairs = [c.user for c in fake.calls if c.purpose.startswith("storyboard-repair")]
+    assert "ALREADY FIXED" not in repairs[1]    # S2 never left the review, so nothing was fixed
+    assert code == 0
+
+
+def test_reworded_open_whole_video_problem_is_not_listed_as_fixed(tmp_path):
+    def rev(what):
+        return json.dumps({"verdict": "problems", "problems": [
+            {"sentence": 0, "kind": "story", "what": what, "fix": "f"}]})
+    reviews = [rev("the ending never answers the question"), rev("ending never really answers the question"),
+               rev("ending never answers the question")]
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
+                                           "storyboard-review": reviews, "show": [good_show]},
+                                   settings={"storyboard_repairs": 2})
+    repairs = [c.user for c in fake.calls if c.purpose.startswith("storyboard-repair")]
+    assert "ALREADY FIXED" not in repairs[1]    # the whole-video problem never left the review
+
+
+def test_second_problem_on_the_same_sentence_keeps_the_first_fix_listed(tmp_path):
+    def rev(what):
+        return json.dumps({"verdict": "problems", "problems": [
+            {"sentence": 2, "kind": "text", "what": what, "fix": what.split()[-1]}]})
+    # S2 "no number shown" is fixed in round 1; the reviewer then flags S2 for a different reason.
+    reviews = [rev("no number shown"), rev("text has no position"), rev("text has no position")]
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
+                                           "storyboard-review": reviews, "show": [good_show]},
+                                   settings={"storyboard_repairs": 2})
+    repairs = [c.user for c in fake.calls if c.purpose.startswith("storyboard-repair")]
+    fixed_part = repairs[1].split("ALREADY FIXED")[1].split("PROBLEMS:")[0]
+    assert "no number shown" in fixed_part and "no position" not in fixed_part
+
+
+def test_same_problem_ignores_the_quoted_sentence_and_keep_line_keeps_the_fix():
+    from pipeline.writer import _same_problem, _short_problem
+    q = 'S17 "The water in the glass is at 37 degrees": '
+    a = f"S17 (text): {q}no number is shown. Fix: add 37 text"
+    b = f"S17 (text): {q}the label has no position. Fix: set at"
+    c = f"S17 (text): {q}no number is shown on screen. Fix: add the 37 text"
+    assert not _same_problem(a, b) and _same_problem(a, c)
+    long = f"S14 (story): S14 \"{'x ' * 60}\": " + "d" * 100 + " Fix: DO-THIS"
+    assert "Fix: DO-THIS" in _short_problem(long) and _short_problem(long).startswith("S14: ")
+    huge = 'S17 (text): S17 "q": ' + "word " * 80 + "Fix: " + "fixword " * 40
+    s = _short_problem(huge)
+    assert s.count("...") == 2 and " Fix: fixword" in s and len(s) < 300
+
+
+def test_review_md_verdict_does_not_contradict_accepted_with_open_problems(tmp_path):
+    rev = json.dumps({"verdict": "problems", "problems": [
+        {"sentence": 2, "kind": "story", "what": "STILL-OPEN", "fix": "f"}]})
+    code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board()],
+                                           "storyboard-review": [rev, rev], "show": [good_show]},
+                                   settings={"storyboard_repairs": 1})
+    md = (folder / "review.md").read_text(encoding="utf-8")
+    assert code == 0 and "ACCEPTED WITH OPEN PROBLEMS" in md and "not approved" not in md
 
 
 def test_code_check_problems_go_straight_to_a_repair(tmp_path):
@@ -346,10 +447,10 @@ def test_mixed_review_then_accepted_review_keeps_only_the_accepted_notes(tmp_pat
 
 def test_blocking_problem_fails_after_default_two_repairs(tmp_path):
     code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board(), Board()],
-                                           "storyboard-review": [MIXED] * 3})
-    assert code == 1
+                                           "storyboard-review": [MIXED] * 3, "show": [good_show]})
+    assert code == 0
     assert fake.purposes[3:] == ["storyboard-review", "storyboard-repair1", "storyboard-review",
-                                 "storyboard-repair2", "storyboard-review"]
+                                 "storyboard-repair2", "storyboard-review", "show"]
     repair_text = fake.calls[4].user
     assert "BLOCKER-ABC" in repair_text and "NOTE-POLISH-XYZ" not in repair_text
 

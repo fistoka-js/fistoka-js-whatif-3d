@@ -479,10 +479,14 @@ def script_system_prompt(cat=None):
     return fill(read_prompt("script_system.md"), CATALOG_NAMES=catalog_names(cat), NOTES=script_notes())
 
 
-def show_user_prompt(title, words, script="", beats=None, board=None):
-    """board: the approved storyboard (None when the storyboard step is off: the prompt is then as before)."""
+def show_user_prompt(title, words, script="", beats=None, board=None, open_notes=None):
+    """board: the approved storyboard (None when the storyboard step is off: the prompt is then as before).
+    open_notes: reviewer problems the board was accepted with; they are added to the prompt as notes."""
     dur = show_duration(words)
-    story = "" if not board else fill(read_prompt("show_storyboard.md"), BOARD=storyboard_text(board))
+    open_text = "" if not open_notes else ("\n\nOPEN STORYBOARD NOTES: the reviewer still saw these problems in the "
+                                           "storyboard; it was accepted anyway. Where you can, avoid them in the show "
+                                           "without leaving the storyboard:\n" + "\n".join(f"- {p}" for p in open_notes))
+    story = "" if not board else fill(read_prompt("show_storyboard.md"), BOARD=storyboard_text(board)) + open_text
     return fill(read_prompt("show_user.md"), TITLE=title, WORDS=words_block(words),
                 LAST_END=f"{words[-1]['end']:.2f}", DURATION=f"{dur:.2f}",
                 BEATS=beats_block(script, beats, len(sentences(words))), STORYBOARD=story)
@@ -1025,7 +1029,8 @@ def show_step(run, complete, validate_fn, cat, words):
     title = run.draft.get("title") or run.topic
     board = (run.storyboard or {}).get("board")
     system = show_system_prompt(cat, board)
-    original = show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board)
+    original = show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board,
+                                (run.storyboard or {}).get("open_problems"))
     user, purpose = original, "show"
     max_rounds = int(run.settings["max_repairs"])
     for attempt in range(max_rounds + 1):
@@ -1404,13 +1409,51 @@ def review_system_prompt(cat, board, nums):
                 NOTES=script_notes(), **nums)
 
 
+def _problem_body(x, m):
+    """The problem text without its "S17 (kind):" head and without the quoted sentence the reviewer repeats
+    (`S17 "<sentence>": ...`): the quote is the same for every problem on that sentence, so it says nothing."""
+    body = re.sub(r"^\s*\([^)]*\):", "", x[m.end():])
+    return re.sub(r'^\s*(?:S\d+\s+)?".*?":\s', "", body, count=1)
+
+
+def _same_problem(a, b):
+    """True when two review problems are the same one, worded a little differently: they name the same sentence
+    ("S17", or "whole video"; the whole text when neither) and share at least half the words of the shorter one
+    (not counting the quoted sentence). Two different problems on one sentence ("no number shown", "no position")
+    do not match."""
+    ka, kb = (re.match(r"(?:S\d+|whole video)\b", x) for x in (a, b))
+    if not (ka and kb):
+        return a == b
+    if ka.group(0) != kb.group(0):
+        return False
+    wa, wb = (set(re.findall(r"\w+", _problem_body(x, k).lower())) - {"fix"} for x, k in ((a, ka), (b, kb)))
+    return len(wa & wb) >= 0.5 * max(1, min(len(wa), len(wb)))
+
+
+def _short_problem(p):
+    """One keep-fixed line: the sentence number plus the description and its Fix, without the quoted sentence
+    (which would eat the cut before the Fix text). A long description is cut to 150 characters and a long Fix to
+    120, each with "..." so the cut is visible and the Fix is always kept."""
+    def cut(s, n):
+        s = s.strip()
+        return s if len(s) <= n else s[:n].rsplit(" ", 1)[0].rstrip(" ,;:.") + "..."
+    m = re.match(r"(?:S\d+|whole video)\b", p)
+    body = _problem_body(p, m).strip() if m else p.strip()
+    what, sep, fix = body.partition("Fix:")
+    return (f"{m.group(0)}: " if m else "") + cut(what, 150) + (f" Fix: {cut(fix, 120)}" if sep else "")
+
+
 def storyboard_step(run, complete, cat, words):
     """Storyboard call -> code check -> review call -> up to storyboard_repairs repair rounds. Accepted:
-    run.storyboard["board"] is the plan the show call builds. Still failing: RuntimeError (exit 1). A central
-    gap: NotFeasible (NEEDS-PROPS.md, exit 3). Non-central gaps go to run.props_wanted."""
+    run.storyboard["board"] is the plan the show call builds. A central gap: NotFeasible (NEEDS-PROPS.md,
+    exit 3). Non-central gaps go to run.props_wanted. Still failing after the last repair: only REVIEWER
+    problems on a board that passed the code check are carried on (run.storyboard["open_problems"], given to
+    the show call as notes); code-check problems or an unreadable reply or review: RuntimeError (exit 1)."""
     # "board" is the last storyboard that parsed. "fresh" is False when the newest reply did not parse, so
     # "board" is then an older one: it is still saved (for a person to read) but never decides anything.
-    sb = run.storyboard = {"board": None, "verdict": None, "notes": [], "repairs": 0, "history": [], "fresh": False}
+    sb = run.storyboard = {"board": None, "verdict": None, "notes": [], "repairs": 0, "history": [], "fresh": False,
+                                "open_problems": []}
+    fixed, last_review = [], []          # reviewer problems earlier rounds fixed (for the repair prompt); the last review's
     nums = dict(TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}", TAIL=f"{TAIL_SECONDS:g}")
     system = fill(read_prompt("storyboard_system.md"), CATALOG=catalog_text.menu_text(cat).strip(), **nums)
     lines = sentence_lines(words)
@@ -1427,7 +1470,7 @@ def storyboard_step(run, complete, cat, words):
     ai_left, code_left = rounds, (CODE_CHECK_REPAIRS if rounds > 0 else 0)   # 0 repairs setting = no repair calls at all
     try:
         while True:
-            text, kind = "", "ai"
+            text, kind, reviewed = "", "ai", False
             try:
                 text = _ask(run, complete, system, user, purpose, STORYBOARD_MAX_TOKENS)
                 board = normalise_storyboard(parse_loose_json(text))
@@ -1463,12 +1506,20 @@ def storyboard_step(run, complete, cat, words):
                             "reply with the complete corrected storyboard"]
                         sb["history"].append(f"{purpose}: review reply not usable")
                     else:
+                        reviewed = True
                         extra = f", {dropped[0]} non-blocking note(s) dropped" if dropped and dropped[0] else ""
                         sb["history"].append(f"{purpose}: review {verdict} ({len(problems)} point(s){extra})")
                     if verdict == "pass":
                         sb["verdict"], sb["notes"] = "pass", problems
                         break
             sb["verdict"], sb["notes"] = "problems", problems
+            if reviewed:     # what the last review listed and this one does not was fixed: later repairs must keep it
+                # Matched by sentence and similar words, not exact text: the reviewer rewords an open problem each time,
+                # but a different problem on the same sentence is a new one (the earlier fix still needs protecting).
+                def is_open(f):
+                    return any(_same_problem(f, p) for p in problems)
+                fixed = [f for f in fixed + [p for p in last_review if not is_open(p)] if not is_open(f)]
+                last_review = problems
             if sb["fresh"]:
                 real = problems          # (an unreadable round keeps the earlier real problems)
             _save_storyboard(run, words)
@@ -1479,6 +1530,11 @@ def storyboard_step(run, complete, cat, words):
             if (last and sb["fresh"]
                     and any(o["central"] for _, o in storyboard_gaps(sb["board"]))):
                 break                        # it cannot be built anyway: stop for props below, not a failure
+            if last and reviewed:
+                # The code check passed and the reviewer judged this board: its problems go on to the show call as notes.
+                sb["open_problems"] = problems
+                sb["history"].append(f"{purpose}: accepted with {len(problems)} open reviewer problem(s)")
+                break
             if last:
                 raise RuntimeError(f"the storyboard still has problems after {sb['repairs']} repair round(s): "
                                    + "; ".join(problems))
@@ -1486,8 +1542,10 @@ def storyboard_step(run, complete, cat, words):
                 code_left -= 1
             else:
                 ai_left -= 1
+            kept = "" if not fixed else ("ALREADY FIXED IN EARLIER ROUNDS (keep these fixed; do not undo them):\n"
+                                         + "\n".join(f"- {_short_problem(p)}" for p in fixed[-5:]) + "\n\n")
             user = fill(read_prompt("storyboard_repair_user.md"), ORIGINAL=original, PREVIOUS=previous,
-                        PROBLEMS="\n".join(f"- {p}" for p in problems))
+                        FIXED=kept, PROBLEMS="\n".join(f"- {p}" for p in problems))
             sb["repairs"] += 1
             purpose = f"storyboard-repair{sb['repairs']}"
     except Exception:
@@ -1757,7 +1815,8 @@ def qa_step(run, complete, validate_fn, qa_fn, cat, words, show, sleep_fn=time.s
     title = run.draft.get("title") or run.topic
     board = (run.storyboard or {}).get("board")
     user = fill(read_prompt("qa_repair_user.md"),
-                ORIGINAL=show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board),
+                ORIGINAL=show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board,
+                                          (run.storyboard or {}).get("open_problems")),
                 PREVIOUS=compact_json(show), FINDINGS=_finding_lines(qa.get("findings", [])))
     keep_old = lambda why: (run.history.append(f"qa-repair: {why}; kept the earlier show"),
                             (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False),
@@ -1879,8 +1938,12 @@ def _storyboard_review_md(run):
     """review.md's storyboard section: the reviewer's last verdict, what is left, and the props wanted."""
     sb = run.storyboard
     verdict = {"pass": "pass", "problems": "PROBLEMS (not approved)"}.get(sb["verdict"], "not reviewed")
+    if sb.get("open_problems"):
+        verdict = "PROBLEMS (accepted with open problems)"
     lines = [f"- Reviewer verdict: {verdict}, after {sb['repairs']} repair round(s)"]
     lines += [f"- {h}" for h in sb["history"]]
+    if sb.get("open_problems"):
+        lines.append("- The board was ACCEPTED WITH OPEN PROBLEMS: the show call got them as notes and may not have fixed them.")
     if sb["notes"]:
         lines.append("- Reviewer notes:" if sb["verdict"] == "pass" else "- Problems left:")
         lines += [f"  - {x}" for x in sb["notes"]]
@@ -2057,7 +2120,7 @@ def writer_json(run):
         "cost_usd": t["cost_usd"], "cost_is_estimate": t["estimated"],
         # The storyboard step (null when it is off) and the gaps it drew with a stand-in.
         "storyboard": None if run.storyboard is None else {
-            k: run.storyboard[k] for k in ("verdict", "repairs", "notes")},
+            k: run.storyboard[k] for k in ("verdict", "repairs", "notes", "open_problems")},
         "props_wanted": run.props_wanted,
         "calls": run.calls, "error": run.error,
     }
