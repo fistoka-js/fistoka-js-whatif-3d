@@ -1,14 +1,55 @@
 # STATUS
 
-Last updated: 2026-12-01. Covers the work up to commit `8e25ec8` (its message says "current state (30 Nov)"; its commit date is 1 Dec). Task numbers match PLAN.md. The master plan is PLAN.md, section "Path to the automated channel".
+Last updated: 2026-12-15 (overnight work of 14-15 Dec, up to commit `781fbd5`; the sections below the first block still describe 1-2 Dec unless marked). Task numbers match PLAN.md. The master plan is PLAN.md, section "Path to the automated channel".
 
 ## Where work stopped (read this first)
+Sources for this block: `git log`, `git status -sb`, `OVERNIGHT.md` (the night's log), `kit/catalog.json` (counts), and Jacob's chat message for the to-do list. Checked 15 Dec 2026.
+
+### Overnight 14-15 Dec 2026 (newest, read this first)
+Jacob's to-do list for the night (his chat message): cut repairs per video; category kits; richer menu descriptions; missing-prop flow; remake the thermometer video; remake the bubbles video; grow the prop library; cleanup. Jacob asked for swarms, commits but no push, no paid runs.
+
+Done (all committed, none pushed):
+- Cut repairs per video: `d8bacb5`. The writer now fills a missing dial "to" and a misplaced action "offset" in code, checks 6-scene storyboards, and counts errors per attempt. Replay of 30 past first show replies: zero-error first try went from 15 to 18; "to" errors from 45 to 0; offset errors from 3 to 0 (OVERNIGHT.md).
+- Category kits and richer menu lines: `32988c1`. The storyboard prop menu is grouped under 12 category kits, with a size guard (menu 31,895 characters then).
+- Missing-prop flow: `67c837c` (tool `tools/props_wanted.py` turns `NEEDS-PROPS.md` and `props_wanted` into prop build requests) and its crash fix `7a3acdc`. Builds are started by Claude, never by the pipeline.
+- Arrow fix: `ede9497`. QA now fails an arrow whose head is out of frame; the writer prompt says to aim arrows at a prop inside the camera focus.
+- Storyboard reviewer fixes: `9dd3d27`. The reviewer sees the menu line of every prop the board uses; `bubble_dome` and `bubble_cluster` drop the shape param; the thermometer summary names its scale.
+- Repairs no longer fail the whole run: `c8ad144`. After the last storyboard repair, open reviewer problems go on as notes instead of failing. Repair prompts list earlier fixes to keep.
+- Prop library: `4e38481` (tornado, rainbow, telescope, solar_panel, bridge, and a "cube" bubble shape), `0fde1f8` (wind_turbine, microscope, candle, hot_air_balloon, crop_field, mouse), `781fbd5` (bubble can stretch, turn into a cube and go lumpy, then return to round; this was the first missing-prop build).
+- Thermometer video remade (exit 0): QA passed, 0 show errors on the first try, storyboard accepted with 1 open problem (S17 "37 °C"). Critic: 8 of 19 failed before repair, 3 of 19 after 2 repairs (old version: 5 of 19, then 1 of 19). Stand-in models differ each run, so this comparison is noisy (OVERNIGHT.md).
+- Bubbles video remake: MADE (exit 0). QA pass, 58 s, -15.9 LUFS. Storyboard accepted with 2 open problems (S3, S8). Critic: 7 of 21 sentences failed; both critic repairs were rolled back (one made it worse, one failed the picture check). The new bubble shapes (cube, stretch, lumps) show. Old replies are in `tmp/before-remake/`.
+- Cleanup: old versions of both remade shows are backed up in `tmp/before-remake/`. A separate cleanup step is not recorded in OVERNIGHT.md: unknown.
+
+Decisions taken overnight without Jacob (he can overturn any of them):
+- Category kits are one storyboard call with the menu grouped under kit headings, not an extra "pick kits" call (an extra call costs money and time on every video).
+- Missing props: a tool writes the build requests; Claude (a swarm) builds them; the pipeline never builds props itself.
+- After the last storyboard repair, if no central gap is left, the writer carries on with the last board and passes the open problems to the show call as notes, instead of failing the run (`c8ad144`). Before this, 2 failed repairs stopped the whole run after the paid calls were made.
+- The story.stillness and "sentence has no visible change" errors are NOT fixed by code, on purpose: a code fix would add meaningless motion.
+
+Still open:
+- story.stillness (13 shows) and "sentence has no visible change" (12) are now the top remaining first-try error cause (33 errors counted over 22 non-copy shows after the fix). Left for Jacob to decide.
+- `review.md` still prints a stale "Picture check (QA): warn" line with loudness -20.1 LUFS, while the final file is -16 LUFS and QA passes (seen in the thermometer remake; also in the old version).
+- A repair can undo an earlier round's fix (thermometer S17). Repair prompts now list earlier fixes (`c8ad144`), but this is not proven fixed.
+- The bubbles "balance" shot has an orange arrow head off the right edge (x 575 of 540): a real cut-off arrow that the new QA check found (OVERNIGHT.md).
+- Small notes: the `props_wanted` brief can end with ".."; a bubble wobble scales only the shell, so a highlight can touch the outline at lumps 1; test `test_blocking_problem_fails_after_default_two_repairs` now asserts code 0 (name is misleading).
+- The real paid cost and time run still needs Jacob (PLAN.md Phase C). No real cost number yet.
+- Remaining prop wish list: unknown now (the old wish-list counts in `HANDOFF.md` are outdated).
+
+Measured numbers:
+- Props in `kit/catalog.json`: 156 (counted 15 Dec; OVERNIGHT.md's baseline said 145, and the pasted handoff said 66 (OVERNIGHT.md: "not 66 as the handoff said"); both outdated).
+- pytest: 475 passed (15 Dec, after the last commit).
+- Node props, catalogue and bubble tests: 375 passed (15 Dec).
+- The full `npm test` was NOT rerun clean overnight. Low free memory (under about 2 GB) made the browser tests fail or skip. Last full results: 761 tests, 751 pass, 9 skipped, 1 fail before any change (all 10 non-passes were memory); 830 tests after wave 2 where the only failures and skips were memory. Gallery, render and QA test files passed 30 of 30 when run alone.
+- Not pushed: `main` is 10 commits ahead of `origin/main` (`git status -sb`, 15 Dec). The 10 overnight commits are `d8bacb5`, `4e38481`, `32988c1`, `67c837c`, `ede9497`, `0fde1f8`, `9dd3d27`, `c8ad144`, `7a3acdc`, `781fbd5`. Every push needs a new yes from Jacob.
+- Untracked or changed but not ours to commit (`git status -s`, 15 Dec, before this edit): `HANDOFF.md`, `OVERNIGHT.md`, `shows/hail-v2/` to `shows/hail-v5/`, `shows/how-can-hail-form-on-a-warm-day/` (Jacob's), a changed `queue/music-last.json`, and the test videos `shows/how-does-a-thermometer-know-the/` and `shows/why-are-bubbles-round/` (left uncommitted on purpose). STATUS.md and PLAN.md show as changed too (this edit).
+
+### Older notes (1-2 Dec), partly superseded
 - Phase B2 is done (2 Dec: Jacob prefers the new scripts). **Next is PLAN.md Phase B3.** Phase B is the quality sign-off in free files mode: new topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
-- **B3 is paused (2 Dec, Jacob).** One topic tried (hail), three versions. Jacob: version 2 (`shows/hail-v2`, local only) is clearly better than version 3, including the first 15 seconds and the hair dryer's placement and background (the new `hair_dryer` prop itself is good). Version 3 got no accepted critic repair. No more videos for now (weekly usage limit).
+- **B3 was paused (2 Dec, Jacob); whether it is still paused is unknown (Jacob's 14-15 Dec to-do list did not mention it).** One topic tried (hail), three versions. Jacob: version 2 (`shows/hail-v2`, local only) is clearly better than version 3, including the first 15 seconds and the hair dryer's placement and background (the new `hair_dryer` prop itself is good). Version 3 got no accepted critic repair. No more videos for now (weekly usage limit).
 - Phase A is done (step 1: this file; step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9; step 3: the critic cost estimate in `docs/WRITER.md`; step 4, the pending-topic swap: five old topics moved to `queue/samples/`, and Jacob picked five new ones, now in `queue/pending/` with the Sun topic, 6 pending). Steps come as separate commits. Check `git log` for them.
 - The writer now has a storyboard step and a picture critic (sections below). Neither has been tried with a real paid model. Only files mode (a Claude Code session answers the prompts) has been used.
-- Tests: pytest 396 passed (measured 2 Dec 2026 on the working tree with the uncommitted Phase B2 changes); `npm test` (measured 1 Dec 2026 on `8e25ec8`) 387 tests, 387 pass, 0 fail, 0 skipped.
-- Pushed: `origin/main` is at `0084564`. `1e6cf21` (critic notes, second desert run), `8e25ec8` (PLAN.md) and the later Phase A commits are local only; check `git status -sb`. GitHub repo: `fistoka-js/fistoka-js-whatif-3d`. Every push needs a new yes from Jacob.
+- SUPERSEDED by the 15 Dec counts above: tests: pytest 396 passed (measured 2 Dec 2026 on the working tree with the uncommitted Phase B2 changes); `npm test` (measured 1 Dec 2026 on `8e25ec8`) 387 tests, 387 pass, 0 fail, 0 skipped.
+- SUPERSEDED (see the 15 Dec "Not pushed" line above; `git status -sb` is the source): pushed: `origin/main` is at `0084564`. `1e6cf21` (critic notes, second desert run), `8e25ec8` (PLAN.md) and the later Phase A commits are local only; check `git status -sb`. GitHub repo: `fistoka-js/fistoka-js-whatif-3d`. Every push needs a new yes from Jacob.
 - The approved chameleon video for side-by-side comparison: `E:\Youtube Project\youtube-3d-pipeline\kit\render\chameleon-1080-stage2-final.mp4` (61 s, 1080x1920, Andrew +12% voice at about -32 LUFS). Read only; never write in that folder.
 
 ## Jacob's priority order (13 Nov)
@@ -60,6 +101,7 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 - The notes file is the standing record. The critic has only been tested with a Claude Code session answering the files, not with the real API model.
 
 ## Props and environments
+- Superseded by the 15 Dec counts in `kit/catalog.json`: 156 props and 16 environments. The 1 Dec numbers below are old.
 - Counted on 1 Dec: the catalogue (`kit/catalog.json`) lists 74 props and 14 environments. `kit/props/` has 74 prop files plus `index.js` and a `lib` folder. `kit/envs/` has 14 environment files plus `index.js` and a `lib` folder. (PLAN.md says 75 prop files. The README now says 74 props and 14 environments.)
 - 7 new environments (29 Nov, `e383695`, cave tweak `b5f420c`): desert, arctic, street, forest, beach, cave, mountains. Each has a ground for props, and notes on which topics it suits. Options: desert, beach and mountains `time` (day or sunset); arctic and street `time` (day or night); forest `season` (summer or autumn); cave `skylight` (a daylight shaft, on or off). The writer is told to pick the background that matches the place, and studio or lab only for abstract mechanism scenes. Approved shows render identically. The older 7 are space, studio, sky, underwater, micro, lab and planet_surface.
 - New props, all in `kit/props/` and the catalogue: `marshmallow` (23 Nov, toast and squish), `magma_chamber` (23 Nov, cutaway volcano), `haze` (the prop `kit/props/haze.js`, not the studio background haze), `debris`, `hail`, `sparks` (26 Nov; particles are now only for tiny things), `crater`, `bullet` (29 Nov).
@@ -119,13 +161,13 @@ The list lives in `docs/KNOWN-PROBLEMS.md` (grouped: writer, engine and props, p
 - Removed from `docs/KNOWN-PROBLEMS.md` on 1 Dec as fixed: both repos only on this PC (pushed 13 Nov, `DECISIONS-FOR-JACOB.md` items 1 and 2; `git remote -v` shows the `origin` for this repo); the `qa.mjs` crash counted as a normal step (`44dfb5d`: `run.py` now fails the step when no new `qa.json` is written); floating props sinking into the ground (`061d965`, 12 Nov: `show_system.md` tells the writer to lift `[floats]` props); plain rocks (`318f01b`, new rock prop). Reworded: the picture-check wait on low memory (retry added in `44dfb5d`). The old 2-chunk render test line was a duplicate marked superseded, so it was dropped with no fix commit.
 
 ## How to continue
-Say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A is done: `queue/pending/` holds 6 topics (the Sun one and five that Jacob picked). Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
+First read the "Overnight 14-15 Dec 2026" block at the top and `OVERNIGHT.md` (check whether the bubbles remake finished). Then say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A is done: `queue/pending/` holds 6 topics (the Sun one and five that Jacob picked). Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
 
 ## History
 Older statements, replaced by the sections above.
 - Critic first design (`6e242b8`, 27 Nov): one repair call, rolled back if QA failed or the verdict got worse. `7af02f6` replaced it with 2 rounds and keep-best.
 - 25 Nov remakes of the three sample topics (`26a63bd` Earth, `40825ee` battery, `76ce5d2` volcano) were replaced by the round 3 restore `51cb0b7`. The restored set is the 17 Nov round 3 version, `342b0e0`.
-- Older test counts, all superseded: 150 to 302 pytest and 227 to 337 `npm test` between 12 and 26 Nov. Current counts are at the top. The catalogue was 65 props and 7 environments at task 4; it is now 74 and 14.
+- Older test counts, all superseded: 150 to 302 pytest and 227 to 337 `npm test` between 12 and 26 Nov. Current counts are at the top. The catalogue was 65 props and 7 environments at task 4; it is now 74 and 14 (superseded: 156 props and 16 environments on 15 Dec, counted in `kit/catalog.json`).
 - Older push note (`origin/main` at `7ae363f`): replaced by the "Pushed" line at the top.
 - Storyboard repair default: 2, then 1 (`9b6f05a`, 26 Nov), then 2 again (`ce6ca4c`, 30 Nov). Same commit `9b6f05a`: the "1 or 2 supporting props per scene" rule was removed and one-video recipes left `show_system.md`.
 - Ground life in a space shot was a story-rule error (`44dfb5d`) before it became a warning. Brain `glow` and house `glow` were renamed `pulse` and `lit`. Video tail was 0.4 s and bottom safe area 24 percent before `eabff15`.

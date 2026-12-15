@@ -1,6 +1,6 @@
 # PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30; music, writing and voice added 2026-12-01)
 
-Read this first. Then `STATUS.md` (last updated 1 Dec). The "Where things stand" section below was checked on 30 Nov; its "(1 Dec: ...)" notes say what has changed since.
+Read this first. Then `STATUS.md` (last updated 15 Dec 2026). The "Where things stand" section below was checked on 30 Nov and got an overnight block on 15 Dec; its "(1 Dec: ...)" notes say what changed by 1 Dec.
 
 ## The goal (from Jacob's decisions, not invented here)
 
@@ -34,6 +34,10 @@ Read this first. Then `STATUS.md` (last updated 1 Dec). The "Where things stand"
 - No way to supply topics. Six topics were in `queue/pending/` from 12 Nov. On 1 Dec, `22bfb3e` moved the four made sample topics and "black hole bends light" (known to need props) to `queue/samples/`, and `40117e8` added the five topics Jacob picked. `queue/pending/` now holds those five and "what if the sun vanished for a week" from 12 Nov (`85c3f42`). There is no topic suggester and no warning when the queue runs low. The Pexels repo has both.
 - No real cost per video exists yet, because no paid run has been made. The pipeline now records and shows the cost of every paid call (`Cost for this video` in `review.md`), so the first paid run, which needs Jacob's yes, gives the real number. Until then, the estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) now has a picture critic estimate too (`fa077bd`, ESTIMATE rows): about $0.35 typical and about $1.62 worst case, both with the storyboard. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
 - Nothing posts to Instagram or Facebook.
+
+**Overnight 14-15 Dec 2026 (source: `git log`, `OVERNIGHT.md`; 10 local commits, none pushed):**
+- Done: cut repairs per video (`d8bacb5`); category kits and richer menu lines (`32988c1`); missing-prop tool `tools/props_wanted.py` (`67c837c`, fix `7a3acdc`); out-of-frame arrow check in QA (`ede9497`); storyboard reviewer sees prop menu lines (`9dd3d27`); open reviewer problems no longer fail the run after the last repair (`c8ad144`); props `4e38481`, `0fde1f8`, `781fbd5` (catalogue now 156 props, counted 15 Dec, so the "74 prop files" line above is superseded); thermometer video remade (see STATUS.md).
+- Bubbles video remake made (see STATUS.md). The story.stillness and "sentence has no visible change" story-rule errors are the top remaining first-try error cause; left for Jacob. The stale "Picture check (QA): warn" loudness line in `review.md` (-20.1 LUFS shown, final file is -16 LUFS); both remake videos show the same stale loudness line (bubbles -20.3 shown, final -15.9). The real paid cost and time run needs Jacob (Phase C). The full `npm test` was not rerun clean overnight (low free memory); pytest 475 passed and node props/catalogue/bubble tests 375 passed on 15 Dec.
 
 **Out of date or inconsistent (docs, not code):**
 - `STATUS.md` ends on 17 Nov. (1 Dec: fixed in `3240efd`.)
@@ -99,7 +103,7 @@ Not part of Phase B. Kept on the list:
 Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 
 ### Phase C: one paid API run (Jacob runs it)
-1. Prepare the single command and a cost estimate that includes the critic (DECISIONS items 7 and 7a, still to do). Jacob runs it at the `!` prompt.
+1. Prepare the single command and a cost estimate that includes the critic (DECISIONS items 7 and 7a, still to do). Jacob runs it at the `!` prompt. Still open on 15 Dec: the real cost and time run needs Jacob. Note: `c8ad144` changed the last storyboard repair. If the board passed the code check and has no central gap, the run carries on with the reviewer's open problems as notes instead of failing.
 2. Measure the real cost per call from `writer.json` and the critic's cost lines. Compare it with files mode on the same topic.
 3. Optional, prepared but not run: Haiku for the script and fact check with Sonnet for the show (7a option b), and Haiku for everything (7a option c).
 - Done when: there is a measured cost per video, and Jacob has chosen a model mix that fits the $30 budget (see "Money").
@@ -123,7 +127,7 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 1. **Schedule:** add a `cron` to `produce.yml` at the cadence Jacob chooses (Q4). Keep it away from the Pexels run times, and keep the no-push-on-run-morning rule.
 2. **Publishing:** keep private uploads with manual publishing, or switch to scheduled public publishing (Q3). Truly hands-off needs the second option. It is also the riskiest one, because nobody looks at a video before viewers do.
 3. **Topic supply:** port the Pexels repo's queue-low warning and its topic suggester (a GitHub issue with checkboxes, then an "add-to-queue" label). Ask it for topics the catalogue can show.
-4. **Missing props:** a regular Claude Code session builds the most-requested items from `queue/needs-props/`, using the "build a missing mechanism" prompt in `docs/ASKING-CLAUDE.md` (item 7c).
+4. **Missing props** (tool half done 15 Dec: `67c837c`, `7a3acdc`; first build was the bubble morphs, `781fbd5`): a regular Claude Code session builds the most-requested items from `queue/needs-props/`, using the "build a missing mechanism" prompt in `docs/ASKING-CLAUDE.md` (item 7c).
 5. **Safety nets:** an Anthropic spending limit, a GitHub issue when a run fails or every topic needs props, and a weekly look at `review.md` critic lines.
 - Done when: the channel posts on schedule for a few weeks, and Jacob's only jobs are ticking topics and the occasional prop session.
 
@@ -157,6 +161,7 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 
 ## Small leftovers (not blocking the path)
 
+- OPEN (15 Dec, from `OVERNIGHT.md`): decide what to do about story.stillness and "sentence has no visible change" errors (Jacob); fix the stale "Picture check (QA): warn" loudness line in `review.md`; check the bubbles "balance" shot arrow that runs off the right edge.
 - POSTPONED (Jacob, 2 Dec; do not start until asked): fix the hail pictures, starting from `shows/hail-v2` (local only), which Jacob rated clearly better than version 3.
 
 - The -16 and -20 LUFS comparison files and the Kokoro sample (DECISIONS items 3 and 5).
@@ -206,7 +211,7 @@ A video is a `show.json`: a list of **shots**. Each shot picks an **environment*
 
 ## Tasks
 
-Status is tracked in STATUS.md (last updated 1 Dec); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
+Status is tracked in STATUS.md (last updated 15 Dec 2026); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
 
 | # | Task | Who | Working means | Status (30 Nov) |
 |---|---|---|---|---|
