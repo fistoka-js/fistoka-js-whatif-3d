@@ -49,8 +49,9 @@ KITS = {
                          "volcano magma_chamber rock terrain iceberg island",
     "water and ocean": "ocean_surface river waterfall puddle water_drop glass_of_water ship submarine fish shark "
                        "whale coral octopus octopus_swim",
-    "plants and food": "tree flower leaf seed_sprout mushroom apple bread_loaf egg popcorn marshmallow crop_field",
-    "animals": "chameleon bird dinosaur cat dog bee ant spider butterfly snake frog elephant penguin owl mouse",
+    "plants and food": "tree flower leaf seed_sprout mushroom apple bread_loaf egg popcorn marshmallow crop_field cactus",
+    "animals": "chameleon bird dinosaur cat dog bee ant spider butterfly snake frog elephant penguin owl mouse "
+               "bat cow turtle",
     "human body": "person crowd brain heart eye skeleton_bone tooth lungs stomach kidney neuron muscle skin_layers "
                   "hand ear nose blood_cell",
     "micro and chemistry": "virus cell dna bacteria atom molecule lattice crystal salt_crystal ice_cube bubble "
@@ -58,8 +59,9 @@ KITS = {
     "physics and energy": "magnet wave light_wave mirror lens prism pendulum spring sound_wave_speaker tuning_fork "
                           "pipe_flow steam_plume fire sparks lightbulb battery wire tuner thermometer bullet",
     "tech and machines": "car plane gear phone laptop computer_chip bomb_blast hair_dryer telescope solar_panel wind_turbine microscope hot_air_balloon",
-    "everyday objects": "clock coin_stack scale_balance toothpaste_tube candle",
-    "buildings and places": "city house bridge roman_arch pantheon_dome harbor_pier concrete_cross_section",
+    "everyday objects": "clock coin_stack scale_balance toothpaste_tube candle hammer magnifying_glass",
+    "kitchen and home": "stove cooking_pot frying_pan kettle refrigerator table chair",
+    "buildings and places": "city house bridge roman_arch pantheon_dome harbor_pier concrete_cross_section road tent ice_glaze",
     "diagrams and effects": "ball box arrow beam ring particles bars gauge layer_stack shield_dome debris",
 }
 KITS = {k: v.split() for k, v in KITS.items()}

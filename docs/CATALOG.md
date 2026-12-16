@@ -2461,6 +2461,299 @@ Animatable with `set` (also usable as a starting value):
 - `run` 0..1, default 0: leg cycle strength: 0 = feet still, 1 = full scamper (run pose never goes below 0.4)
 - `breathe` 0..1, default 0.5: how much the body gently rises and falls
 
+### cooking_pot
+
+A steel cooking pot (stockpot or saucepan), optional lid; liquid level and simmer animate. Sits on a burner.
+
+Notes: Opaque: the liquid shows only from above or three-quarter, not from the side. Level 0 = empty (no liquid drawn). With the lid on you see no liquid or bubbles; at simmer above 0.55 the lid rattles and a little steam leaks at the rim. Steam is a soft glow, easy to miss on a bright background. Not included: stove, flame, food pieces, scorch marks. The saucepan handle points along +x (rotate to turn it); the pot body stays centred on `at`. Sits on a flame_burner tripod at y 1.0 (bunsen), 0.9 (lamp), 0.67 (candle) x burner size, pot size 0.5 to 0.6; on a gas stove at y 0.405 over a burner (x +-0.25), size 0.42 (stockpot) or 0.5 (saucepan).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d3d9e0" | pot and lid steel |
+| `liquid` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#4aa8e8" | liquid colour (water blue, soup red or orange) |
+| `kind` | one of: stockpot \| saucepan; default "stockpot" | stockpot = tall, two side loops; saucepan = shallow, one long dark handle |
+| `lid` | one of: off \| on \| ajar; default "off" | off = open, liquid visible; on = closed; ajar = tilted, steam escapes |
+
+Animatable with `set` (also usable as a starting value):
+
+- `level` 0..1, default 0.7: liquid height: 1 = nearly full, 0 = boiled dry (no liquid)
+- `simmer` 0..1, default 0: 0 = still and no steam, 0.3 = few bubbles, 1 = rolling boil with steam
+
+### frying_pan
+
+A frying pan with handle; optional oil or fried egg. Animate "heat" (base glows) and "cook" (egg sets).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#34363d" | pan metal colour (the handle stays black) |
+| `contents` | one of: empty \| oil \| egg; default "empty" | empty pan; a thin film of oil; or a fried egg (sunny side up) in oil |
+
+Animatable with `set` (also usable as a starting value):
+
+- `heat` 0..1, default 0: heat of the base (0 = cold metal, 1 = glowing orange-red floor and a warm glow round the base)
+- `cook` 0..1, default 1: egg white only (contents "egg"; no effect otherwise): 0 = raw, clear and glossy, 1 = set, opaque white
+
+### kettle
+
+A kettle, stovetop or electric, with steam puffing from the spout. For boiling, heat, tea, evaporation.
+
+Notes: Steam is drawn as soft white puffs above the spout; the size box includes their reach, so the kettle itself fills only about 60% of the box height. The lid is closed; no water level or whistle. Steam 0 = none.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#cdd5de" | kettle body colour (steel grey by default) |
+| `kind` | one of: stovetop \| electric; default "stovetop" | stovetop: round steel kettle on a burner ring; electric: tall jug on a power base |
+
+Animatable with `set` (also usable as a starting value):
+
+- `steam` 0..1, default 0.6: steam from the spout (0 = none, 0.5 = gentle puffs, 1 = thick tall plume)
+- `heat` 0..1, default 0.6: heating (0 = cold burner ring or dark base light; 1 = red-orange hot ring, or lit blue base light)
+
+### stove
+
+A kitchen stove top with 4 burners, each glowing or flaming on its own. For cooking, boiling, heat, energy.
+
+Notes: About 1 wide, 0.8 deep and 0.26 high to the cooking surface (gas adds a grate to about 0.405). Front is +z (rotate to turn it). Burner heat is 0 (cold) to 1 (full); each burner and its knob move together. The four burners are at about x -0.25 and 0.25 (of the 1.0 width) at the back and front. The induction glow is a stylised heat marker; real induction glass stays dark and the pan heats. There is NO pot, pan, water or steam: add a beaker, ball or steam_plume prop above a burner for those.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d8dce2" | colour of the cooker body (enamel or steel) |
+| `kind` | one of: gas \| electric \| induction; default "gas" | gas = blue flames on a grate; electric = red coil; induction = black glass with stylised glowing rings, a heat cue only (real induction glass stays dark: the magnetic field heats the pan, not the glass) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `back_left` 0..1, default 0: heat of the back left burner (0 = off and cold, 1 = full)
+- `back_right` 0..1, default 0: heat of the back right burner (0 = off and cold, 1 = full)
+- `front_left` 0..1, default 0: heat of the front left burner (0 = off and cold, 1 = full)
+- `front_right` 0..1, default 0: heat of the front right burner (0 = off and cold, 1 = full)
+
+### refrigerator
+
+A fridge whose door swings open on cold lit shelves of food. Animate "open". For cold, food, kitchens.
+
+Notes: Stands on the ground, upright, front facing the camera. The door is hinged on the LEFT edge (as the viewer sees it) and swings out toward the camera, so a fully open door sticks out about as far as the fridge is wide, beyond the prop's own box: leave room on the left and front, and a three-quarter camera from the right shows the inside best. Opening turns the interior lamp on and lets a few puffs of cold air drift out the bottom of the opening. Styles: top_freezer (small freezer door above the fridge door, two separate hinges), single (tall one-door fridge), mini (small under-counter cube). Inside are 1 to 3 glass-style shelves, a vegetable drawer (not on mini), and door shelves with bottles; stock empty|sparse|full changes only the food. It does NOT show temperature numbers, ice forming, a working compressor or food changing; the freezer has tubs, bags and trays but no visible frost.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#7ccfc2" | outer body and door colour (the inside is always icy white-blue) |
+| `style` | one of: top_freezer \| single \| mini; default "top_freezer" | top_freezer = two doors (small freezer on top); single = tall one-door fridge; mini = small cube fridge |
+| `stock` | one of: full \| sparse \| empty; default "full" | how much food is inside: full, about half the slots, or empty shelves |
+
+Animatable with `set` (also usable as a starting value):
+
+- `open` 0..1, default 0: the fridge door (the only door on single and mini): 0 = shut, 1 = swung wide open (about 112 degrees)
+- `freezer_open` 0..1, default 0: the small top freezer door, top_freezer style only (ignored on single and mini): 0 = shut, 1 = wide open
+
+### road
+
+A two-lane street with curbs: dry, wet or icy; glaze freezes it. For cars, skids, rain, ice.
+
+Notes: Long and flat: the longest side (x) is the size, so the whole street, curbs and sidewalks included, is only about 0.55 x size across. A car, truck or bus at size about 0.2 x the road size fits one lane when its long side lies along x and it stands on the black road, not the sidewalk. Not a junction or a curve; no cars, signs or lights included. Wet and icy shine is a faked sky reflection, strongest at low camera angles and subtle from straight above; cars on it are not mirrored.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#3d4047" | road surface colour (asphalt); wet adds a mottled dark sheen |
+| `look` | one of: dry \| wet \| icy; default "dry" | dry matte asphalt, wet dark asphalt with a mottled, faintly shiny sky sheen, or icy (fully glazed, same as glaze 1) |
+| `lines` | one of: white \| yellow \| none; default "white" | colour of the centre dashes and edge lines |
+
+Animatable with `set` (also usable as a starting value):
+
+- `glaze` 0..1, default 0: ice sheet over the road and sidewalks: 0 none, 0.5 patchy, 1 fully glazed; smooth. With look icy it stays fully glazed
+
+### ice_glaze
+
+Thin shiny ice film on a road, slab or leaf: freeze 0..1 grows it, melt 0..1 turns it into wet sheen.
+
+Notes: A flat sheet of ice lying on a surface (black ice, frost on a leaf, glazed pavement), not a block (use ice_cube) and not hanging icicles. "freeze" 0 = bare surface, 1 = fully glazed and thick. "melt" 0 = no melting, 1 = all ice gone, only the dark wet sheen with water beads left where the ice was (melt does nothing while freeze is 0). Ice melts as holes opening anywhere, not from the edge. No rain, steam, snow or icicles: add other props for those. The surface is part of the prop (a leaf, road or slab, not any other thing).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `kind` | one of: road \| slab \| leaf; default "road" | surface under the ice: road (asphalt), slab (concrete paving), leaf (green leaf with a stem) |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | tint of the surface (multiplies its painted colours; leave unset for the natural look) |
+| `ice` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#a6dcff" | tint of the ice film (pale blue by default) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `freeze` 0..1, default 1: 0 = bare surface, 0.3 = scattered clear patches, 1 = one full thick glaze
+- `melt` 0..1, default 0: 0 = no melting, 0.5 = holes open and the ice thins, 1 = all ice gone, wet glossy sheen remains
+
+### tent
+
+A camping tent with a door flap that swings open. Animate "door". For camping, shelter, outdoors, night talk.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#e8742a" | tent body colour |
+| `accent` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2f7f9e" | door flap colour |
+| `shape` | one of: ridge \| cabin; default "ridge" | A-frame tent with sloping sides, or cabin tent with upright walls and a roof |
+
+Animatable with `set` (also usable as a starting value):
+
+- `door` 0..1, default 0: door flap (0 = shut, 1 = swung open about 115 degrees to the left, dark doorway visible)
+
+### cactus
+
+Pleated spiny desert cactus: saguaro with arms or round barrel, optional flowers. Animate water, bloom.
+
+Notes: Spines are short, pale and the same on every kind; the plant stands still (only the flowers sway very slightly). Arms 1 and 2 point left and right in the front view, arms 3 and 4 point toward and away from the camera; rotate the prop to turn them. It cannot show a cut-open stem, roots or the inside.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#4b8f57" | body colour (blue-green) |
+| `kind` | one of: saguaro \| barrel; default "saguaro" | tall saguaro column with arms, or a short round barrel cactus |
+| `arms` | whole number 0..4; default 2 | saguaro only: number of upturned arms (0 = a plain column); ignored for barrel |
+| `flowers` | true or false; default false | flowers on the top of the trunk and arm tips (barrel: a ring on top); they need "bloom" to open |
+| `flower_color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#fff3dc" | petal colour (saguaro white; barrel flowers are often yellow) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `water` 0..1, default 1: how full of water (1 = plump, shallow pleats; 0 = shrunken, deep folds, about 30 percent thinner)
+- `bloom` 0..1, default 1: flowers (needs flowers: true; 0 = small closed buds, 1 = wide open); no effect without flowers
+
+### turtle
+
+A toy-style sea turtle or land tortoise; flippers paddle or legs walk, head can pull into the shell.
+
+Notes: Faces right (+x), side on. Stays on the spot: "move" only animates the limbs (paddle or walk) and does not carry it anywhere, so for a journey set the prop position or use travel in the shot; "hide" pulls the head in. The sea kind floats (lift it, y about 0.7, above a floor); the land kind stands on the ground. In a land turtle "hide" also tucks the legs under the shell; a real sea turtle cannot do this, so the sea hide is a stylised head tuck (flippers fold back) - fine for a cartoon, not for a claim about real behaviour.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | colour of the shell top (default: olive for sea, brown for land) |
+| `kind` | one of: sea \| land; default "sea" | sea: flat shell and flippers; land: high dome and stumpy legs |
+
+Animatable with `set` (also usable as a starting value):
+
+- `move` 0..1, default 0.5: swim or walk effort: 0 = limbs at rest, 1 = full strokes / steps
+- `hide` 0..1, default 0: head pulled into the shell: 0 = head out, 1 = head inside (land: legs tuck too)
+
+### cow
+
+A cow standing in a field. Animate "graze" (head down to eat) and "swish" (tail swing). It stays put.
+
+Notes: Faces +x (rotate it to turn it). Does not walk or moo. The patch pattern differs for each prop id, but is fixed for the whole show.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#1f1b1a" | colour of the patches (coat "patched") or of the whole coat (coat "solid") |
+| `coat` | one of: patched \| solid; default "patched" | patched = white with big patches (dairy cow); solid = one colour all over, lighter belly and legs |
+| `horns` | true or false; default false | short horns |
+
+Animatable with `set` (also usable as a starting value):
+
+- `graze` 0..1, default 0: head position: 0 = head up looking ahead, 1 = head down, nose by the grass, chewing
+- `swish` 0..1, default 0.5: tail swing: 0 = hangs still, 1 = wide side-to-side swish
+
+### bat
+
+A cartoon bat with flapping wings, flying or hanging upside down. Good for night, caves, mammals.
+
+Notes: Flies in place toward +x. Wing beat speed is fixed (about 1.5 beats a second); "flap" sets how big the beat is and "spread" opens or folds the wings. No sound waves, no branch or cave; pair it with another prop for those.
+
+Floats: flying floats; hanging is upside down and not placed on the ground (it needs something to hang from)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent) | fur colour; default is brown (fruit) or slate grey (big-eared) |
+| `species` | one of: fruit \| big-eared; default "fruit" | fruit = fox face and round ears; big-eared = small head, huge ears |
+| `pose` | one of: flying \| hanging; default "flying" | flying = wings out in flight; hanging = upside down, head down (set spread low to fold the wings around it) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `flap` 0..1, default 1: wing beat size: 0 = wings held still, 1 = full beat (the beat speed is fixed). Hanging only shivers a little
+- `spread` 0..1, default 1: wings: 0 = folded against the body, 1 = fully open
+
+### hammer
+
+A claw hammer. Animate "swing" 0..1 to raise it and bring it down about the handle end (builders, impact).
+
+Notes: Swings in its own left-right/up-down plane: from the front the head goes from the left (back-swing) over the top to the right (strike, face down); use rotate [0,y,0] to turn that plane. The size box covers the whole swing, so it looks about half the size of other props: use size 1.5 to 2. It does not hit or move anything and has no sound, impact flash or nail.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "grey" | colour of the steel head (the "color" action recolours the head only) |
+| `handle` | one of: wood \| rubber \| fiberglass; default "wood" | wood handle, black rubber grip on steel, or yellow fibreglass with a rubber grip |
+
+Animatable with `set` (also usable as a starting value):
+
+- `swing` 0..1, default 0.33: 0 = cocked back (leaning 45 deg away from the face), 0.33 = upright, 1 = struck: handle level, face down. Turns about the handle end
+
+### magnifying_glass
+
+A magnifying glass with clear lens, rim and handle; a gentle glint slides over the lens. For looking closely.
+
+Notes: Hovers in the air (not on the floor), faces the viewer, handle down to the right. It does not magnify or distort anything behind it; point at the thing to examine with a label or place it next to it. The glint streaks and sparkle are drawn on the glass and drift slowly by themselves; the lens sways a little left and right.
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d9a21b" | colour of the rim and ferrule (and of the whole handle for kind plastic) |
+| `kind` | one of: classic \| plastic; default "classic" | classic: thin rim, dark wooden handle; plastic: chunky rim and handle, all in color |
+
+Animatable with `set` (also usable as a starting value):
+
+- `glint` 0..1, default 0.75: brightness of the glint streaks and sparkle on the lens: 0 none, 1 strong
+- `sweep` 0..1, default 0.3: where the glint sits across the lens: 0 upper left, 1 lower right (dims at the very edges)
+
+### chair
+
+A chair: plain wooden kitchen chair or swivel office chair. It can spin and tilt back. For seating, balance.
+
+Notes: Seat top is about half the chair's height; the back is the other half; it faces the viewer's side (+z) at rest. look 'wooden': four legs, rails, slatted back; tilt tips the whole chair back on its rear legs (about 14 degrees at 1). look 'office': five-star base with wheels, gas column, padded seat, back and two arms; tilt reclines only the backrest (about 25 degrees at 1). spin turns the whole chair one full turn about its vertical axis (0 to 1 = 0 to 360 degrees). No person, no cushion on the wooden chair, no height adjustment; it does not move by itself. Frame it medium and take care it is not hidden behind other props.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `look` | one of: wooden \| office; default "wooden" | 'wooden' kitchen chair or 'office' swivel chair |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b57b45" | wood colour (wooden) or seat, back and arm-pad colour (office; left at the default it is dark blue); the office frame stays dark grey |
+
+Animatable with `set` (also usable as a starting value):
+
+- `spin` 0..1, default 0: turn about the vertical axis: 0 = facing front, 1 = one full turn
+- `tilt` 0..1, default 0: wooden: tips back on its rear legs; office: backrest reclines (0 = upright, 1 = fully back)
+
+### table
+
+Kitchen table or lab bench with a flat top to stand props on. Animate "drawer" (slides open).
+
+Notes: Top surface height above the floor, in table sizes (size 1 = the 1 wide side): kitchen 0.58, lab 0.50. To stand a prop on it, give the prop the table x and z and set its y to the top height times the table size (a prop on a ground stands with its base at its y), e.g. size 0.8 kitchen: y 0.464. Keep the prop smaller than the top: kitchen top is 1.0 wide x 0.62 deep, lab top 1.0 wide x 0.46 deep (x table size). The drawer opens toward the viewer (+z, front). The table does not move by itself, it has no sink, taps or gas points, and the default wood colour suits the kitchen; for a lab try color #2a2e33.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `look` | one of: kitchen \| lab; default "kitchen" | kitchen = wooden table with four tapered legs, lab = bench with steel frame and a lower shelf |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#b9854f" | wood of the kitchen table, or the worktop of the lab bench (frame stays grey) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `drawer` 0..1, default 0: the drawer in the front edge (0 = shut, 1 = pulled out about a quarter of the table depth)
+
 ## Environments
 
 ### space
