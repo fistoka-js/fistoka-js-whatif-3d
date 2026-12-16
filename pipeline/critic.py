@@ -212,7 +212,8 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
         board = None
     if not isinstance(board, dict):
         board = None
-    system = writer.show_system_prompt(catalog_text.load_catalog(), board, json.loads(old_text))
+    cat = catalog_text.load_catalog()
+    system = writer.show_system_prompt(cat, board, json.loads(old_text))
     try:
         reply = complete(system, user, purpose=purpose,
                          max_tokens=writer.SHOW_MAX_TOKENS, images=[p for _, p in shots])
@@ -220,7 +221,7 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
             record(reply)
         base = json.loads(old_text)
         # layout fix: the reply may be a patch of the show it was given; a content repair answers with the whole show
-        show = writer.normalise_show(writer.apply_show_reply(reply.text, base if layout else None), base.get("title", ""))
+        show = writer.normalise_show(writer.apply_show_reply(reply.text, base if layout else None), base.get("title", ""), cat)
     except (writer.BadReply, writer.llm.LlmError) as e:
         if record and getattr(e, "reply", None) is not None:   # refused or cut off: billed all the same
             record(e.reply)

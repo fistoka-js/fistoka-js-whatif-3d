@@ -1085,3 +1085,18 @@ def test_a_content_repair_is_still_the_whole_show_and_a_patch_there_is_not_merge
                        lambda f: seen.append(json.loads((f / "show.json").read_text())) or {"ok": True, "errors": []},
                        {}, {"sentences": [], "transitions": []}, WORDS, purpose="critic-repair", qa_findings=[], layout=False)
     assert "shots" not in seen[0]
+
+
+def test_a_repair_passes_the_catalogue_to_normalise_show(tmp_path, monkeypatch):
+    from pipeline import catalog_text
+    d = make_show(tmp_path)
+    real = critic.writer.normalise_show
+    seen = []
+
+    def record(show, title, cat=None):
+        seen.append(cat)
+        return real(show, title, cat)
+
+    monkeypatch.setattr(critic.writer, "normalise_show", record)
+    assert _repair(d, json.dumps({"title": "T", "shots": [{"id": "z"}]}), False) is None
+    assert seen == [catalog_text.load_catalog()]
