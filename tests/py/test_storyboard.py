@@ -477,6 +477,28 @@ def test_code_check_on_text_timing_and_names(tmp_path):
     assert junk["sentences"] == [] and writer.storyboard_problems(junk, words, cat)
 
 
+def test_beats_are_kept_cleaned_and_shown(tmp_path):
+    from types import SimpleNamespace
+    fake_voice(SCRIPT, tmp_path, None)
+    words = words_of(tmp_path)
+    beat = {"phrase": "the oceans", "actor": "planet", "receiver": "moon", "steps": "shrink to 0.9, hold 0.2 s"}
+
+    def edit(b, w):
+        b["sentences"][1]["beats"] = [beat, "junk", {"phrase": 5}]
+        b["sentences"][2]["beats"] = "nope"
+    board = writer.normalise_storyboard(Board(edit)(tmp_path))
+    assert board["sentences"][1]["beats"] == [beat, {"phrase": "5", "actor": "", "receiver": "", "steps": ""}]
+    assert board["sentences"][0]["beats"] == [] and board["sentences"][2]["beats"] == []
+    rows = writer.storyboard_text(board).splitlines()
+    rows = [r for r in rows if '"objects"' in r]
+    assert '"beats"' in rows[1] and sum('"beats"' in r for r in rows) == 1
+    run = SimpleNamespace(storyboard={"board": board, "verdict": "pass", "repairs": 0, "notes": [], "fresh": True},
+                          draft={"title": "t"}, topic="t")
+    assert '- Key moment on "the oceans": planet -> moon: shrink to 0.9, hold 0.2 s' in writer.storyboard_md(run, words)
+    board["sentences"][1]["beats"] = [dict(beat, receiver="")]
+    assert '- Key moment on "the oceans": planet: shrink to 0.9, hold 0.2 s' in writer.storyboard_md(run, words)
+
+
 CIRCUIT_WORDS = [{"text": t, "start": i * 0.5, "end": i * 0.5 + 0.4} for i, t in enumerate(
     "The battery pushes current around. The bulb lights up hot. It glows for hours. Comment your answer below.".split())]
 

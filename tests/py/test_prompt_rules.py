@@ -143,6 +143,14 @@ def test_review_checks_picture_matches_words():
 
 
 
+def test_key_moments_flow_from_storyboard_to_show():
+    once(BOARD, "KEY MOMENTS: mark the 1 to 3 biggest moments of the whole video")
+    once(BOARD, "The beats surround the sentence's \"change\" and never replace it.")
+    once(BOARD, '"beats": [{"phrase": "...", "actor": "...", "receiver": "...", "steps": "..."}]')
+    once(writer.read_prompt("show_storyboard.md"), 'Each entry of its "beats" is carried out with step 6b')
+    once(SHOW, 'For the key moments the storyboard marks in "beats"')
+
+
 def test_catalogue_text_carries_the_relocated_facts():
     """The facts moved out of the show prompt reach the model through the catalogue notes."""
     from pipeline import catalog_text

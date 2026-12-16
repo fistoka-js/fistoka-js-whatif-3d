@@ -1226,7 +1226,9 @@ def normalise_storyboard(obj):
                       "texts": [{"words": _text(t.get("words")), "starts": _text(t.get("starts")),
                                  "ends": _ends(t.get("ends"))} for t in _dicts(s.get("texts"))],
                       "flows": [{k: _text(f.get(k)) for k in ("what", "by", "from", "to")}
-                                for f in _dicts(s.get("flows"))]})
+                                for f in _dicts(s.get("flows"))],
+                      "beats": [{k: _text(b.get(k)) for k in ("phrase", "actor", "receiver", "steps")}
+                                for b in _dicts(s.get("beats"))]})
     ending = obj.get("ending") if isinstance(obj.get("ending"), dict) else {}
     return {"hook": _text(obj.get("hook")), "answer": _text(obj.get("answer")), "hero": _text(obj.get("hero")),
             "summary": _text(obj.get("summary")),
@@ -1242,7 +1244,8 @@ def storyboard_text(board):
     head = [f"  {j(k)}: {j(v)}," for k, v in board.items() if k != "sentences"]
     def plain(o):
         return o if o["missing"] else {k: v for k, v in o.items() if k not in ("missing", "stand_in", "central", "params", "must_change")}
-    rows = [f"    {j(dict(s, objects=[plain(o) for o in s['objects']]))}" for s in board["sentences"]]
+    rows = [f"    {j({k: v for k, v in dict(s, objects=[plain(o) for o in s['objects']]).items() if v or k != 'beats'})}"
+            for s in board["sentences"]]
     return "{\n" + "\n".join(head) + '\n  "sentences": [\n' + ",\n".join(rows) + "\n  ]\n}"
 
 
@@ -1494,6 +1497,8 @@ def storyboard_md(run, words):
             lines.append(f"- Text \"{t['words']}\" from \"{t['starts']}\" {ends}")
         for f in s["flows"]:
             lines.append(f"- Flow: {f['what']} along the {f['by']}, from {f['from']} to {f['to']}")
+        for bt in s.get("beats", []):
+            lines.append(f"- Key moment on \"{bt['phrase']}\": {bt['actor']}{' -> ' + bt['receiver'] if bt['receiver'] else ''}: {bt['steps']}")
         lines.append("")
     e = b["ending"]
     lines += ["## Ending", f"- Payoff (answers the hook): {e['closing_question']}", f"- Comment line: {e['comment_line']}",
