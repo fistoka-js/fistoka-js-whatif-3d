@@ -5,12 +5,14 @@
 // for the repair loop (overlays: every label, text and count with its times, for the writer's storyboard check).
 // The story rules (does the picture change with every sentence?) run when the show itself is valid; whether they run
 // without a flag is STORY_RULES_DEFAULT in tools/lib/story-rules.mjs. Their problems have paths starting with "story.".
+// The same flag also runs tools/lib/prerender-rules.mjs (story.leftover, story.ground-layer: errors that only validate.mjs reports).
 // Exit codes: 0 = ok (warnings allowed), 1 = errors, 2 = bad command.
 
 import { findShowDir, loadShow } from './lib/showfiles.mjs';
 import { formatProblem } from '../kit/engine/show.js';
 import { catalog } from '../kit/engine/registry.js';
 import { storyRules, STORY_RULES_DEFAULT } from './lib/story-rules.mjs';
+import { prerenderRules } from './lib/prerender-rules.mjs';
 
 const USAGE = 'USAGE: node tools/validate.mjs shows/<slug> [--json] [--story-rules | --no-story-rules]';
 
@@ -30,6 +32,9 @@ function main(argv) {
     const plain = ({ path, message, hint }) => ({ path, message, hint });
     errors.push(...r.errors.map(plain));
     warnings.push(...r.warnings.map(plain));
+    const pr = prerenderRules(show, catalog);
+    errors.push(...pr.errors.map(plain));
+    warnings.push(...pr.warnings.map(plain));
   }
   if (json) {
     // overlays: every label, text and count with its resolved times (a label/text/count ends with its shot), so the
