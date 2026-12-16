@@ -197,7 +197,7 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
     if layout:       # the writer's own qa-repair prompt; ORIGINAL is the spoken words (the script and beats are not kept here)
         user = writer.fill(writer.read_prompt("qa_repair_user.md"), ORIGINAL="THE WORDS:\n" + writer.words_block(words),
                            PREVIOUS=writer.compact_json(json.loads(old_text)),
-                           FINDINGS=writer._finding_lines(qa_findings or []))
+                           FINDINGS=writer._finding_lines(qa_findings or []), REPLY_FORMAT=writer.reply_format(True))
     else:
         user = writer.fill(writer.read_prompt("critic_repair_user.md"), WORDS=writer.words_block(words),
                            PREVIOUS=writer.compact_json(json.loads(old_text)), FAILED=bad, TRANSITIONS=trans,
@@ -218,7 +218,9 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
                          max_tokens=writer.SHOW_MAX_TOKENS, images=[p for _, p in shots])
         if record:
             record(reply)
-        show = writer.normalise_show(writer.parse_show_reply(reply.text), json.loads(old_text).get("title", ""))
+        base = json.loads(old_text)
+        # layout fix: the reply may be a patch of the show it was given; a content repair answers with the whole show
+        show = writer.normalise_show(writer.apply_show_reply(reply.text, base if layout else None), base.get("title", ""))
     except (writer.BadReply, writer.llm.LlmError) as e:
         if record and getattr(e, "reply", None) is not None:   # refused or cut off: billed all the same
             record(e.reply)

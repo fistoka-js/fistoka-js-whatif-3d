@@ -1041,3 +1041,47 @@ def test_a_layout_fix_whose_rebuild_crashes_in_the_last_round_rolls_back_and_reb
                                qa_ok=lambda: len(rebuilt) != 1, repairs=1)
     assert rebuilt == [1, 1, 1] and shots(d) == ["old"] and state["kept"] == 0       # the last rebuild is the rollback's
     assert "a layout fix could not be rebuilt: render broke" in state["rolled_back"]
+
+
+# ---- the layout fix may answer with only the changed shots; the content repair still answers with the whole show
+
+def _two_shot_show(d):
+    show = {"format": 1, "title": "T", "shots": [{"id": "one", "camera": {"move": "drift"}}, {"id": "two", "camera": {"move": "drift"}}]}
+    (d / "show.json").write_text(json.dumps(show))
+    return show
+
+
+def _repair(d, answer, layout):
+    return critic.repair_show(d, Fake(**{"critic-qafix": answer, "critic-repair": answer}), OK, {}, {"sentences": [], "transitions": []}, WORDS,
+                              purpose="critic-qafix" if layout else "critic-repair", qa_findings=[], layout=layout)
+
+
+def test_a_layout_fix_patch_is_merged_by_shot_id(tmp_path):
+    d = make_show(tmp_path)
+    show = _two_shot_show(d)
+    assert _repair(d, json.dumps({"changed_shots": [{"id": "two", "camera": {"move": "orbit"}}]}), True) is None
+    new = json.loads((d / "show.json").read_text())
+    assert [s["id"] for s in new["shots"]] == ["one", "two"] and new["shots"][1]["camera"] == {"move": "orbit"}
+    assert new["shots"][0] == show["shots"][0] and new["title"] == "T"
+
+
+def test_a_bad_layout_patch_is_no_usable_answer_and_keeps_the_show(tmp_path):
+    d = make_show(tmp_path)
+    _two_shot_show(d)
+    before = (d / "show.json").read_text()
+    why = _repair(d, json.dumps({"changed_shots": [{"id": "nope"}]}), True)
+    assert why.startswith("no usable repair answer") and (d / "show.json").read_text() == before
+
+
+def test_a_content_repair_is_still_the_whole_show_and_a_patch_there_is_not_merged(tmp_path):
+    d = make_show(tmp_path)
+    _two_shot_show(d)
+    assert _repair(d, json.dumps({"title": "T", "shots": [{"id": "z"}]}), False) is None
+    assert [s["id"] for s in json.loads((d / "show.json").read_text())["shots"]] == ["z"]
+    _two_shot_show(d)
+    # a patch is not a show: with no shots the checker (here a stand-in) would be handed a show without shots
+    seen = []
+    critic.repair_show(d, Fake(**{"critic-repair": json.dumps({"changed_shots": [{"id": "two"}]})}),
+                       lambda f: seen.append(json.loads((f / "show.json").read_text())) or {"ok": True, "errors": []},
+                       {}, {"sentences": [], "transitions": []}, WORDS, purpose="critic-repair", qa_findings=[], layout=False)
+    assert "shots" not in seen[0]

@@ -31,6 +31,7 @@ Exit codes: 0 show written (by the LLM or the fallback), 1 failed, 2 bad command
 3 topic needs props the catalogue lacks, 4 files mode is waiting for a reply file.
 """
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -516,6 +517,76 @@ def parse_show_reply(text):
     return obj
 
 
+FULL_REPLY = "Reply with the complete corrected show.json only: no code fence, no text before or after it."
+
+
+def reply_format(patch):
+    """The sentence that ends a repair prompt (its {{REPLY_FORMAT}}): ask for the changed shots (pipeline/prompts/
+    patch_reply.md) when there is a parsed show to merge them onto, else for the whole show."""
+    return read_prompt("patch_reply.md").strip() if patch else FULL_REPLY
+
+
+def apply_show_reply(text, base=None):
+    """The reply to a repair prompt, as a whole show. A reply with a "shots" key is a whole show and is used
+    as it is. Otherwise (with a base show to patch) it is a patch: {"changed_shots": [complete shots, each
+    replacing the shot with the same id], "dials": {name: complete dial}, "remove_dials": [names], "style":
+    {...}, "tail": number} (style and tail replace the whole field; kit/engine/show.js:69-70 checks them; format,
+    voice and title are not patchable). A bad patch raises BadReply, like a reply that is not JSON. base is never
+    changed."""
+    obj = parse_show_reply(text)
+    if "shots" in obj or base is None:
+        return obj
+    allowed = ["changed_shots", "dials", "remove_dials", "style", "tail"]
+    extra = sorted(set(obj) - set(allowed))
+    if extra:
+        raise BadReply(f'the patch has unknown key(s) {extra}; allowed: {json.dumps(allowed)[1:-1]}')
+    if "style" in obj and not isinstance(obj["style"], dict):
+        raise BadReply('"style" in the patch must be a complete style object')
+    if "tail" in obj and (isinstance(obj["tail"], bool) or not isinstance(obj["tail"], (int, float))):
+        raise BadReply('"tail" in the patch must be a number')
+    changed, dials, remove = obj.get("changed_shots", []), obj.get("dials", {}), obj.get("remove_dials", [])
+    if not isinstance(changed, list) or not all(isinstance(s, dict) for s in changed):
+        raise BadReply('"changed_shots" in the patch must be a list of complete shot objects')
+    if not isinstance(dials, dict) or not all(isinstance(d, dict) for d in dials.values()):
+        raise BadReply('"dials" in the patch must be an object of dial name -> complete dial object')
+    if not isinstance(remove, list) or not all(isinstance(n, str) for n in remove):
+        raise BadReply('"remove_dials" in the patch must be a list of dial names')
+    if not (changed or dials or remove or "style" in obj or "tail" in obj):      # a fix that only changes dials sends no shots
+        raise BadReply('the reply has no "shots" (the whole show), no "changed_shots", no "dials", no "remove_dials", no "style" and no "tail"')
+    if set(dials) & set(remove):
+        raise BadReply('a dial is both in "dials" and in "remove_dials"')
+    show = copy.deepcopy(base)
+    shots = show.get("shots")
+    if not isinstance(shots, list):
+        raise BadReply("there is no list of shots to apply the patch to")
+    at = {}
+    for i, s in enumerate(shots):
+        sid = s.get("id") if isinstance(s, dict) else None
+        if isinstance(sid, str):
+            at[sid] = None if sid in at else i          # None: two shots share this id, so the patch is ambiguous
+    seen = set()
+    for s in changed:
+        sid = s.get("id")
+        if not isinstance(sid, str) or sid not in at:
+            raise BadReply(f"changed shot id {sid!r} is not a shot of the show (to add, remove, reorder or rename shots, reply with the whole show)")
+        if at[sid] is None:
+            raise BadReply(f"shot id {sid!r} is used by two shots, so the patch cannot say which one it replaces")
+        if sid in seen:
+            raise BadReply(f"changed shot id {sid!r} appears twice in the patch")
+        seen.add(sid)
+        shots[at[sid]] = s
+    if dials or remove:
+        merged = show["dials"] if isinstance(show.get("dials"), dict) else {}
+        merged.update(dials)
+        for n in remove:
+            merged.pop(n, None)
+        show["dials"] = merged
+    for k in ("style", "tail"):
+        if k in obj:
+            show[k] = obj[k]
+    return show
+
+
 def parse_loose_json(text):
     """For script-type replies: strip fences, take the outermost {...} (as the old draft step did)."""
     raw = strip_fence(text)
@@ -554,9 +625,44 @@ def _fill_full_range(binding, spec):
         binding["to"] = [spec["min"], spec["max"]]
 
 
+def _lower_map(ids, reserved=()):
+    """old id -> lower-case id, for the ids with capitals whose lower-case form is a valid id, is not another id's
+    and is not in `reserved` (place slot names: a prop reference with a slot's name would mean the slot)."""
+    ids = {i for i in ids if isinstance(i, str)}
+    count = Counter(i.lower() for i in ids)
+    return {i: i.lower() for i in ids if i != i.lower() and count[i.lower()] == 1 and i.lower() not in reserved
+            and re.fullmatch(r"[a-z0-9][a-z0-9-]*", i.lower())}
+
+
+def lower_ids(show):
+    """The checker (kit/engine/show.js ID_RE) rejects capitals in shot and prop ids. Lower-case them, and every field
+    that names a prop id (never label text): a prop's from/to, an action's prop/toward/around/props, a camera's
+    focus. A lower-case form that would equal another id is left alone. Icon ids are not touched."""
+    shots = [s for s in show.get("shots") if isinstance(s, dict)] if isinstance(show.get("shots"), list) else []
+    dicts = lambda v: [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+    props = [p for s in shots for p in dicts(s.get("props"))]
+    slots = catalog_text.load_catalog().get("slots", {})     # the catalogue's copy of SLOTS (kit/engine/places.js:5)
+    pm, sm = _lower_map((p.get("id") for p in props), slots), _lower_map(s.get("id") for s in shots)
+    swap = lambda d, k, m: d.__setitem__(k, m[d[k]]) if isinstance(d.get(k), str) and d[k] in m else None
+    relist = lambda d, k: d.__setitem__(k, [pm.get(v, v) if isinstance(v, str) else v for v in d[k]]) if isinstance(d.get(k), list) else None
+    for s in shots:
+        swap(s, "id", sm)
+        if isinstance(s.get("camera"), dict):
+            relist(s["camera"], "focus")
+        for a in dicts(s.get("actions")):
+            for k in ("prop", "toward", "around"):
+                swap(a, k, pm)
+            relist(a, "props")
+    for p in props:
+        for k in ("id", "from", "to"):
+            swap(p, k, pm)
+
+
 def normalise_show(show, title, cat=None):
     """Fill the fixed top-level fields the model might get wrong (they are not creative choices), and fix two
-    slips the checker always rejects: a dial binding with no "to", and an action's "offset" beside its "at" phrase."""
+    slips the checker always rejects: a dial binding with no "to", and an action's "offset" beside its "at" phrase.
+    Capitals in shot and prop ids are lower-cased (lower_ids)."""
+    lower_ids(show)
     show["format"] = 1
     show["voice"] = {"audio": "voice.mp3", "words": "words.json"}
     if not isinstance(show.get("title"), str) or not show["title"].strip():
@@ -1035,6 +1141,7 @@ def show_step(run, complete, validate_fn, cat, words):
     original = show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board,
                                 (run.storyboard or {}).get("open_problems"))
     user, purpose = original, "show"
+    base = None          # the show a repair reply patches: set when the last reply parsed (None: the reply must be a whole show)
     max_rounds = int(run.settings["max_repairs"])
     for attempt in range(max_rounds + 1):
         if attempt:
@@ -1048,12 +1155,13 @@ def show_step(run, complete, validate_fn, cat, words):
             purpose = f"repair{attempt + 1}"
             continue
         try:
-            show = normalise_show(parse_show_reply(text), title, cat)
+            show = normalise_show(apply_show_reply(text, base), title, cat)
         except BadReply as e:
-            run.history.append(f"{purpose}: not valid JSON ({str(e)[:120]})")
+            run.history.append(f"{purpose}: unusable reply ({str(e)[:120]})")
             run.error_counts.append(None)
             errors_text = f"- reply: {e}. Reply with the JSON object only, starting with {{ and ending with }}."
             previous = text if len(text) < 60000 else text[:60000]
+            base = None
         else:
             (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False), encoding="utf-8")
             result = validate_fn(folder)
@@ -1067,10 +1175,12 @@ def show_step(run, complete, validate_fn, cat, words):
                                f"{len(blocking)} story problem(s)")
             errors_text = _error_lines(list(result.get("errors", [])) + blocking)
             previous = compact_json(show)
+            base = show
             # A prop the board did not plan gets its full line for the repair. With no new prop, the text, and so
             # the prompt cache, stays the same.
             system = show_system_prompt(cat, board, show)
-        user = fill(read_prompt("repair_user.md"), ORIGINAL=original, PREVIOUS=previous, ERRORS=errors_text)
+        user = fill(read_prompt("repair_user.md"), ORIGINAL=original, PREVIOUS=previous, ERRORS=errors_text,
+                    REPLY_FORMAT=reply_format(base is not None))
         purpose = f"repair{attempt + 1}"
     return None
 
@@ -1890,13 +2000,14 @@ def qa_step(run, complete, validate_fn, qa_fn, cat, words, show, sleep_fn=time.s
     user = fill(read_prompt("qa_repair_user.md"),
                 ORIGINAL=show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board,
                                           (run.storyboard or {}).get("open_problems")),
-                PREVIOUS=compact_json(show), FINDINGS=_finding_lines(qa.get("findings", [])))
+                PREVIOUS=compact_json(show), FINDINGS=_finding_lines(qa.get("findings", [])),
+                REPLY_FORMAT=reply_format(True))
     keep_old = lambda why: (run.history.append(f"qa-repair: {why}; kept the earlier show"),
                             (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False),
                                                               encoding="utf-8"))
     try:
         text = _ask(run, complete, show_system_prompt(cat, board, show), user, "qa-repair", SHOW_MAX_TOKENS)
-        new = normalise_show(parse_show_reply(text), title, cat)
+        new = normalise_show(apply_show_reply(text, show), title, cat)
     except (BadReply, llm.LlmError) as e:
         keep_old(f"no usable answer ({str(e)[:80]})")
         return show

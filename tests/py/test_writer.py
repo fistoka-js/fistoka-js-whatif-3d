@@ -1964,3 +1964,177 @@ def test_script_notes_utf16_file_is_decoded_and_nul_garbage_is_dropped(tmp_path,
     assert writer.script_notes() == "- caf\u00e9 note"
     (tmp_path / "script_notes.md").write_bytes(text.encode("utf-16-le"))                # no BOM: NULs, not injected
     assert writer.script_notes() == ""
+
+
+# ---------------------------------------------------------------- repairs that return only the changed shots
+
+def _base():
+    return {"format": 1, "title": "T", "dials": {"a": {"start": 0, "keys": []}, "b": {"start": 1, "keys": []}},
+            "shots": [{"id": "one", "props": [{"id": "p", "type": "moon"}]}, {"id": "two", "camera": {"move": "drift"}},
+                      {"id": "three", "actions": []}]}
+
+
+def _merge(reply, base=None):
+    return writer.apply_show_reply(json.dumps(reply), _base() if base is None else base)
+
+
+def test_patch_replaces_shots_by_id_in_place_and_leaves_the_base_alone():
+    base = _base()
+    new = {"id": "two", "camera": {"move": "orbit"}}
+    merged = _merge({"changed_shots": [{"id": "three", "actions": [1]}, new]}, base)
+    assert [s["id"] for s in merged["shots"]] == ["one", "two", "three"]
+    assert merged["shots"][1] == new and merged["shots"][2]["actions"] == [1]
+    assert merged["shots"][0] == base["shots"][0] and merged["shots"][0] is not base["shots"][0]
+    assert base == _base()                                        # never mutated
+
+
+def test_patch_dials_replace_add_and_remove():
+    base = _base()
+    merged = _merge({"changed_shots": [{"id": "one"}], "dials": {"a": {"start": 5, "keys": []}, "c": {"start": 2, "keys": []}},
+                     "remove_dials": ["b", "never-existed"]}, base)
+    assert merged["dials"] == {"a": {"start": 5, "keys": []}, "c": {"start": 2, "keys": []}}
+    assert base == _base()
+    only_dials = _merge({"remove_dials": ["a", "b"]})            # a dials-only fix sends no shots
+    assert only_dials["dials"] == {} and only_dials["shots"] == base["shots"]
+    assert _merge({"dials": {"a": {"start": 9, "keys": []}}})["dials"]["a"]["start"] == 9
+
+
+def test_patch_replaces_style_and_tail_whole():
+    base = _base()
+    merged = _merge({"style": {"accent": "red"}, "tail": 1.5}, base)
+    assert merged["style"] == {"accent": "red"} and merged["tail"] == 1.5 and merged["shots"] == base["shots"]
+    assert base == _base()
+
+
+def test_a_reply_with_shots_is_a_whole_show_and_no_base_means_whole_show():
+    whole = {"shots": [{"id": "x"}], "title": "T"}
+    assert _merge(whole) == whole
+    assert writer.apply_show_reply(json.dumps({"changed_shots": [{"id": "one"}]}), None) == {"changed_shots": [{"id": "one"}]}
+    assert writer.apply_show_reply('```json\n{"shots": []}\n```', _base()) == {"shots": []}
+
+
+@pytest.mark.parametrize("reply", [
+    {"changed_shots": [{"id": "nope"}]},                                  # unknown id
+    {"changed_shots": [{"id": "one"}, {"id": "one"}]},                    # duplicate id in the patch
+    {"changed_shots": [{"camera": {}}]},                                  # no id
+    {"changed_shots": [{"id": 3}]},                                       # id not a string
+    {"changed_shots": []},                                                # empty
+    {"changed_shots": {"id": "one"}},                                     # not a list
+    {"changed_shots": ["one"]},                                           # items not objects
+    {"dials": {}},                                                        # nothing to change
+    {"remove_dials": []},
+    {},
+    {"changed_shots": [{"id": "one"}], "dials": ["a"]},
+    {"changed_shots": [{"id": "one"}], "dials": {"a": 3}},
+    {"changed_shots": [{"id": "one"}], "remove_dials": "a"},
+    {"changed_shots": [{"id": "one"}], "remove_dials": [3]},
+    {"changed_shots": [{"id": "one"}], "dials": {"a": {}}, "remove_dials": ["a"]},
+    {"changed_shots": [{"id": "one"}], "title": "x"},                     # unknown key
+    {"changed_shots": [{"id": "one"}], "voice": "x"},                     # voice is not patchable
+    {"style": "red"},                                                     # style must be an object
+    {"tail": "2"},                                                        # tail must be a number
+    {"tail": True},
+])
+def test_a_bad_patch_raises_bad_reply(reply):
+    with pytest.raises(writer.BadReply):
+        _merge(reply)
+
+
+def test_a_patch_onto_a_base_with_a_repeated_or_missing_shot_list_is_bad():
+    twin = {"shots": [{"id": "one"}, {"id": "one"}]}
+    with pytest.raises(writer.BadReply, match="two shots"):
+        _merge({"changed_shots": [{"id": "one"}]}, twin)
+    with pytest.raises(writer.BadReply, match="no list of shots"):
+        _merge({"changed_shots": [{"id": "one"}]}, {"shots": "x"})
+    with pytest.raises(writer.BadReply):
+        writer.apply_show_reply("not json", _base())
+
+
+def test_show_step_patches_a_failing_show_and_asks_for_the_changed_shots(tmp_path):
+    fix = lambda folder: {"changed_shots": good_show(folder)["shots"][:2]}
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
+                                               "show": [broken_show], "repair": [fix]})
+    assert code == 0 and fake.purposes == ["script", "audit", "show", "repair1"]
+    assert "changed_shots" in fake.calls[-1].user and "{{" not in fake.calls[-1].user
+    assert "changed_shots" not in fake.calls[2].user
+    assert json.loads((folder / "show.json").read_text(encoding="utf-8")) == writer.normalise_show(good_show(folder), "x")
+    assert result(folder)["repairs"] == 1 and result(folder)["show"] == "llm"
+
+
+def test_show_step_after_a_reply_that_is_not_json_asks_for_the_whole_show(tmp_path):
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
+                                               "show": ["Here is your show! {oops"], "repair": [good_show]})
+    assert code == 0
+    assert "complete corrected show.json" in fake.calls[-1].user and "changed_shots" not in fake.calls[-1].user
+
+
+def test_show_step_a_bad_patch_fails_like_a_bad_reply_and_the_next_repair_asks_for_the_whole_show(tmp_path):
+    bad_patch = {"changed_shots": [{"id": "no-such-shot"}]}
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
+                                               "show": [broken_show], "repair1": [bad_patch], "repair2": [good_show]})
+    assert code == 0 and fake.purposes[-2:] == ["repair1", "repair2"]
+    assert "changed_shots" in fake.calls[3].user and "not a shot of the show" in fake.calls[4].user
+    assert writer.FULL_REPLY in fake.calls[4].user and "Reply with the changed shots only" not in fake.calls[4].user
+    assert result(folder)["repairs"] == 2
+
+
+def test_qa_repair_accepts_a_patch(tmp_path):
+    answers = iter([{"result": "fail", "findings": [{"level": "FAIL", "code": "prop-outside", "shot": "s0",
+                                                    "time": 5.1, "what": "prop is 70% outside", "fix": "move it"}]},
+                    {"result": "warn", "findings": []}])
+    patch = lambda folder: {"changed_shots": [dict(good_show(folder)["shots"][0], camera={"move": "drift"})]}
+    code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
+                                               "show": [good_show], "qa-repair": [patch]},
+                                    qa=lambda slug: next(answers))
+    assert code == 0 and fake.purposes[-1] == "qa-repair" and "changed_shots" in fake.calls[-1].user
+    shots = json.loads((folder / "show.json").read_text(encoding="utf-8"))["shots"]
+    assert shots[0]["camera"] == {"move": "drift"} and len(shots) == len(good_show(folder)["shots"])
+    assert result(folder)["qa"] == "warn"
+
+
+def test_lower_ids_renames_ids_and_every_reference_but_not_labels():
+    show = {"shots": [
+        {"id": "Sh-One", "props": [{"id": "upL", "type": "x", "label": "upL"}, {"id": "upR", "type": "arrow", "from": "upL", "to": "upR"}],
+         "camera": {"focus": ["upL", "left", "upR"]},
+         "actions": [{"do": "move", "prop": "upL", "toward": "upR"}, {"do": "orbit", "prop": "upR", "around": "upL"},
+                     {"do": "focus", "props": ["upL", "upR"]}, {"do": "text", "text": "upL"}]},
+        {"id": "two", "continue": True, "actions": [{"do": "set", "prop": "upL"}], "camera": {"focus": ["upL"]}}]}
+    writer.lower_ids(show)
+    a, b = show["shots"]
+    assert a["id"] == "sh-one"
+    assert a["props"] == [{"id": "upl", "type": "x", "label": "upL"}, {"id": "upr", "type": "arrow", "from": "upl", "to": "upr"}]
+    assert a["camera"]["focus"] == ["upl", "left", "upr"]
+    assert a["actions"] == [{"do": "move", "prop": "upl", "toward": "upr"}, {"do": "orbit", "prop": "upr", "around": "upl"},
+                            {"do": "focus", "props": ["upl", "upr"]}, {"do": "text", "text": "upL"}]
+    assert b["actions"] == [{"do": "set", "prop": "upl"}] and b["camera"]["focus"] == ["upl"]
+
+
+def test_lower_ids_leaves_colliding_ids_unchanged():
+    show = {"shots": [{"id": "s", "props": [{"id": "Box", "type": "x"}, {"id": "box", "type": "x"}, {"id": "A", "type": "x"}, {"id": "a", "type": "x"}],
+                       "actions": [{"do": "set", "prop": "Box"}]},
+                      {"id": "t", "props": [{"id": "Q", "type": "x"}, {"id": "q q", "type": "x"}, {"id": "Z z", "type": "x"}]}]}
+    writer.lower_ids(show)
+    assert [p["id"] for p in show["shots"][0]["props"]] == ["Box", "box", "A", "a"]
+    assert show["shots"][0]["actions"][0]["prop"] == "Box"
+    assert [p["id"] for p in show["shots"][1]["props"]] == ["q", "q q", "Z z"]      # "Z z" would still be invalid: left as it is
+
+
+def test_lower_ids_leaves_slot_names_alone():
+    assert "left" in catalog_text.load_catalog()["slots"]
+    assert re.search(r"left:\s*\[-0\.8", Path("kit/engine/places.js").read_text(encoding="utf-8"))     # the catalogue's slots match places.js
+    show = {"shots": [{"id": "s", "props": [{"id": "Left", "type": "x"}, {"id": "Wire", "type": "x", "from": "Left"}]}]}
+    writer.lower_ids(show)
+    assert [p["id"] for p in show["shots"][0]["props"]] == ["Left", "wire"] and show["shots"][0]["props"][1]["from"] == "Left"
+
+
+def test_patch_rename_error_and_prompt_say_rename():
+    with pytest.raises(writer.BadReply, match="rename"):
+        writer.apply_show_reply('{"changed_shots":[{"id":"shot-1"}]}', {"shots": [{"id": "shot_1"}]})
+    assert "rename" in Path("pipeline/prompts/patch_reply.md").read_text(encoding="utf-8")
+
+
+def test_lower_ids_survives_malformed_shows_and_normalise_runs_it():
+    for bad in ({}, {"shots": "x"}, {"shots": ["x", {"props": "y", "actions": [3], "camera": []}]}):
+        writer.lower_ids(bad)
+    show = writer.normalise_show({"shots": [{"id": "A", "props": [{"id": "B", "type": "moon"}], "actions": [{"do": "set", "prop": "B"}]}]}, "T")
+    assert show["shots"][0]["id"] == "a" and show["shots"][0]["props"][0]["id"] == "b" and show["shots"][0]["actions"][0]["prop"] == "b"
