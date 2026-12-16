@@ -7,6 +7,8 @@ critic_repairs (default 2, the most; 0 = judge only).
 State lives in shows/<slug>/out/critic/critic.json so a files-mode run can stop for a reply and resume:
   {"before": {...}, "calls": n, "costs": [one writer.call_entry dict per paid call], "done": bool, "waiting": the reply file it stopped for (files mode), and per round (keys without suffix for round 1, "2" for round 2):
    "repaired": bool, "repair_note": str, "rebuilt": bool, "rebuild_error": str, "qa_ok": bool, "qa_findings": [...],
+   when that picture check failed, one layout-only repair (the writer's qa-repair prompt): "qa_fixed": bool (applied), "qa_fix_note": str (not applied),
+   "qa_fix_rebuilt": bool, "qa_fix_rebuild_error": str (the fix could not be built: the repaired show is restored and the loop goes on), "qa_fix_done": bool (qa_ok and qa_findings then describe the fixed video),
    "after": {...}|null; only when an earlier version is restored: "kept" (0 = the original, else the round), "rollback_reason", "rolled_back"}
 """
 import json
@@ -156,19 +158,22 @@ def why(state, r, best=0):
     if "rebuild_error" + k in state:
         return f"the rebuild after the repair failed: {state['rebuild_error' + k]}"
     if not state.get("qa_ok" + k):
-        return "the picture check failed"
+        if "qa_fix_rebuild_error" + k in state:
+            return f"the picture check failed (a layout fix could not be rebuilt: {state['qa_fix_rebuild_error' + k]})"
+        return "the picture check failed" + (" (a layout fix did not help)" if state.get("qa_fixed" + k) else "")
     return "more failing sentences and transitions than " + (f"the kept version (repair {best})" if best else "the original")
 
 
 # ---------------------------------------------------------------- repair
 
 def repair_show(folder, complete, validate_fn, before, frames, words, purpose="critic-repair", qa_findings=None,
-                save_start=True, record=None):
+                save_start=True, record=None, layout=False):
     """One repair call (the show prompt's catalogue, the show, the failing sentences and transitions, the frames of
     those failing sentences and transitions from the last judged video, and the picture check's findings when the
     last rebuild failed it). Writes the new show.json when it passes the validator and the story checks. Returns
     None when applied, else the reason it was not. record(reply) is called as soon as the call returns, before
-    parsing (a reply that fails to parse was still paid for). A LlmError from a transport failure has no reply and is not priced; a refused or cut-off reply rides on e.reply and is."""
+    parsing (a reply that fails to parse was still paid for). layout=True: only the picture check's findings
+    (qa_findings) are fixed, with the writer's qa-repair prompt and no frames. A LlmError from a transport failure has no reply and is not priced; a refused or cut-off reply rides on e.reply and is."""
     folder = Path(folder)
     old_text = (folder / "show.json").read_text(encoding="utf-8")
     sents = {s["n"]: s["text"] for s in frames["sentences"]}
@@ -180,7 +185,7 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
     # grab_frames only runs once per judged video, so out/critic/ still holds exactly these files.
     cdir = folder / "out" / "critic"
     shots, notes = [], []
-    for kind, rows, label in (("sentences", failed(before), "sentence"), ("transitions", failed_transitions(before), "transition")):
+    for kind, rows, label in (() if layout else (("sentences", failed(before), "sentence"), ("transitions", failed_transitions(before), "transition"))):
         by_n = {f["n"]: f for f in frames[kind]}
         for r in rows:
             f = by_n.get(r["n"])
@@ -189,11 +194,16 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
             else:
                 notes.append(f"(no frame available for {label} {r['n']})")
     pictures = "\n".join([f"IMAGE {i} = {name}" for i, (name, _) in enumerate(shots, 1)] + notes) or "(none)"
-    user = writer.fill(writer.read_prompt("critic_repair_user.md"), WORDS=writer.words_block(words),
-                       PREVIOUS=writer.compact_json(json.loads(old_text)), FAILED=bad, TRANSITIONS=trans,
-                       PICTURES=pictures,
-                       QA=writer._finding_lines(qa_findings or []) or "(none)",
-                       NOTES=writer.read_prompt("critic_rubric_notes.md").strip())
+    if layout:       # the writer's own qa-repair prompt; ORIGINAL is the spoken words (the script and beats are not kept here)
+        user = writer.fill(writer.read_prompt("qa_repair_user.md"), ORIGINAL="THE WORDS:\n" + writer.words_block(words),
+                           PREVIOUS=writer.compact_json(json.loads(old_text)),
+                           FINDINGS=writer._finding_lines(qa_findings or []))
+    else:
+        user = writer.fill(writer.read_prompt("critic_repair_user.md"), WORDS=writer.words_block(words),
+                           PREVIOUS=writer.compact_json(json.loads(old_text)), FAILED=bad, TRANSITIONS=trans,
+                           PICTURES=pictures,
+                           QA=writer._finding_lines(qa_findings or []) or "(none)",
+                           NOTES=writer.read_prompt("critic_rubric_notes.md").strip())
     # The storyboard's props (and the show's own) get their full catalogue line; no usable storyboard, or one
     # that names no catalogue prop: every prop.
     try:
@@ -226,6 +236,8 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
         return None
     (folder / "show.json").write_text(old_text, encoding="utf-8")     # keep the video the owner would have had
     os.utime(folder / "show.json", ns=(st.st_atime_ns, st.st_mtime_ns))   # same mtime: nothing turns stale
+    if layout:
+        return "the layout fix did not pass the checker and story checks, so it was rejected; the critic's repaired show was kept"
     return "the repaired show did not pass the checker and story checks; kept the earlier show"
 
 
@@ -241,8 +253,9 @@ def _skip_calls(complete, n):
 def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None, judge_tries=1,
                 price_model=None):
     """Judge; then up to `repairs` rounds (MAX_REPAIRS at most) of: repair, rebuild the video (rebuild() runs
-    timeline, render, mix, qa), judge again. A rebuild that fails qa is not judged: its qa findings go to the next
-    repair. At the end the best version stays: fewest failing sentences + transitions among the original and the
+    timeline, render, mix, qa), judge again. A rebuild that fails qa gets one layout-only fix first (rebuilt and
+    checked again); a video that then passes qa is judged, one that still fails is not judged and its qa findings go
+    to the next repair. At the end the best version stays: fewest failing sentences + transitions among the original and the
     repairs that passed qa (ties: the later one); any other choice is copied back and rebuilt.
     qa_ok() says whether the picture check passes now.
     Returns the state dict (also written to out/critic/critic.json). WaitingForReply passes through.
@@ -365,8 +378,45 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
                     qa = {}
                 state["qa_findings" + k] = qa.get("findings") or []
             save()
+        if not state["qa_ok" + k] and not state.get("qa_fix_done" + k):
+            # One layout-only repair of this repaired show (not a critic round): rebuild and check again.
+            if "qa_fixed" + k not in state and "qa_fix_note" + k not in state:
+                note = repair_show(folder, complete, validate_fn, last, last["frames"], words,
+                                   purpose="critic-qafix" + k, qa_findings=state.get("qa_findings" + k), save_start=False,
+                                   record=lambda reply, k=k: record(reply, "critic-qafix" + k), layout=True)
+                state["calls"] += 1
+                if note:
+                    state["qa_fix_note" + k] = note
+                else:
+                    rep = cdir / f"show.repair{r}.json"
+                    shutil.copyfile(rep, cdir / f"show.prefix{r}.json")   # the repaired show before the fix, to restore if the fix cannot be built
+                    shutil.copyfile(folder / "show.json", rep)            # a rollback to round r keeps the fix
+                    state["qa_fixed" + k] = True
+                save()
+            if state.get("qa_fixed" + k) and "qa_fix_rebuild_error" + k not in state:
+                if not state.get("qa_fix_rebuilt" + k):
+                    try:
+                        rebuild()
+                    except StepFailed as e:
+                        # old behaviour: keep the critic's repaired show and its original qa findings for the next round
+                        shutil.copyfile(cdir / f"show.prefix{r}.json", folder / "show.json")
+                        shutil.copyfile(cdir / f"show.prefix{r}.json", cdir / f"show.repair{r}.json")
+                        state["qa_fix_rebuild_error" + k] = str(e)
+                    else:
+                        state["qa_fix_rebuilt" + k] = True
+                    save()
+                if "qa_fix_rebuild_error" + k not in state:
+                    state["qa_ok" + k] = bool(qa_ok())
+                    if not state["qa_ok" + k]:      # the next round must fix what is wrong now
+                        try:
+                            qa = json.loads((folder / "out" / "qa.json").read_text(encoding="utf-8"))
+                        except (OSError, ValueError):
+                            qa = {}
+                        state["qa_findings" + k] = qa.get("findings") or []
+            state["qa_fix_done" + k] = True
+            save()
         if not state["qa_ok" + k]:
-            findings = state.get("qa_findings" + k) or []   # no judge call on a video qa rejected
+            findings =state.get("qa_findings" + k) or []   # no judge call on a video qa rejected
             continue
         findings = None
         if state.get("after" + k) is None:
@@ -453,8 +503,14 @@ def _review_lines(state):
             if "rebuild_error" + k in state:
                 out.append(f"- Picture critic, repair {r}: the rebuild failed ({state['rebuild_error' + k]})")
             elif state.get("qa_ok" + k) is False:
-                out.append(f"- Picture critic, repair {r}: the picture check failed, so the critic did not look again")
+                fix = (f"; a layout fix was made but its rebuild failed ({state['qa_fix_rebuild_error' + k]}); the critic's repaired show was kept"
+                       if "qa_fix_rebuild_error" + k in state else
+                       " and a layout fix did not help" if state.get("qa_fixed" + k) else
+                       f" and a layout fix was not applied ({state['qa_fix_note' + k]})" if state.get("qa_fix_note" + k) else "")
+                out.append(f"- Picture critic, repair {r}: the picture check failed{fix}, so the critic did not look again")
             elif a:
+                if state.get("qa_fixed" + k):
+                    out.append(f"- Picture critic, repair {r}: the picture check failed; a layout fix made it pass")
                 out.append(f"- Picture critic, after repair {r}: {len(failed(a))} of {len(a.get('sentences', []))} sentences failed: {fails(a)}")
                 at = failed_transitions(a)
                 if at:
