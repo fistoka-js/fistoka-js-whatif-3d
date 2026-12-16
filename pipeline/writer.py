@@ -640,6 +640,7 @@ def call_entry(reply, purpose, price_model):
             "input_tokens": reply.input_tokens, "output_tokens": reply.output_tokens,
             "cache_read_tokens": reply.cache_read_tokens,
             "cache_write_tokens": reply.cache_write_tokens,
+            "cache_write_1h_tokens": reply.cache_write_1h_tokens,   # part of cache_write_tokens; absent in older saved entries
             "estimated": reply.estimated, "cost_usd": round(cost, 5)}
 
 

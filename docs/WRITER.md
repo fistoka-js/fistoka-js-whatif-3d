@@ -332,7 +332,11 @@ Measured on 2026-11-13 (round 2), tokens = characters / 4:
 
 Assumed per call: thinking about as long as the visible answer (it is billed as output). Prices from the
 claude-api skill (2026-11-03): Sonnet 5.5 $2 in / $10 out / $0.10 cache read / $2.50 cache write per
-million tokens; Haiku 5.5 $0.10 / $0.50 (cache rates assumed 0.1x and 1.25x).
+million tokens; Haiku 5.5 $0.10 / $0.50 (cache rates assumed 0.1x and 1.25x). The show system prompt and the
+critic calls now use the 1-hour cache (`cache_ttl` in `pipeline/llm.py`), whose write is 2x input: Sonnet
+$4.00, Haiku $0.20. The rows of this first table were computed before that and still price a show write at
+$2.50: each fresh show write now costs about $0.029 more (19,033 x ($4.00 - $2.50) per million); they were not
+recomputed.
 
 | per video | Sonnet 5.5 (default) | Haiku 5.5 |
 |---|---|---|
@@ -342,11 +346,11 @@ million tokens; Haiku 5.5 $0.10 / $0.50 (cache rates assumed 0.1x and 1.25x).
 | worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.87 with it (estimate: storyboard + review + 1 repair with 1 more review, 4 calls, about +$0.17) | about $0.035; about $0.04 with it |
 | the storyboard step (2 calls when the first review passes, 4 with one repair (storyboard, review, repair1, review), 6 with two: storyboard ~$0.06, review ~$0.03, the storyboard in the show prompt ~$0.004) | about +$0.10 | about +$0.005 |
 | each storyboard repair (repair + another review) | about +$0.08 | about +$0.004 |
-| ESTIMATE: picture critic, one judge call (on by default; 31 images; the typical case, nothing fails) | about +$0.067 | about +$0.0034 |
-| ESTIMATE: picture critic, each repair call (every frame fails, 36 images) | about +$0.22 | about +$0.011 |
-| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls) | about +$0.67 | about +$0.033 |
+| ESTIMATE: picture critic, one judge call (on by default; 31 images; the typical case, nothing fails) | about +$0.070 | about +$0.0035 |
+| ESTIMATE: picture critic, each repair call (every frame fails, 36 images) | about +$0.25 | about +$0.013 |
+| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls) | about +$0.73 | about +$0.037 |
 | ESTIMATE: **typical with critic** (typical + 1 judge call) | **about $0.25**, about $0.35 with the storyboard | about $0.012, about $0.017 with the storyboard |
-| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.37 without the storyboard step; about $1.62 with it | about $0.068; about $0.083 with it |
+| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.43 without the storyboard step; about $1.68 with it | about $0.072; about $0.087 with it |
 
 Round 2 (2026-11-13), rows without "picture critic" or "critic" in them: these are ESTIMATES from the prompt sizes above (characters / 4) and longer show
 replies with dials; no paid call was made to measure them. The files-mode self-test below priced its
@@ -385,28 +389,29 @@ Numbers **picked**, not measured:
 - Thinking is as long as the reply (the same rule as above), so billed output is 1,800 and 11,000.
   The code allows more (`CRITIC_MAX_TOKENS` 8,000; `SHOW_MAX_TOKENS` 16,000 in `writer.py`), so "worst
   case" means the most calls, not a cost ceiling.
-- Every system prompt is billed at the cache-write price (a conservative pick: no cache hit assumed): renders and
-  other steps sit between the calls and the cache lasts 5 minutes (`pipeline/llm.py`). A hit on a repair would save about $0.046
-  (Sonnet).
+- Every system prompt is billed at the 1-hour cache-write price, 2x input = $4.00/M Sonnet (a conservative pick: no
+  cache hit assumed). The critic's and the show's system prompts use the 1-hour cache (`cache_ttl` in
+  `pipeline/llm.py`) because renders sit between the calls and a 5-minute cache often expires. A hit on a repair
+  would save about $0.074 (19,033 x ($4.00 - $0.10) per million; Sonnet).
 - Typical images: 31 (`zz-crit-e2e`). `volcano-erupt`, an older and shorter script, would give 28.
 - Worst case: 36 images in all 5 calls (the most seen in the samples, not a limit in the code), every
   frame failing in both repairs.
 
-Working, Sonnet 5.5 (system x $2.50 + (user text + images) x $2 + output x $10, per million):
+Working, Sonnet 5.5 (system x $4.00 (1-hour cache write) + (user text + images) x $2 + output x $10, per million):
 
 | call | arithmetic | cost |
 |---|---|---|
-| judge, typical | 1,655 x 2.50 + (743 + 31 x 700 = 22,443) x 2 + 1,800 x 10 | $0.0670 |
-| judge, worst | 1,655 x 2.50 + (810 + 36 x 700 = 26,010) x 2 + 1,800 x 10 | $0.0742 |
-| repair, worst | 19,033 x 2.50 + (6,987 + 36 x 700 = 32,187) x 2 + 11,000 x 10 | $0.2220 |
-| critic, worst | 3 x $0.07416 + 2 x $0.22196 | $0.6664 |
+| judge, typical | 1,655 x 4.00 + (743 + 31 x 700 = 22,443) x 2 + 1,800 x 10 | $0.0695 |
+| judge, worst | 1,655 x 4.00 + (810 + 36 x 700 = 26,010) x 2 + 1,800 x 10 | $0.0766 |
+| repair, worst | 19,033 x 4.00 + (6,987 + 36 x 700 = 32,187) x 2 + 11,000 x 10 | $0.2505 |
+| critic, worst | 3 x $0.07664 + 2 x $0.25051 | $0.7309 |
 
 Images are about 90% of the typical judge call's input tokens (21,700 of 24,098), so the image
 formula drives that call's input cost.
 
-Haiku 5.5, same tokens at $0.125 / $0.10 / $0.50 (cache write / input / output):
-judge $0.0034 typical and $0.0037 worst, repair
-$0.0111, critic worst $0.0333. The "with critic" totals add these to the rounded totals in the table.
+Haiku 5.5, same tokens at $0.20 / $0.10 / $0.50 (1-hour cache write / input / output):
+judge $0.0035 typical and $0.0038 worst, repair
+$0.0125, critic worst $0.0365. The "with critic" totals add these to the rounded totals in the table.
 
 A smaller repair (`zz-crit-test2`, the 11 frames that really failed, user text 5,578, reply picked at
 3,000 so output 6,000) is about $0.13 (Sonnet). "Typical" assumes the first judge call passes

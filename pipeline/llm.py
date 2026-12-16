@@ -19,14 +19,16 @@ files mode and the cost arithmetic.
 """
 import math
 import os
+import re
 import struct
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 # Model names and prices from the claude-api skill's model table (cached 2026-11-03).
-# Dollars per million tokens: input, output, cache read, cache write (5-minute cache).
-# Cache write is 1.25 x input (Anthropic's standard rate). Haiku's cache read is assumed to be
+# Dollars per million tokens: input, output, cache read, cache write (5-minute cache), cache write (1-hour cache).
+# Cache write is 1.25 x input for the 5-minute cache and 2 x input for the 1-hour cache (Anthropic's standard
+# rates; claude-api skill, shared/prompt-caching.md). Haiku's cache read is assumed to be
 # 0.1 x input; check the pricing page before relying on it.
 # Shortest prompt part the API caches: 512 tokens for all three models below (claude-api skill,
 # shared/prompt-caching.md, minimum cacheable prefix table). Shorter system parts are not cached.
@@ -34,10 +36,21 @@ CACHE_MIN_TOKENS = 512
 DEFAULT_MODEL = "claude-sonnet-5-5"
 CHEAP_MODEL = "claude-haiku-5-5"
 PRICES = {
-    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50},
-    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
-    "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00},
+    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50, "cache_write_1h": 4.00},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125, "cache_write_1h": 0.20},
+    "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00, "cache_write_1h": 8.00},
 }
+
+# Calls whose system part is kept in the cache for 1 hour (writes cost 2 x input instead of 1.25 x): the show system
+# prompt (show, repairN, qa-repair; pipeline/writer.py) and the picture critic (critic, critic-afterN, critic-repairN,
+# critic-qafixN; pipeline/critic.py). Renders between critic calls take minutes, so a 5-minute cache often expires.
+# Anchored on purpose: "storyboard-repair1" must stay on the 5-minute cache.
+LONG_CACHE = re.compile(r"(show|qa-repair|repair\d+|critic(-after|-repair|-qafix)?\d*)")
+
+
+def cache_ttl(purpose):
+    """"1h" for the purposes in LONG_CACHE, else "5m"."""
+    return "1h" if LONG_CACHE.fullmatch(purpose or "") else "5m"
 RETRIES = 4                 # extra tries on overload / rate limit, waiting 5, 10, 20, 40 s
 
 
@@ -78,7 +91,8 @@ class LlmReply:
     model: str
     purpose: str = ""
     cache_read_tokens: int = 0
-    cache_write_tokens: int = 0
+    cache_write_tokens: int = 0      # the TOTAL written to the cache, whatever the TTL
+    cache_write_1h_tokens: int = 0   # the part of cache_write_tokens written with the 1-hour TTL (billed at 2 x input)
     estimated: bool = False          # True when the token counts are characters / 4 for text, plus ceil(w/28) x ceil(h/28) per picture
     files: list = field(default_factory=list)
 
@@ -134,18 +148,20 @@ def image_tokens(path):
     return min(IMAGE_MAX_TOKENS, math.ceil(w / 28) * math.ceil(h / 28))
 
 
-def cost_usd(model, input_tokens, output_tokens, cache_read_tokens=0, cache_write_tokens=0):
-    """Dollars for one call. input_tokens means the uncached input only."""
+def cost_usd(model, input_tokens, output_tokens, cache_read_tokens=0, cache_write_tokens=0, cache_write_1h_tokens=0):
+    """Dollars for one call. input_tokens means the uncached input only. cache_write_tokens is the total written;
+    cache_write_1h_tokens of it were written with the 1-hour TTL and cost more."""
     p = PRICES.get(model, PRICES[DEFAULT_MODEL])
-    return (input_tokens * p["input"] + output_tokens * p["output"]
-            + cache_read_tokens * p["cache_read"] + cache_write_tokens * p["cache_write"]) / 1_000_000
+    return (input_tokens * p["input"] + output_tokens * p["output"] + cache_read_tokens * p["cache_read"]
+            + (cache_write_tokens - cache_write_1h_tokens) * p["cache_write"]
+            + cache_write_1h_tokens * p["cache_write_1h"]) / 1_000_000
 
 
 def reply_cost(reply, price_model=None):
     """Cost of an LlmReply. In files mode there is no real model, so price_model says which to price as."""
     model = price_model or reply.model
     return cost_usd(model, reply.input_tokens, reply.output_tokens,
-                    reply.cache_read_tokens, reply.cache_write_tokens)
+                    reply.cache_read_tokens, reply.cache_write_tokens, reply.cache_write_1h_tokens)
 
 
 # ---------------------------------------------------------------- files mode
@@ -193,9 +209,11 @@ class FilesLlm:
             self.folder.mkdir(parents=True, exist_ok=True)
             prompt_path.write_text(text, encoding="utf-8")
             raise WaitingForReply(prompt_path, reply_path)
-        # Price the system part the way api mode bills it (cache_control on the system block, 5-minute cache):
-        # the first call with this exact system part writes it to the cache, later ones read it.
-        # shortcut: assumes the calls of one run fall within 5 minutes of each other, as an api run would.
+        # Price the system part the way api mode bills it (cache_control on the system block; 1-hour cache for the
+        # purposes in LONG_CACHE, else 5-minute): the first call with this exact system part writes it to the cache,
+        # later ones read it.
+        # shortcut: assumes every repeat is a cache hit: true within the TTL (1 hour or 5 minutes), which a files run
+        # does not check; a real api run can miss when the gap between two calls is longer than the TTL.
         sys_tokens = estimate_tokens(system) if system.strip() else 0
         read = write = 0
         if sys_tokens >= CACHE_MIN_TOKENS:
@@ -208,6 +226,7 @@ class FilesLlm:
         return LlmReply(text=answer, input_tokens=max(0, estimate_tokens(text) - read - write) + pictures,
                         output_tokens=estimate_tokens(answer), model="files", purpose=purpose, estimated=True,
                         cache_read_tokens=read, cache_write_tokens=write,
+                        cache_write_1h_tokens=write if cache_ttl(purpose) == "1h" else 0,
                         files=[str(prompt_path), str(reply_path)])
 
 
@@ -230,7 +249,7 @@ class ApiLlm:
             self._client = anthropic.Anthropic(api_key=key, max_retries=2)
         return self._client
 
-    def _create(self, system, user, max_tokens, images=()):
+    def _create(self, system, user, max_tokens, images=(), purpose=""):
         client = self._get_client()
         if images:                          # jpg paths -> image blocks, then the text
             import base64
@@ -244,16 +263,17 @@ class ApiLlm:
             output_config={"effort": self.effort},
         )
         if system.strip():
-            # The long fixed part is cached: repair rounds (and the next video within 5 minutes)
-            # pay about a tenth of the input price for it.
-            kwargs["system"] = [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]
+            # The long fixed part is cached: repair rounds (and the next video within the TTL: 1 hour for the
+            # purposes in LONG_CACHE, else 5 minutes) pay about a tenth of the input price for it.
+            cache = {"type": "ephemeral", "ttl": "1h"} if cache_ttl(purpose) == "1h" else {"type": "ephemeral"}
+            kwargs["system"] = [{"type": "text", "text": system, "cache_control": cache}]
         return client.messages.create(**kwargs)
 
     def complete(self, system, user, *, purpose, max_tokens=16000, images=()):
         wait = 5
         for attempt in range(RETRIES + 1):
             try:
-                msg = self._create(system, user, max_tokens, images)
+                msg = self._create(system, user, max_tokens, images, purpose)
                 break
             except Exception as e:           # only overload / rate limit are retried
                 name = type(e).__name__
@@ -267,10 +287,14 @@ class ApiLlm:
                 wait *= 2
         text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
         u = msg.usage
+        cc = getattr(u, "cache_creation", None)      # the SDK may not have it; object or dict, default 0
+        w1h = (cc.get("ephemeral_1h_input_tokens") if isinstance(cc, dict)
+               else getattr(cc, "ephemeral_1h_input_tokens", 0)) or 0
         reply = LlmReply(text=text, input_tokens=u.input_tokens or 0, output_tokens=u.output_tokens or 0,
                          model=self.model, purpose=purpose,
                          cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
-                         cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0)
+                         cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
+                         cache_write_1h_tokens=w1h)
         if msg.stop_reason == "refusal":      # both were billed: the reply rides on the error so callers can price it
             raise LlmError(f"{purpose}: the model declined to answer", reply)
         if msg.stop_reason == "max_tokens":

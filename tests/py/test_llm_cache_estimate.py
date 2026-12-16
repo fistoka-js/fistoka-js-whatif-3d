@@ -30,6 +30,20 @@ def test_repeated_system_part_is_cache_read(tmp_path):
     assert llm.reply_cost(third, "claude-sonnet-5-5") < plain
 
 
+def test_one_hour_purpose_puts_the_write_in_the_1h_part(tmp_path):
+    f = llm.FilesLlm(tmp_path)
+    big = "x" * 4000
+    tok = llm.estimate_tokens(big)
+    first = _call(f, big, "u", "show")                       # 1-hour purpose
+    assert (first.cache_write_tokens, first.cache_write_1h_tokens) == (tok, tok)
+    again = _call(f, big, "u", "repair1")                    # a read: no write at all
+    assert (again.cache_write_tokens, again.cache_write_1h_tokens, again.cache_read_tokens) == (0, 0, tok)
+    other = _call(f, "y" * 4000, "u", "script")              # 5-minute purpose: write, no 1h part
+    assert (other.cache_write_tokens, other.cache_write_1h_tokens) == (tok, 0)
+    assert llm.reply_cost(first, "claude-sonnet-5-5") > llm.reply_cost(
+        llm.LlmReply("a", first.input_tokens, first.output_tokens, "files", cache_write_tokens=tok), "claude-sonnet-5-5")
+
+
 def test_short_system_part_is_not_cached(tmp_path):
     f = llm.FilesLlm(tmp_path)
     short = "s" * (llm.CACHE_MIN_TOKENS * 4 - 8)     # below the minimum: the API would not cache it

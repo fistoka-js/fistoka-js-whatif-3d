@@ -734,9 +734,66 @@ def test_api_mode_caches_the_system_part_and_reads_usage():
     api = llm.ApiLlm(model="claude-sonnet-5-5", client=SimpleNamespace(messages=Messages()))
     reply = api.complete("SYSTEM TEXT", "USER TEXT", purpose="show", max_tokens=16000)
     assert reply.text == '{"a": 1}' and reply.cache_read_tokens == 12000 and reply.input_tokens == 900
-    assert seen["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert seen["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}     # "show" keeps 1 hour
     assert seen["messages"] == [{"role": "user", "content": "USER TEXT"}]
     assert "temperature" not in seen
+    assert reply.cache_write_1h_tokens == 0          # this usage has no cache_creation breakdown: still works
+
+
+def test_cache_ttl_by_purpose():
+    for p in ("show", "repair1", "repair3", "qa-repair", "critic", "critic-after", "critic-after2",
+              "critic-repair", "critic-repair2", "critic-qafix2"):
+        assert llm.cache_ttl(p) == "1h", p
+    for p in ("script", "shorten", "storyboard", "storyboard-review", "storyboard-repair1", "script-rewrite",
+              "audit", "audit-shorten", "script-redraft", ""):
+        assert llm.cache_ttl(p) == "5m", p
+
+
+def test_cost_with_one_hour_cache_write():
+    one_m = 1_000_000
+    assert llm.cost_usd("claude-sonnet-5-5", 0, 0, cache_write_tokens=one_m, cache_write_1h_tokens=one_m) == pytest.approx(4.00)
+    # 600k of the 1M written is the 1-hour part: 0.4 x 2.50 + 0.6 x 4.00
+    assert llm.cost_usd("claude-sonnet-5-5", 0, 0, cache_write_tokens=one_m, cache_write_1h_tokens=600_000) == pytest.approx(3.40)
+    assert llm.cost_usd("claude-haiku-5-5", 0, 0, cache_write_tokens=one_m, cache_write_1h_tokens=one_m) == pytest.approx(0.20)
+    assert llm.cost_usd("claude-opus-5-5", 0, 0, cache_write_tokens=one_m, cache_write_1h_tokens=one_m) == pytest.approx(8.00)
+    reply = llm.LlmReply("x", 0, 0, "claude-sonnet-5-5", cache_write_tokens=one_m, cache_write_1h_tokens=one_m)
+    assert llm.reply_cost(reply) == pytest.approx(4.00)
+    assert writer.call_entry(reply, "show", None)["cost_usd"] == 4.0
+    old = {"cache_write_tokens": 5, "input_tokens": 1, "output_tokens": 1, "cache_read_tokens": 0,
+           "cost_usd": 0.1, "estimated": False}              # an entry saved before cache_write_1h_tokens existed
+    assert writer.sum_calls([old, writer.call_entry(reply, "show", None)])["cache_write_tokens"] == one_m + 5
+
+
+def _api_with_usage(seen, usage):
+    class Messages:
+        def create(self, **kw):
+            seen.update(kw)
+            return SimpleNamespace(stop_reason="end_turn", usage=usage,
+                                   content=[SimpleNamespace(type="text", text="{}")])
+    return llm.ApiLlm(model="claude-sonnet-5-5", client=SimpleNamespace(messages=Messages()))
+
+
+def test_api_mode_ttl_in_request_and_1h_usage():
+    seen = {}
+    usage = SimpleNamespace(input_tokens=10, output_tokens=5, cache_read_input_tokens=0,
+                            cache_creation_input_tokens=1000,
+                            cache_creation=SimpleNamespace(ephemeral_5m_input_tokens=0, ephemeral_1h_input_tokens=1000))
+    r = _api_with_usage(seen, usage).complete("S", "U", purpose="critic-repair2", max_tokens=10)
+    assert seen["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert (r.cache_write_tokens, r.cache_write_1h_tokens) == (1000, 1000)
+    assert llm.reply_cost(r) == pytest.approx((10 * 2 + 5 * 10 + 1000 * 4.00) / 1e6)
+    # a dict cache_creation, part of the write at 5 minutes
+    usage = SimpleNamespace(input_tokens=0, output_tokens=0, cache_read_input_tokens=0, cache_creation_input_tokens=1000,
+                            cache_creation={"ephemeral_5m_input_tokens": 400, "ephemeral_1h_input_tokens": 600})
+    r = _api_with_usage(seen, usage).complete("S", "U", purpose="show", max_tokens=10)
+    assert (r.cache_write_tokens, r.cache_write_1h_tokens) == (1000, 600)
+    assert llm.reply_cost(r) == pytest.approx((400 * 2.50 + 600 * 4.00) / 1e6)
+    # a 5-minute purpose: no ttl key
+    seen.clear()
+    usage = SimpleNamespace(input_tokens=1, output_tokens=1, cache_read_input_tokens=0, cache_creation_input_tokens=500)
+    r = _api_with_usage(seen, usage).complete("S", "U", purpose="script", max_tokens=10)
+    assert seen["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert (r.cache_write_tokens, r.cache_write_1h_tokens) == (500, 0)
 
 
 def test_ask_records_a_cut_off_reply_and_skips_transport_errors(tmp_path):
