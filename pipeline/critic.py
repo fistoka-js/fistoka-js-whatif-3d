@@ -22,6 +22,7 @@ from . import audio_util, catalog_text, writer
 PROMPTS = writer.PROMPTS
 CRITIC_MAX_TOKENS = 8000
 FRAME_WIDTH = 540
+TRANSITION_WIDTH = 280                  # shot-start frames: 180 tokens instead of 700, verdicts agreed with 540 px on 33/37 and 32/37 in a test
 SHOT_OFFSET = 0.15                      # seconds after a shot starts (the cut itself may still blend)
 MAX_REPAIRS = 2                         # repair rounds at most (the owner's limit); also the default
 
@@ -38,20 +39,31 @@ def split_sentences(words):
     return out
 
 
-def _grab(video, t, dest):
-    """One frame at time t, 540 wide. Raises RuntimeError when ffmpeg makes no file."""
+def _ffmpeg_frame(video, t, dest, width):
+    """One frame at time t, `width` wide. Raises RuntimeError when ffmpeg makes no file."""
     dest = Path(dest)
     cmd = [audio_util.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{t:.3f}", "-i", str(video),
-           "-frames:v", "1", "-vf", f"scale={FRAME_WIDTH}:-2", "-q:v", "3", str(dest)]
+           "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3", str(dest)]
     p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if p.returncode != 0 or not dest.exists():
         raise RuntimeError(f"could not grab a frame at {t:.2f} s: {p.stderr.strip()[-200:]}")
 
 
+def _grab(video, t, dest):
+    """A sentence frame, 540 wide."""
+    _ffmpeg_frame(video, t, dest, FRAME_WIDTH)
+
+
+def _grab_transition(video, t, dest):
+    """A shot-start frame, 280 wide."""
+    _ffmpeg_frame(video, t, dest, TRANSITION_WIDTH)
+
+
 def grab_frames(video, words, timeline, out_dir, grab=None):
-    """Write s01.jpg ... (sentence middles) and t01.jpg ... (shot starts + 0.15 s) into out_dir.
+    """Write s01.jpg ... (sentence middles, 540 wide) and t01.jpg ... (shot starts + 0.15 s, 280 wide) into out_dir.
     Returns {"sentences": [{n, text, start, end, mid, shot, image}], "transitions": [{n, shot, t, image}]}."""
-    grab = grab or _grab                 # looked up now, so tests can replace _grab
+    grab_t = grab or _grab_transition    # looked up now, so tests can replace _grab and _grab_transition
+    grab = grab or _grab
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.glob("*.jpg"):
@@ -69,7 +81,7 @@ def grab_frames(video, words, timeline, out_dir, grab=None):
         if t >= duration:
             continue
         trans.append({"n": n, "shot": shot["id"], "t": round(t, 3), "image": f"t{n:02d}.jpg"})
-        grab(video, t, out_dir / trans[-1]["image"])
+        grab_t(video, t, out_dir / trans[-1]["image"])
     return {"sentences": sents, "transitions": trans}
 
 

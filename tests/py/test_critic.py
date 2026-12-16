@@ -1,6 +1,7 @@
 """The picture critic: frame grabbing, prompt, judge/repair/re-judge flow, files-mode waiting. No network, no ffmpeg."""
 import json
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -17,9 +18,13 @@ def fake_grab(video, t, dest):
     dest.write_bytes(b"jpg")
 
 
+REAL_GRAB, REAL_GRAB_TRANSITION = critic._grab, critic._grab_transition
+
+
 @pytest.fixture(autouse=True)
 def patched(monkeypatch):
     monkeypatch.setattr(critic, "_grab", fake_grab)
+    monkeypatch.setattr(critic, "_grab_transition", fake_grab)
     monkeypatch.setattr(critic.writer, "story_problems", lambda *a, **k: [])
 
 
@@ -71,6 +76,23 @@ def test_frames_one_per_sentence_and_one_per_shot_start(tmp_path):
     # shot 3 starts at 1.3 s, +0.15 s is past the 1.4 s end of the video: no frame
     assert [(t["shot"], t["t"]) for t in f["transitions"]] == [("a", 0.15), ("b", 0.85)]
     assert sorted(p.name for p in (tmp_path / "c").glob("*.jpg")) == ["s01.jpg", "s02.jpg", "s03.jpg", "t01.jpg", "t02.jpg"]
+
+
+def test_sentence_frames_are_540_wide_and_shot_start_frames_280(tmp_path, monkeypatch):
+    monkeypatch.setattr(critic, "_grab", REAL_GRAB)
+    monkeypatch.setattr(critic, "_grab_transition", REAL_GRAB_TRANSITION)
+    monkeypatch.setattr(critic.audio_util, "ffmpeg_bin", lambda: "ffmpeg")
+    seen = {}
+
+    def run(cmd, **kw):
+        Path(cmd[-1]).write_bytes(b"jpg")
+        seen[Path(cmd[-1]).name] = cmd[cmd.index("-vf") + 1]
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(critic.subprocess, "run", run)
+    critic.grab_frames("v.mp4", WORDS, TIMELINE, tmp_path / "c")
+    assert seen == {"s01.jpg": "scale=540:-2", "s02.jpg": "scale=540:-2", "s03.jpg": "scale=540:-2",
+                    "t01.jpg": "scale=280:-2", "t02.jpg": "scale=280:-2"}
 
 
 def test_prompt_has_the_six_rules_and_the_owner_notes():

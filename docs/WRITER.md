@@ -346,11 +346,11 @@ recomputed.
 | worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.87 with it (estimate: storyboard + review + 1 repair with 1 more review, 4 calls, about +$0.17) | about $0.035; about $0.04 with it |
 | the storyboard step (2 calls when the first review passes, 4 with one repair (storyboard, review, repair1, review), 6 with two: storyboard ~$0.06, review ~$0.03, the storyboard in the show prompt ~$0.004) | about +$0.10 | about +$0.005 |
 | each storyboard repair (repair + another review) | about +$0.08 | about +$0.004 |
-| ESTIMATE: picture critic, one judge call (on by default; 31 images; the typical case, nothing fails) | about +$0.070 | about +$0.0035 |
-| ESTIMATE: picture critic, each repair call (every frame fails, 36 images) | about +$0.25 | about +$0.013 |
-| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls) | about +$0.73 | about +$0.037 |
-| ESTIMATE: **typical with critic** (typical + 1 judge call) | **about $0.25**, about $0.35 with the storyboard | about $0.012, about $0.017 with the storyboard |
-| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.43 without the storyboard step; about $1.68 with it | about $0.072; about $0.087 with it |
+| ESTIMATE: picture critic, one judge call (on by default; 31 images = 17 sentence frames + 14 shot-start frames; the typical case, nothing fails) | about +$0.055 | about +$0.0027 |
+| ESTIMATE: picture critic, each repair call (every frame fails, 36 images = 18 sentence frames + 18 shot-start frames) | about +$0.23 | about +$0.012 |
+| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls) | about +$0.64 | about +$0.032 |
+| ESTIMATE: **typical with critic** (typical + 1 judge call) | **about $0.23**, about $0.33 with the storyboard | about $0.012, about $0.017 with the storyboard |
+| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.34 without the storyboard step; about $1.51 with it (0.70 + 0.6373; 0.87 + 0.6373) | about $0.067; about $0.072 with it (0.035 + 0.0319; 0.04 + 0.0319) |
 
 Round 2 (2026-11-13), rows without "picture critic" or "critic" in them: these are ESTIMATES from the prompt sizes above (characters / 4) and longer show
 replies with dials; no paid call was made to measure them. The files-mode self-test below priced its
@@ -370,11 +370,17 @@ tokens = characters / 4 as above. Measured on 2026-12-01 (only the judge system 
 | judge user text: `zz-crit-e2e` (17 sentences + 14 shot starts) / `zz-crit-test2` after repair 2 (18 + 18); 2,970 / 3,238 characters | 743 / 810 |
 | repair system prompt (the show system prompt, catalogue included); 76,129 characters | 19,033 |
 | repair user text, `zz-crit-test2` with all 36 sentences and transitions marked failed; 27,488 to 27,947 characters (upper figure used) | 6,987 |
-| one frame, 540x960 (width: `FRAME_WIDTH` in `critic.py`; height: read from the JPEG headers in `shows/zz-crit-*/out/critic/`): ceil(540/28) x ceil(960/28) = 20 x 35 (Anthropic vision docs, "Resolution and token cost"; all 372 frames under `shows/*/out/critic` measured as 540x960 on 2026-12-16) | 700 |
+| one frame, 540x960 (width: `FRAME_WIDTH` in `critic.py`; height: read from the JPEG headers in `shows/zz-crit-*/out/critic/`): ceil(540/28) x ceil(960/28) = 20 x 35 (Anthropic vision docs, "Resolution and token cost"; all 372 frames under `shows/*/out/critic` measured as 540x960 on 2026-12-16); used for sentence frames | 700 |
+| one shot-start frame, 280x498 (width: `TRANSITION_WIDTH` in `critic.py`; height 498 = 280 x 1920 / 1080 rounded to an even number by ffmpeg `scale=280:-2`; `image_tokens` run on a real 280 frame gave 180): ceil(280/28) x ceil(498/28) = 10 x 18 | 180 |
 
 Files-mode estimates now count pictures (`image_tokens` in `pipeline/llm.py`): each picture adds
-ceil(width/28) x ceil(height/28) tokens (700 for a 540x960 frame), capped at 4,784, read from the JPEG/PNG
+ceil(width/28) x ceil(height/28) tokens (700 for a 540x960 frame, 180 for a 280x498 shot-start frame), capped at 4,784, read from the JPEG/PNG
 header; a missing or unreadable file counts as a 540x960 frame. Before this, a picture cost only its file path.
+
+2026-12-16: shot-start frames (`tNN.jpg`) are now grabbed 280 px wide instead of 540 (sentence frames stay 540). Free test on 2 past shows
+(`why-are-bubbles-round`, `hail-v2`; 37 transitions, stand-in judges): 280 px verdicts agreed with 540 px on 33/37 and 32/37; two 540 px runs agreed with each other on 30/37.
+Clipping at the frame edge: of 3 cases seen, 280 px caught 1 and each 540 px run caught 2 (different ones); the sample is too small to rule out a small loss. Failing shot-start frames are also 280 px in the repair call.
+Test: `tests/py/test_critic.py` 77 passed (the new width test included). The critic figures below were redone for the new split.
 
 The show system prompt is now ~19,033 tokens, not the ~14,000 in the first table (measured
 2026-11-13). The older rows were not re-measured, so their show and repair costs are probably low.
@@ -393,28 +399,28 @@ Numbers **picked**, not measured:
   cache hit assumed). The critic's and the show's system prompts use the 1-hour cache (`cache_ttl` in
   `pipeline/llm.py`) because renders sit between the calls and a 5-minute cache often expires. A hit on a repair
   would save about $0.074 (19,033 x ($4.00 - $0.10) per million; Sonnet).
-- Typical images: 31 (`zz-crit-e2e`). `volcano-erupt`, an older and shorter script, would give 28.
-- Worst case: 36 images in all 5 calls (the most seen in the samples, not a limit in the code), every
+- Typical images: 31 = 17 sentence frames + 14 shot-start frames (`zz-crit-e2e`). `volcano-erupt`, an older and shorter script, would give 28 (its split is not recorded, so it is not recomputed here).
+- Worst case: 36 images (18 sentence frames + 18 shot-start frames, `zz-crit-test2` after repair 2) in all 5 calls (the most seen in the samples, not a limit in the code), every
   frame failing in both repairs.
 
 Working, Sonnet 5.5 (system x $4.00 (1-hour cache write) + (user text + images) x $2 + output x $10, per million):
 
 | call | arithmetic | cost |
 |---|---|---|
-| judge, typical | 1,655 x 4.00 + (743 + 31 x 700 = 22,443) x 2 + 1,800 x 10 | $0.0695 |
-| judge, worst | 1,655 x 4.00 + (810 + 36 x 700 = 26,010) x 2 + 1,800 x 10 | $0.0766 |
-| repair, worst | 19,033 x 4.00 + (6,987 + 36 x 700 = 32,187) x 2 + 11,000 x 10 | $0.2505 |
-| critic, worst | 3 x $0.07664 + 2 x $0.25051 | $0.7309 |
+| judge, typical | 1,655 x 4.00 + (743 + 17 x 700 + 14 x 180 = 15,163) x 2 + 1,800 x 10 | $0.0549 |
+| judge, worst | 1,655 x 4.00 + (810 + 18 x 700 + 18 x 180 = 16,650) x 2 + 1,800 x 10 | $0.0579 |
+| repair, worst | 19,033 x 4.00 + (6,987 + 18 x 700 + 18 x 180 = 22,827) x 2 + 11,000 x 10 | $0.2318 |
+| critic, worst | 3 x $0.05792 + 2 x $0.23179 | $0.6373 |
 
-Images are about 90% of the typical judge call's input tokens (21,700 of 24,098), so the image
+Images are about 86% of the typical judge call's input tokens (14,420 of 16,818: 17 x 700 + 14 x 180 = 14,420; 1,655 + 743 + 14,420 = 16,818), so the image
 formula drives that call's input cost.
 
 Haiku 5.5, same tokens at $0.20 / $0.10 / $0.50 (1-hour cache write / input / output):
-judge $0.0035 typical and $0.0038 worst, repair
-$0.0125, critic worst $0.0365. The "with critic" totals add these to the rounded totals in the table.
+judge $0.0027 typical (1,655 x 0.20 + 15,163 x 0.10 + 1,800 x 0.50 = 2,747 millionths of a dollar) and $0.0029 worst (331 + 16,650 x 0.10 + 900 = 2,896), repair
+$0.0116 (19,033 x 0.20 + 22,827 x 0.10 + 11,000 x 0.50 = 11,589), critic worst $0.0319 (3 x 2,896 + 2 x 11,589 = 31,866). The "with critic" totals add these to the rounded totals in the table.
 
 A smaller repair (`zz-crit-test2`, the 11 frames that really failed, user text 5,578, reply picked at
-3,000 so output 6,000) is about $0.13 (Sonnet). "Typical" assumes the first judge call passes
+3,000 so output 6,000) is about $0.13 (Sonnet; computed at 700 per frame before the 280 px change and its sentence/shot-start split is not recorded, so it is now a little high). "Typical" assumes the first judge call passes
 everything; in both sample runs measured here it did not (`zz-crit-e2e` failed 14 sentences and 4
 transitions, `zz-crit-test2` 7 and 4), so a repair may well be the normal case. Not counted: a call
 repeated because its reply could not be read.
