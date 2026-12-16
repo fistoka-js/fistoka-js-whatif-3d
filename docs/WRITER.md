@@ -149,7 +149,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    listed in `review.md`. A reply that is not valid JSON
    (after removing one code fence) counts as a failed round, and so does an API failure (refusal, answer
    cut off, outage after retries).
-6. **Picture check.** `node tools/qa.mjs <slug>` draws the show. If the result is `fail`, the model gets one
+6. **Picture check.** `node tools/qa.mjs <slug> --no-video` draws the show. It skips the video checks because the writer runs before render and mix, so any video on disk is an old, unmixed one; the final check in `pipeline/run.py` measures the real video. If the result is `fail`, the model gets one
    repair round with the findings; the new show is validated and checked again, and the better of the
    two is kept. Still failing: the run is marked `qa: fail` (the runner decides what to do). If Chrome or
    2 GB of free memory is missing, QA is `not_run`. Lack of memory is tried again (`QA_TRIES` 3 tries,

@@ -1,7 +1,7 @@
 # QA: the automatic picture check
 
 ```
-node tools/qa.mjs <slug> [--video path] [--json] [--step 0.5]
+node tools/qa.mjs <slug> [--video path | --no-video] [--json] [--step 0.5]
 ```
 
 Opens the show once in the browser (540x960), draws it every `--step` seconds plus: every shot's middle, 0.1 s after its start,
@@ -9,7 +9,9 @@ Opens the show once in the browser (540x960), draws it every `--step` seconds pl
 Result: `pass`, `warn` or `fail`. Exit code 0 = pass or warn, 1 = fail (or the show cannot play), 2 = bad command.
 Always written: `shows/<slug>/out/qa.json` and `shows/<slug>/out/qa-sheet.jpg` (one tile per shot middle, labelled with the shot id,
 outlined red when the shot has a FAIL and yellow for a WARN). The human reviewer looks at the sheet.
-If `--video` is not given and `shows/<slug>/out/<slug>.mp4` exists, the video checks run on it.
+If `--video` is not given and `shows/<slug>/out/<slug>.mp4` exists, the video checks run on it. `--no-video` skips the video
+checks. The writer's own picture check uses it, because it runs before render and mix: any `out/<slug>.mp4` then is an old,
+unmixed render (voice only, about -20 LUFS), which used to give a false loudness WARN in review.md.
 Runtime is about 10 to 20 s for a 60 s show.
 
 ## Reading the output

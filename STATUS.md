@@ -34,12 +34,14 @@ Decisions taken overnight without Jacob (he can overturn any of them):
 - After the last storyboard repair, if no central gap is left, the writer carries on with the last board and passes the open problems to the show call as notes, instead of failing the run (`c8ad144`). Before this, 2 failed repairs stopped the whole run after the paid calls were made.
 - The story.stillness and "sentence has no visible change" errors are NOT fixed by code, on purpose: a code fix would add meaningless motion.
 
+Fixed (cause):
+- The stale "Picture check (QA): warn" line with -20.1 LUFS in `review.md` came from the writer's picture check measuring an old video on disk. The writer now passes `--no-video` (`pipeline/writer.py` run_qa), so new `review.md` files show the right result. Old `review.md` files (e.g. the thermometer remake) still show the stale line.
+
 Still open:
 - story.stillness (13 shows) and "sentence has no visible change" (12) are now the top remaining first-try error cause (33 errors counted over 22 non-copy shows after the fix). Left for Jacob to decide.
-- `review.md` still prints a stale "Picture check (QA): warn" line with loudness -20.1 LUFS, while the final file is -16 LUFS and QA passes (seen in the thermometer remake; also in the old version).
 - A repair can undo an earlier round's fix (thermometer S17). Repair prompts now list earlier fixes (`c8ad144`), but this is not proven fixed.
 - The bubbles "balance" shot has an orange arrow head off the right edge (x 575 of 540): a real cut-off arrow that the new QA check found (OVERNIGHT.md).
-- Small notes: the `props_wanted` brief can end with ".."; a bubble wobble scales only the shell, so a highlight can touch the outline at lumps 1; test `test_blocking_problem_fails_after_default_two_repairs` now asserts code 0 (name is misleading).
+- Small notes: the `props_wanted` brief can end with ".."; a bubble wobble scales only the shell, so a highlight can touch the outline at lumps 1. (The misleadingly named storyboard test is now `test_blocking_problem_after_default_one_repair_carries_on_as_open_notes` and checks the open notes.)
 - The real paid cost and time run still needs Jacob (PLAN.md Phase C). No real cost number yet.
 - Remaining prop wish list: unknown now (the old wish-list counts in `HANDOFF.md` are outdated).
 
@@ -82,7 +84,7 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 ## Storyboard step (18 Nov, `75c3233`; changed 26 and 30 Nov)
 - Order now: script, fact check, voice, **storyboard**, **storyboard review**, show, checks.
 - The storyboard call writes a strict per-sentence visual plan (scene, objects with look and placement, what changes, camera, on-screen text with start and end, flow directions, gaps with stand-ins, hook answer, hero, ending) to `storyboard.json` and a plain `storyboard.md`.
-- A separate review call acts as a skeptical story editor: what is shown must match what is said, the hook question must be answered, every named object must be shown or flagged, flows must be physically right, text must stay long enough. A central gap uses the NEEDS-PROPS stop (exit 3). Other gaps go to `props_wanted` and a "Props wanted" list in `review.md`. Review repairs run up to 1 time by default (was 2; commit `968086f`; settable via `storyboard_repairs`); if the storyboard still fails, the run ends with a clean failure (exit 1).
+- A separate review call acts as a skeptical story editor: what is shown must match what is said, the hook question must be answered, every named object must be shown or flagged, flows must be physically right, text must stay long enough. A central gap uses the NEEDS-PROPS stop (exit 3). Other gaps go to `props_wanted` and a "Props wanted" list in `review.md`. Review repairs run up to 1 time by default (was 2; commit `968086f`; settable via `storyboard_repairs`). If the reviewer still lists problems after the last repair, the run carries on: those problems go to the show call as open notes (`writer.json` `storyboard.open_problems`; `c8ad144`). The run still fails (exit 1) only when the code check still finds problems or the last reply or review cannot be read.
 - Labels and text end with their shot, so the prompts tell the director to repeat them in the next shot.
 - The show step gets the approved storyboard. A code check feeds the repair loop (planned props present, planned text on screen near its phrase, wires and arrows flowing the planned way).
 - 26 Nov (`9b6f05a`): Jacob preferred the round 3 storyboards. A second prop is used only when the words name or imply it. "Change" must be a visible event on a named object. No 3 sentences in a row with the same picture. The reviewer checks per sentence that the picture matches the words. General facts live in an optional per-prop and per-environment `notes` field, carried into the catalogue by `tools/catalog.mjs`.

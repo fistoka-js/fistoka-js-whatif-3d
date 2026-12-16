@@ -612,7 +612,9 @@ def validate_show(folder, story_rules=True):
 def run_qa(slug):
     """{"result": pass|warn|fail, "findings": [...]} from node tools/qa.mjs, or result "not_run"."""
     try:
-        code, data, err = node_json(["tools/qa.mjs", slug], timeout=900)
+        # --no-video: the writer runs before render and mix, so out/<slug>.mp4 can only be an old, unmixed render
+        # (its loudness and length are not the final video's).
+        code, data, err = node_json(["tools/qa.mjs", slug, "--no-video"], timeout=900)
     except (OSError, subprocess.TimeoutExpired) as e:
         return {"result": "not_run", "reason": str(e)[:300], "findings": []}
     if data is None or "result" not in data:

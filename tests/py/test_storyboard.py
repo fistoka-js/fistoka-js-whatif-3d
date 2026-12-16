@@ -445,13 +445,19 @@ def test_mixed_review_then_accepted_review_keeps_only_the_accepted_notes(tmp_pat
     assert "NOTE-POLISH-XYZ" not in (folder / "review.md").read_text(encoding="utf-8")
 
 
-def test_blocking_problem_fails_after_default_one_repair(tmp_path):
+def test_blocking_problem_after_default_one_repair_carries_on_as_open_notes(tmp_path):
     code, folder, fake = run_sb(tmp_path, {"storyboard": [Board()], "storyboard-repair": [Board()],
                                            "storyboard-review": [MIXED] * 2, "show": [good_show]})
     assert code == 0
     assert fake.purposes[3:] == ["storyboard-review", "storyboard-repair1", "storyboard-review", "show"]
     repair_text = fake.calls[4].user
     assert "BLOCKER-ABC" in repair_text and "NOTE-POLISH-XYZ" not in repair_text
+    r = result(folder)
+    assert r["status"] == "ok" and r["storyboard"]["verdict"] == "problems" and r["storyboard"]["repairs"] == 1
+    assert r["storyboard"]["open_problems"] == ["S2 (story): BLOCKER-ABC"]
+    show_prompt = fake.calls[-1].user
+    assert "OPEN STORYBOARD NOTES" in show_prompt and "BLOCKER-ABC" in show_prompt
+    assert "ACCEPTED WITH OPEN PROBLEMS" in (folder / "review.md").read_text(encoding="utf-8")
 
 
 def test_code_check_on_text_timing_and_names(tmp_path):

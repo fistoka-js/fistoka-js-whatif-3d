@@ -1702,6 +1702,14 @@ def test_low_memory_line_is_found_anywhere_in_a_long_stderr(monkeypatch):
     assert "of memory is free" not in writer.run_qa("moon")["reason"]
 
 
+def test_writer_picture_check_skips_the_video_checks(monkeypatch):
+    # Before render and mix, out/<slug>.mp4 is an old unmixed render: its loudness (about -20 LUFS) gave a false WARN.
+    seen = []
+    monkeypatch.setattr(writer, "node_json", lambda args, timeout=600: (seen.append(args), (0, {"result": "pass", "findings": []}, ""))[1])
+    assert writer.run_qa("moon")["result"] == "pass"
+    assert seen == [["tools/qa.mjs", "moon", "--no-video"]]
+
+
 def test_qa_off_in_settings_is_not_flagged(tmp_path):
     code, folder, fake = run_writer(tmp_path, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)],
                                                "show": [good_show]}, settings={"qa": False})

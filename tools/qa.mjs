@@ -1,7 +1,8 @@
 // Automatic quality check of a show: pass, warn or fail, with reasons an LLM can use to repair the show file.
-// Usage: node tools/qa.mjs <slug> [--video path] [--json] [--step 0.5] [--story-rules | --no-story-rules]
+// Usage: node tools/qa.mjs <slug> [--video path | --no-video] [--json] [--step 0.5] [--story-rules | --no-story-rules]
 //   Picture checks run on the page (sampled every --step seconds, plus every shot's middle, first/last 0.1 s and each action + 0.3 s).
-//   The video checks run when --video is given, or when shows/<slug>/out/<slug>.mp4 exists.
+//   The video checks run when --video is given, or when shows/<slug>/out/<slug>.mp4 exists; --no-video skips them
+//   (the writer uses it: before render and mix, out/<slug>.mp4 is an old, unmixed render).
 // Output: one line per finding (level, shot, time, what, numbers, "Fix:" hint); --json prints the same as data with result pass|warn|fail.
 // Always writes shows/<slug>/out/qa.json and shows/<slug>/out/qa-sheet.jpg (one tile per shot).
 // Exit codes: 0 pass or warn, 1 fail (or the show cannot play), 2 bad command.
@@ -27,7 +28,7 @@ import {
 // Solid props for the prop-overlap rule: derived from the catalogue source (tools/catalog.mjs), never a stale kit/catalog.json.
 const isSolid = solidForOverlap;
 
-const USAGE = 'node tools/qa.mjs <slug> [--video path] [--json] [--step 0.5] [--story-rules | --no-story-rules]';
+const USAGE = 'node tools/qa.mjs <slug> [--video path | --no-video] [--json] [--step 0.5] [--story-rules | --no-story-rules]';
 
 function parseArgs(argv) {
   const a = { slug: null, video: null, json: false, step: T.STEP, story: STORY_RULES_DEFAULT };
@@ -35,6 +36,7 @@ function parseArgs(argv) {
     const f = argv[i];
     const val = () => { const v = argv[++i]; if (v === undefined || v.startsWith('--')) throw new Error(`${f} needs a value`); return v; };
     if (f === '--video') a.video = val();
+    else if (f === '--no-video') a.video = false;
     else if (f === '--json') a.json = true;
     else if (f === '--story-rules') a.story = true;
     else if (f === '--no-story-rules') a.story = false;
@@ -115,6 +117,7 @@ async function sampleShow(session, slug, show, step) {
 }
 
 export function checkVideo(slug, dir, show, videoArg) {
+  if (videoArg === false) return { findings: [], info: null };   // --no-video
   const file = videoArg ? path.resolve(videoArg) : path.join(dir, 'out', `${slug}.mp4`);
   if (!fs.existsSync(file)) {
     if (videoArg) return { findings: [{ level: 'FAIL', code: 'video-missing', shot: null, time: null, what: `video file not found: ${file}`, measured: {}, fix: 'render it first: node tools/render.mjs <slug>.', hits: 1, key: 'video-missing' }], info: null };

@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { REPO } from '../tools/lib/showfiles.mjs';
 import { findChrome, checkFreeRam, openSession } from '../tools/lib/browser.mjs';
-import { runQa, planSamples, formatFinding } from '../tools/qa.mjs';
+import { runQa, planSamples, formatFinding, checkVideo } from '../tools/qa.mjs';
 import { resolveMini, miniShow } from './helpers.mjs';
 import {
   area, intersect, insideFraction, unionFraction, toGray, meanLuma, brightFraction, meanAbsDiff,
@@ -198,6 +198,16 @@ test('video rules and ffmpeg readers', () => {
     assert.ok(Number.isFinite(lufs) && lufs < -10 && lufs > -50, 'lufs ' + lufs);
     const found = videoFindings({ ...info, voiceSeconds: 1, lufs });
     assert.ok(found.some(f => f.code === 'video-size') && found.some(f => f.code === 'video-fps'));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('--no-video (checkVideo false) ignores an old out/<slug>.mp4; without it the file is read', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-novideo-'));
+  try {
+    fs.mkdirSync(path.join(tmp, 'out'));
+    fs.writeFileSync(path.join(tmp, 'out', 's.mp4'), 'not a video');
+    assert.deepEqual(checkVideo('s', tmp, {}, false), { findings: [], info: null });
+    assert.throws(() => checkVideo('s', tmp, {}, null));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
