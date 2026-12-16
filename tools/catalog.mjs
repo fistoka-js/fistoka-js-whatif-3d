@@ -82,8 +82,9 @@ export const INSIDE = {
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
 // compositions (they stay "solid" above because particles inside them are hidden). An iceberg with tank true sits in see-through sea.
-// A ship floats on an ocean_surface slab, so that overlap is meant too.
-const OVERLAP_EXEMPT = new Set(['fire', 'cloud', 'ocean_surface']);
+// A ship floats on an ocean_surface slab, so that overlap is meant too. The same goes for flat ground layers that things
+// sit on: road (car), ice_glaze (salt), puddle (car, boot), crop_field (tractor) and river (boat). Two real solid objects still count.
+const OVERLAP_EXEMPT = new Set(['fire', 'cloud', 'ocean_surface', 'road', 'ice_glaze', 'puddle', 'crop_field', 'river']);
 export function solidForOverlap(type, params) {
   const t = INSIDE[type];
   if (typeof t !== 'string' || !t.startsWith('solid') || OVERLAP_EXEMPT.has(type)) return false;

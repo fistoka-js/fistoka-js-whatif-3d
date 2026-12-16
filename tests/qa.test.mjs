@@ -10,6 +10,7 @@ import path from 'node:path';
 import { REPO } from '../tools/lib/showfiles.mjs';
 import { findChrome, checkFreeRam, openSession } from '../tools/lib/browser.mjs';
 import { runQa, planSamples, formatFinding, checkVideo } from '../tools/qa.mjs';
+import { solidForOverlap } from '../tools/catalog.mjs';
 import { resolveMini, miniShow } from './helpers.mjs';
 import {
   area, intersect, insideFraction, unionFraction, toGray, meanLuma, brightFraction, meanAbsDiff,
@@ -146,6 +147,18 @@ test('prop overlap: two solid props drawn over each other FAIL (2 samples); see-
   assert.equal(overlapFindings(moving, two([earth, star]), isSolid).length, 0, 'still moving into it (until 0.3 s after the move ends)');
   const moved = showWith(show.shots[0].props, [{ do: 'move', prop: 'star', t0: 1, over: 1, path: 'm' }]);
   assert.equal(overlapFindings(moved, two([earth, star]), isSolid).length, 1, 'fused after the move ended: the mistake');
+});
+
+test('prop overlap: a small prop resting on a flat ground layer passes (real catalogue), two solid objects still FAIL', () => {
+  const two = boxes => [3, 3.5].map(t => sample(t, boxes, ['grid']));
+  const verdict = (ta, tb) => {
+    const show = showWith([P('a', { type: ta }), P('b', { type: tb })]);
+    return overlapFindings(show, two([box('a', 100, 300, 400, 300), box('b', 200, 350, 300, 250)]), solidForOverlap);
+  };
+  assert.equal(verdict('ice_glaze', 'salt_crystal').length, 0, 'salt lying on ice');
+  assert.equal(verdict('puddle', 'car').length, 0, 'a car on a puddle');
+  assert.equal(verdict('road', 'car').length, 0, 'a car on a road');
+  assert.equal(verdict('house', 'car').length, 1, 'a car inside a house is still the mistake');
 });
 
 test('prop overlap: props apart in depth pass, props touching in 3D still FAIL', () => {
