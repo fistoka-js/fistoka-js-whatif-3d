@@ -46,7 +46,7 @@ Still open:
 - Remaining prop wish list: unknown now (the old wish-list counts in `HANDOFF.md` are outdated).
 
 Measured numbers:
-- Props in `kit/catalog.json`: 156 (counted 15 Dec; OVERNIGHT.md's baseline said 145, and the pasted handoff said 66 (OVERNIGHT.md: "not 66 as the handoff said"); both outdated).
+- Props in `kit/catalog.json`: 172 (counted 16 Dec with a Python `len(d['props'])` on `kit/catalog.json`: 172 props, 16 environments; earlier count 156 on 15 Dec; OVERNIGHT.md's baseline said 145, and the pasted handoff said 66 (OVERNIGHT.md: "not 66 as the handoff said"); both outdated).
 - pytest: 475 passed (15 Dec, after the last commit).
 - Node props, catalogue and bubble tests: 375 passed (15 Dec).
 - The full `npm test` was NOT rerun clean overnight. Low free memory (under about 2 GB) made the browser tests fail or skip. Last full results: 761 tests, 751 pass, 9 skipped, 1 fail before any change (all 10 non-passes were memory); 830 tests after wave 2 where the only failures and skips were memory. Gallery, render and QA test files passed 30 of 30 when run alone.
@@ -111,7 +111,7 @@ At about 90% usage: finish what is in flight, update this file and DECISIONS-FOR
 - The notes file is the standing record. The critic has only been tested with a Claude Code session answering the files, not with the real API model.
 
 ## Props and environments
-- Superseded by the 15 Dec counts in `kit/catalog.json`: 156 props and 16 environments. The 1 Dec numbers below are old.
+- Superseded by the current counts in `kit/catalog.json` (see "Props in `kit/catalog.json`" near the top). The 1 Dec numbers below are old.
 - Counted on 1 Dec: the catalogue (`kit/catalog.json`) lists 74 props and 14 environments. `kit/props/` has 74 prop files plus `index.js` and a `lib` folder. `kit/envs/` has 14 environment files plus `index.js` and a `lib` folder. (PLAN.md says 75 prop files. The README now says 74 props and 14 environments.)
 - 7 new environments (29 Nov, `e383695`, cave tweak `b5f420c`): desert, arctic, street, forest, beach, cave, mountains. Each has a ground for props, and notes on which topics it suits. Options: desert, beach and mountains `time` (day or sunset); arctic and street `time` (day or night); forest `season` (summer or autumn); cave `skylight` (a daylight shaft, on or off). The writer is told to pick the background that matches the place, and studio or lab only for abstract mechanism scenes. Approved shows render identically. The older 7 are space, studio, sky, underwater, micro, lab and planet_surface.
 - New props, all in `kit/props/` and the catalogue: `marshmallow` (23 Nov, toast and squish), `magma_chamber` (23 Nov, cutaway volcano), `haze` (the prop `kit/props/haze.js`, not the studio background haze), `debris`, `hail`, `sparks` (26 Nov; particles are now only for tiny things), `crater`, `bullet` (29 Nov).
@@ -177,7 +177,7 @@ First read the "Overnight 14-15 Dec 2026" block at the top and `OVERNIGHT.md` (c
 Older statements, replaced by the sections above.
 - Critic first design (`6e242b8`, 27 Nov): one repair call, rolled back if QA failed or the verdict got worse. `7af02f6` replaced it with 2 rounds and keep-best.
 - 25 Nov remakes of the three sample topics (`26a63bd` Earth, `40825ee` battery, `76ce5d2` volcano) were replaced by the round 3 restore `51cb0b7`. The restored set is the 17 Nov round 3 version, `342b0e0`.
-- Older test counts, all superseded: 150 to 302 pytest and 227 to 337 `npm test` between 12 and 26 Nov. Current counts are at the top. The catalogue was 65 props and 7 environments at task 4; it is now 74 and 14 (superseded: 156 props and 16 environments on 15 Dec, counted in `kit/catalog.json`).
+- Older test counts, all superseded: 150 to 302 pytest and 227 to 337 `npm test` between 12 and 26 Nov. Current counts are at the top. The catalogue was 65 props and 7 environments at task 4; it is now 74 and 14 (superseded: see "Props in `kit/catalog.json`" near the top for the current counts).
 - Older push note (`origin/main` at `7ae363f`): replaced by the "Pushed" line at the top.
 - Storyboard repair default: 2, then 1 (`9b6f05a`, 26 Nov), then 2 again (`ce6ca4c`, 30 Nov). Same commit `9b6f05a`: the "1 or 2 supporting props per scene" rule was removed and one-video recipes left `show_system.md`.
 - Ground life in a space shot was a story-rule error (`44dfb5d`) before it became a warning. Brain `glow` and house `glow` were renamed `pulse` and `lit`. Video tail was 0.4 s and bottom safe area 24 percent before `eabff15`.

@@ -348,9 +348,10 @@ recomputed.
 | each storyboard repair (repair + another review) | about +$0.08 | about +$0.004 |
 | ESTIMATE: picture critic, one judge call (on by default; 31 images = 17 sentence frames + 14 shot-start frames; the typical case, nothing fails) | about +$0.055 | about +$0.0027 |
 | ESTIMATE: picture critic, each repair call (every frame fails, 36 images = 18 sentence frames + 18 shot-start frames) | about +$0.23 | about +$0.012 |
-| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls) | about +$0.64 | about +$0.032 |
+| ESTIMATE: picture critic, each layout fix (only after a repaired video fails the picture check; no images; reply picked as a whole show, 4,498 tokens) | about +$0.18 | about +$0.009 |
+| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls + 2 layout fixes) | about +$0.99 | about +$0.050 |
 | ESTIMATE: **typical with critic** (typical + 1 judge call) | **about $0.23**, about $0.33 with the storyboard | about $0.012, about $0.017 with the storyboard |
-| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.34 without the storyboard step; about $1.51 with it (0.70 + 0.6373; 0.87 + 0.6373) | about $0.067; about $0.072 with it (0.035 + 0.0319; 0.04 + 0.0319) |
+| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.69 without the storyboard step; about $1.86 with it (0.70 + 0.9912; 0.87 + 0.9912) | about $0.085; about $0.090 with it (0.035 + 0.0496; 0.04 + 0.0496) |
 
 Round 2 (2026-11-13), rows without "picture critic" or "critic" in them: these are ESTIMATES from the prompt sizes above (characters / 4) and longer show
 replies with dials; no paid call was made to measure them. The files-mode self-test below priced its
@@ -386,7 +387,9 @@ The show system prompt is now ~19,033 tokens, not the ~14,000 in the first table
 2026-11-13). The older rows were not re-measured, so their show and repair costs are probably low.
 
 A judge call sends one frame per spoken sentence and one per shot start. A repair call sends the show
-prompt, the words, the show, the failures and only the failing frames.
+prompt, the words, the show, the failures and only the failing frames. A layout fix (`repair_show(..., layout=True)`,
+purposes `critic-qafix` / `critic-qafix2`) runs only when a repaired video fails the picture check, once per repair round, so at most 2 per video. It sends the
+same show system prompt and `qa_repair_user.md` filled with the spoken words, the current show and the picture check's findings, and no images. It is not a judge call (judges stay at most 3).
 
 Numbers **picked**, not measured:
 
@@ -401,7 +404,11 @@ Numbers **picked**, not measured:
   would save about $0.074 (19,033 x ($4.00 - $0.10) per million; Sonnet).
 - Typical images: 31 = 17 sentence frames + 14 shot-start frames (`zz-crit-e2e`). `volcano-erupt`, an older and shorter script, would give 28 (its split is not recorded, so it is not recomputed here).
 - Worst case: 36 images (18 sentence frames + 18 shot-start frames, `zz-crit-test2` after repair 2) in all 5 calls (the most seen in the samples, not a limit in the code), every
-  frame failing in both repairs.
+  frame failing in both repairs, and both repaired videos failing the picture check so that 2 layout fixes run.
+- Layout fix, measured user text and reply: the 2 saved layout-fix prompts, `shows/why-does-salt-melt-ice/llm/05-critic-qafix2.prompt.md` and `shows/salt-motion-test/llm/05-critic-qafix2.prompt.md`
+  (files mode, so the replies were written in a session, not by a paid model), have a user part (everything after the `=== USER ===` line) of 21,647 and 18,745 characters = 5,412 and 4,687 tokens
+  (characters / 4, rounded up). Used: 5,412 (the larger). Their replies, `05-critic-qafix2.reply.md` in the same folders, were whole shows: 14,833 and 17,990 characters = 3,709 and 4,498 tokens. Reply picked at 4,498 (the larger), so billed output with
+  thinking is 8,996. If the model returns a patch (about 14% of a whole show, as for the repairs above), the reply is about 630 tokens and the call costs much less, so this is the high case.
 
 Working, Sonnet 5.5 (system x $4.00 (1-hour cache write) + (user text + images) x $2 + output x $10, per million):
 
@@ -410,14 +417,15 @@ Working, Sonnet 5.5 (system x $4.00 (1-hour cache write) + (user text + images) 
 | judge, typical | 1,655 x 4.00 + (743 + 17 x 700 + 14 x 180 = 15,163) x 2 + 1,800 x 10 | $0.0549 |
 | judge, worst | 1,655 x 4.00 + (810 + 18 x 700 + 18 x 180 = 16,650) x 2 + 1,800 x 10 | $0.0579 |
 | repair, worst | 19,033 x 4.00 + (6,987 + 18 x 700 + 18 x 180 = 22,827) x 2 + 11,000 x 10 | $0.2318 |
-| critic, worst | 3 x $0.05792 + 2 x $0.23179 | $0.6373 |
+| layout fix, worst (no images) | 19,033 x 4.00 + 5,412 x 2 + 8,996 x 10 = 76,132 + 10,824 + 89,960 = 176,916 millionths | $0.1769 |
+| critic, worst | 3 x $0.05792 + 2 x $0.23179 + 2 x $0.176916 = 0.17376 + 0.46358 + 0.353832 | $0.9912 |
 
 Images are about 86% of the typical judge call's input tokens (14,420 of 16,818: 17 x 700 + 14 x 180 = 14,420; 1,655 + 743 + 14,420 = 16,818), so the image
 formula drives that call's input cost.
 
 Haiku 5.5, same tokens at $0.20 / $0.10 / $0.50 (1-hour cache write / input / output):
 judge $0.0027 typical (1,655 x 0.20 + 15,163 x 0.10 + 1,800 x 0.50 = 2,747 millionths of a dollar) and $0.0029 worst (331 + 16,650 x 0.10 + 900 = 2,896), repair
-$0.0116 (19,033 x 0.20 + 22,827 x 0.10 + 11,000 x 0.50 = 11,589), critic worst $0.0319 (3 x 2,896 + 2 x 11,589 = 31,866). The "with critic" totals add these to the rounded totals in the table.
+$0.0116 (19,033 x 0.20 + 22,827 x 0.10 + 11,000 x 0.50 = 11,589), layout fix $0.0088 (19,033 x 0.20 + 5,412 x 0.10 + 8,996 x 0.50 = 3,807 + 541 + 4,498 = 8,846), critic worst $0.0496 (3 x 2,896 + 2 x 11,589 + 2 x 8,846 = 8,688 + 23,178 + 17,692 = 49,558). The "with critic" totals add these to the rounded totals in the table.
 
 A smaller repair (`zz-crit-test2`, the 11 frames that really failed, user text 5,578, reply picked at
 3,000 so output 6,000) is about $0.13 (Sonnet; computed at 700 per frame before the 280 px change and its sentence/shot-start split is not recorded, so it is now a little high). "Typical" assumes the first judge call passes
