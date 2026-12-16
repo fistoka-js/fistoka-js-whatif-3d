@@ -472,7 +472,8 @@ def show_system_prompt(cat=None, board=None, show=None):
     cat = cat or catalog_text.load_catalog()
     chosen = board_props(board, cat, show) if board and board_props(board, cat) else None
     return fill(read_prompt("show_system.md"), CATALOG=catalog_text.catalog_text(cat, chosen).strip(),
-                EXAMPLES=examples_text(), TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}")
+                EXAMPLES=examples_text(), TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}",
+                CRITIC_NOTES=read_prompt("critic_rubric_notes.md").strip())   # same text the critic reads, no cap
 
 
 def script_system_prompt(cat=None):

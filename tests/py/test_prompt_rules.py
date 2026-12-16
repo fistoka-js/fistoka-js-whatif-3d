@@ -160,3 +160,16 @@ def test_catalogue_text_carries_the_relocated_facts():
                  "frozen angle", "resets the angle to 0", "glow param at or below 0.05", "1.3 x the volcano height",
                  "set companion none", "0.2 x the vehicle size", "quarter of the hero size", "subject-small"):
         assert text.count(fact) == 1, fact
+
+
+def test_show_system_prompt_carries_critic_notes():
+    notes = writer.read_prompt("critic_rubric_notes.md").strip()
+    filled = writer.show_system_prompt()
+    assert notes in filled and "{{CRITIC_NOTES}}" not in filled
+
+
+def test_critic_notes_edit_flows_into_show_system_prompt(monkeypatch):
+    real = writer.read_prompt
+    monkeypatch.setattr(writer, "read_prompt",
+                        lambda n: "TEST NOTE XYZ\n" if n == "critic_rubric_notes.md" else real(n))
+    assert "TEST NOTE XYZ" in writer.show_system_prompt()

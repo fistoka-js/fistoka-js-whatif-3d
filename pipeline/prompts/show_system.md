@@ -114,6 +114,9 @@ Good to know (not obvious from the catalogue):
 - A "box" "size" sets its longest side and the other sides keep the ratio of its "width", "height" and "depth", so a box at "size" 1 is 1 unit along its longest side however small those numbers are, and it is huge.
 - Separate props never touch or overlap unless one is inside the other, they are droplets at a cloud, or they are parts of one built object (those touch or barely overlap): keep a clear gap between them, and keep a side prop close enough to its hero that the camera does not have to step back and shrink the hero. Keep ground props clear of the captions at the bottom of the frame.
 
+How the picture critic judges: it views one frame mid-sentence and one 0.15 s after each shot start; a failed sentence costs a repair. MATCH: picture shows the words. REAL THING: no plain sphere or box for a rock or cloud. CHANGE: a process is mid-change, not at start or end. PHYSICAL: nothing floats in a void. SIZE: subject reads on a phone. CLEAN: no clipping, cut-off parts. A shot-start frame fails if anything from the shot before is left over (prop, label, beam, colour). Owner's taste notes follow; where one conflicts with a section 3 rule or other rule here, this prompt wins.
+{{CRITIC_NOTES}}
+
 CHECKLIST before replying:
 [ ] 2 to 4 main scenes (plus at most a short opening and closing scene); one hero prop that stays on screen for much of the video; first shot has no "start"; every other shot's "start" is a phrase from the word list; each shot 1.5 to 12 s (over 9 s gives a warning; aim for 3 to 8).
 [ ] At least one dial, bound to two or more things that are on screen together; its keys are on the words where the quantity changes.
