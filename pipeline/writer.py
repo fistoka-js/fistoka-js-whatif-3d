@@ -2142,7 +2142,7 @@ def review_text(run):
     lines.append(f"| **total** | {t['input_tokens']} | {t['output_tokens']} | {t['cache_read_tokens']} | "
                  f"{t['cache_write_tokens']} | {t['cost_usd']:.4f} |")
     if t["estimated"]:
-        lines.append(f"\nfiles mode: tokens are characters / 4, priced as {run.price_model()}; nothing was paid.")
+        lines.append(f"\nfiles mode: tokens are characters / 4 for text, plus ceil(w/28) x ceil(h/28) per picture; priced as {run.price_model()}; nothing was paid.")
     files = {p.name for p in run.folder.iterdir() if p.is_file()} | {"review.md", "writer.json"}
     if stopped:
         files.discard("show.json")       # a run that stops for props makes no show: one on disk is an old run's

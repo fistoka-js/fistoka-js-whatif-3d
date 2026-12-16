@@ -45,3 +45,35 @@ def test_new_run_writes_again(tmp_path):
     f = llm.FilesLlm(tmp_path)                       # a new run starts with an empty cache
     r = _call(f, big, "u", "show")
     assert (r.cache_write_tokens, r.cache_read_tokens) == (llm.estimate_tokens(big), 0)
+
+
+def _jpeg(path, w, h):
+    # SOI, one APP0 segment to skip, then SOF0 (length 11, 8 bit, height, width, 1 component)
+    path.write_bytes(b"\xff\xd8\xff\xe0\x00\x04\x00\x00\xff\xc0\x00\x0b\x08" + h.to_bytes(2, "big")
+                     + w.to_bytes(2, "big") + b"\x01\x01\x11\x00\xff\xd9")
+    return path
+
+
+def test_image_tokens_540x960_is_700(tmp_path):
+    assert llm.image_tokens(_jpeg(tmp_path / "a.jpg", 540, 960)) == 20 * 35
+
+
+def test_image_tokens_big_picture_is_capped(tmp_path):
+    assert llm.image_tokens(_jpeg(tmp_path / "b.jpg", 4000, 4000)) <= llm.IMAGE_MAX_TOKENS
+
+
+def test_files_call_counts_picture_tokens(tmp_path):
+    pic = _jpeg(tmp_path / "f.jpg", 540, 960)
+    f = llm.FilesLlm(tmp_path)
+    (f.folder / "01-a.reply.md").write_text("answer", encoding="utf-8")
+    plain = f.complete("s", "u", purpose="a")
+    with_pic = llm.FilesLlm(tmp_path).complete("s", "u", purpose="a", images=[pic])
+    paths = llm.estimate_tokens(llm.prompt_text("s", "u", [pic])) - llm.estimate_tokens(llm.prompt_text("s", "u"))
+    assert with_pic.input_tokens - plain.input_tokens == paths + 700   # the path lines, plus the picture itself
+
+
+def test_missing_or_broken_picture_uses_default_size(tmp_path):
+    bad = tmp_path / "bad.jpg"
+    bad.write_bytes(b"not a jpeg")
+    assert llm.image_tokens(tmp_path / "gone.jpg") == 700
+    assert llm.image_tokens(bad) == 700

@@ -11,13 +11,15 @@ Two modes (make_complete picks one):
          the answer from shows/<slug>/llm/<n>-<purpose>.reply.md. If the answer is not there yet it
          raises WaitingForReply (the writer then exits with code 4). A person or a Claude Code agent
          writes the reply file and runs the same command again; the writer replays earlier answers
-         from disk and carries on. Token counts in this mode are estimates (characters / 4). A system
+         from disk and carries on. Token counts in this mode are estimates (characters / 4; each picture adds ceil(w/28) * ceil(h/28) tokens). A system
          part repeated within one run counts as a cache read, its first use as a cache write, as in api mode.
 
 Tests pass their own fake `complete` to the writer, so nothing here runs in tests except the
 files mode and the cost arithmetic.
 """
+import math
 import os
+import struct
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -77,13 +79,59 @@ class LlmReply:
     purpose: str = ""
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
-    estimated: bool = False          # True when the token counts are characters / 4
+    estimated: bool = False          # True when the token counts are characters / 4 for text, plus ceil(w/28) x ceil(h/28) per picture
     files: list = field(default_factory=list)
 
 
 def estimate_tokens(text):
     """Rough token count: characters / 4 (good enough for cost estimates)."""
     return (len(text) + 3) // 4
+
+
+IMAGE_DEFAULT_SIZE = (540, 960)      # the critic frame size: used when a file is missing or unreadable
+IMAGE_MAX_EDGE, IMAGE_MAX_TOKENS = 2576, 4784   # high-resolution tier, Anthropic vision docs
+
+
+def _image_size(path):
+    """(width, height) from a JPEG (any SOF marker) or PNG header, stdlib only (Pillow is not installed)."""
+    with open(path, "rb") as fh:
+        head = fh.read(24)
+        if head[:8] == b"\x89PNG\r\n\x1a\n":
+            return struct.unpack(">II", head[16:24])
+        if head[:2] != b"\xff\xd8":
+            raise ValueError("not a jpeg or png")
+        fh.seek(2)
+        while True:
+            b = fh.read(1)
+            if not b:
+                raise ValueError("no SOF marker")
+            if b != b"\xff":
+                continue
+            m = fh.read(1)
+            while m == b"\xff":
+                m = fh.read(1)
+            if not m:
+                raise ValueError("no SOF marker")
+            if m[0] in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                h, w = struct.unpack(">xxxHH", fh.read(7))
+                return w, h
+            if m[0] == 0x01 or 0xD0 <= m[0] <= 0xD9:   # markers without a length field
+                continue
+            fh.seek(struct.unpack(">H", fh.read(2))[0] - 2, 1)
+
+
+def image_tokens(path):
+    """Visual tokens of one picture: ceil(w/28) * ceil(h/28), after the API's downscale (vision docs)."""
+    try:
+        w, h = _image_size(path)
+    except (OSError, ValueError, struct.error):   # old show folders get their frames overwritten or removed
+        w, h = IMAGE_DEFAULT_SIZE
+    if w <= 0 or h <= 0:
+        w, h = IMAGE_DEFAULT_SIZE
+    scale = min(1.0, IMAGE_MAX_EDGE / max(w, h))
+    w, h = w * scale, h * scale
+    # shortcut: the exact downscale rounding is not published; cap at the maximum, upgrade if a real run differs.
+    return min(IMAGE_MAX_TOKENS, math.ceil(w / 28) * math.ceil(h / 28))
 
 
 def cost_usd(model, input_tokens, output_tokens, cache_read_tokens=0, cache_write_tokens=0):
@@ -156,7 +204,8 @@ class FilesLlm:
             else:
                 write = sys_tokens
                 self.cached.add(system)
-        return LlmReply(text=answer, input_tokens=max(0, estimate_tokens(text) - read - write),
+        pictures = sum(image_tokens(i) for i in images)   # after the cached system part: never cache tokens
+        return LlmReply(text=answer, input_tokens=max(0, estimate_tokens(text) - read - write) + pictures,
                         output_tokens=estimate_tokens(answer), model="files", purpose=purpose, estimated=True,
                         cache_read_tokens=read, cache_write_tokens=write,
                         files=[str(prompt_path), str(reply_path)])
