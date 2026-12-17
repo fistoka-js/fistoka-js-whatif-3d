@@ -34,4 +34,8 @@
 - A shot about one object (one stone) shows only that object up close; stop background effects (for example the hail shower) when the shot zooms in on it.
 - Cars and trees in a shot can be big and clearly visible.
 - Hailstones look best as rough, irregular lumps of ice, not perfect spheres and not clear bubbles.
+- Particles are overused: where a real prop exists (a rock's own crumble grains, haze or steam_plume for vapour) use it, not extra particles. Particles only for chemistry, molecules and ions, and tiny specks such as cloud droplets.
+- Ripples on water that flap like a towel in the wind look wrong; water waves should match the words (calm, small waves unless the words say storm or rough).
+- Hard or cut-off prop edges (a box edge, a prop sliced by another) look wrong.
+- A prop left over from an earlier scene, with nothing in the words that still needs it, is wrong.
 - Good: a cloud that appears and then grows while the words say it builds; a pellet that visibly grows and changes colour layer by layer; a thermometer moving on the temperature words.
