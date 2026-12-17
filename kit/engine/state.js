@@ -1,18 +1,19 @@
 // Action folding: the value of every prop's animated properties, and the camera, at any time t (SPEC §7).
 // Pure: the same shot and t always give the same answer, whatever was asked before. No three.js, no DOM.
-// Exports: makeShotState(shot, catalog, prev) -> { propAt(id, t), positionOf(id, t), cameraAt(t), frameOf(ids, t0, t1), radiusOf(id, t),
+// Exports: makeShotState(shot, catalog, prev, drawn) -> { propAt(id, t), positionOf(id, t), cameraAt(t), frameOf(ids, t0, t1), radiusOf(id, t),
 //          baseFocus (what the shot's camera frames: { center, radius, depth }), has(id) }.
 //          prev (optional): the state of the shot before; a continuing shot with camera "glide" moves from its camera.
 //
-// How folding works: each action with a "channel" (presence, position, scale, color, glow, rotation, param:<name>)
+// How folding works: each action with a "channel" (presence, position, scale (and its squash), color, glow, rotation, param:<name>)
 // is a segment starting at its time t0. A channel's value at t comes from the last segment that has started, and that
 // segment starts from the value the previous segment had at the new segment's t0. "Effects" (bob, shake, pulse) add on top.
+// A finished segment keeps its end value (progress stops at 1), so a pause between two actions is a hold: no action needed.
 
 import { cameraPoseAt, effectiveRadius, angleBasis, HEIGHT_TO_WIDTH, blendPose } from './camera.js';
 import { resolvePlace } from './places.js';
 import { parseColor } from './palette.js';
 import { hashString } from './rng.js';
-import { lerp3, ease, progress } from './tween.js';
+import { lerp3, ease, progress, squashAxes } from './tween.js';
 import { bindingAt } from './dials.js';
 
 // Value of one channel at t. segs: sorted list of { a, entry }. base: value before any action.
@@ -32,7 +33,10 @@ const MIN_FRAME_RADIUS = 0.3;
 // The dive transition: seconds of push-in at the end of the shot before, and of pull-back at the start of the dive shot.
 export const DIVE_OUT = 0.4, DIVE_IN = 0.9;
 
-export function makeShotState(shot, catalog, prev = null) {
+// drawn (optional): (prop, its state or null) -> { half, top }: how far the prop's drawn bottom and top are from the
+// centre of its box, as shares of size * scale (stage.js measures them). Without it a prop fills its unit box (0.5, 0.5).
+const UNIT_BOX = { half: 0.5, top: 0.5 };
+export function makeShotState(shot, catalog, prev = null, drawn = () => UNIT_BOX) {
   const actions = catalog.actions;
   // A continuing shot sees its whole scene: the props and actions of the earlier shots of the run (SPEC §13).
   const scene = shot.scene || { props: shot.props, actions: shot.actions };
@@ -57,6 +61,8 @@ export function makeShotState(shot, catalog, prev = null) {
       const name = entry.channel === 'param' ? 'param:' + a.param : entry.channel;
       const ch = channels.get(a.prop);
       (ch[name] = ch[name] || []).push({ a, entry });
+      // a scale action also sets the squash (0 when it gives none, so the prop is round again)
+      if (entry.squashValue) (ch.squash = ch.squash || []).push({ a, entry: { value: entry.squashValue } });
     }
   }
   for (const ch of channels.values()) for (const segs of Object.values(ch)) segs.sort((x, y) => x.a.t0 - y.a.t0);
@@ -87,7 +93,7 @@ export function makeShotState(shot, catalog, prev = null) {
   // steady = true ignores the arrive/leave flight (drop, fly_in, fly_out); used for framing.
   function propAt(id, t, steady = false) {
     const p = props.get(id), base = bases.get(id), ch = channels.get(id);
-    const ctx = { positionOf, base, seed: hashString(shot.id + ':' + id) % 1000 };
+    const ctx = { positionOf, base, seed: hashString(shot.id + ':' + id) % 1000, restOn: (target, t0) => restOn(p, target, t0, t0 + (ch.position?.find(s => s.a.t0 === t0 && s.a.onto === target)?.a.over ?? 0)), range: name => catalog.props[p.type].meta.animatable?.[name] };
     const at = (name, b) => (ch[name] ? channelAt(ch[name], b, t, ctx) : b);
     // A prop added by a continuing shot is not there before that shot starts.
     const presence = p.since !== undefined && t < p.since - 1e-6 ? { shown: false, opacity: 0, scaleMul: 1, fly: null } : at('presence', base.presence);
@@ -97,8 +103,9 @@ export function makeShotState(shot, catalog, prev = null) {
       position = lerp3(from, position, presence.fly.k);
     }
     // A bound size: p.size is the largest it gets, so the scale is the dial's size over that.
-    const scaleBase = p.bind && p.bind.size ? bindingAt(p.bind.size, dials, t) / p.size : at('scale', base.scale);
+    const { scale: scaleBase, squash } = shapeAt(id, t);
     let scale = scaleBase * (steady ? 1 : presence.scaleMul);
+    const ky = squashAxes(squash)[1];
     const offset = [0, 0, 0];
     for (const { a, entry } of effects.get(id)) {
       if (a.t0 > t || steady) continue;
@@ -106,20 +113,48 @@ export function makeShotState(shot, catalog, prev = null) {
       offset[0] += e.offset[0]; offset[1] += e.offset[1]; offset[2] += e.offset[2]; scale *= e.scale;
     }
     // On a ground, `at` is where the prop's base rests, so its centre is half its height higher (SPEC §5).
-    const lift = grounded(p) ? 0.5 * p.size * scale : 0;
+    const lift = grounded(p) ? 0.5 * p.size * scale * ky : 0;
     position = [position[0] + offset[0], position[1] + offset[1] + lift, position[2] + offset[2]];
     const params = {};
     for (const name of Object.keys(base.params)) params[name] = bound(p, name, t) ?? at('param:' + name, base.params[name]);
     const rot = at('rotation', base.rotation);
     return {
       visible: presence.shown && presence.opacity > 0.001,
-      opacity: presence.opacity, position, scale,
+      opacity: presence.opacity, position, scale, squash,
       rotation: [p.rotate[0] + rot[0], p.rotate[1] + rot[1], p.rotate[2] + rot[2]],
       color: bound(p, 'color', t) ?? at('color', base.color), glow: bound(p, 'glow', t) ?? at('glow', base.glow), params,
       points: pointsOf(p, t),
       // Where the ground is, in the prop's own units from its centre (null without a ground); lets rain/hail fall to it.
-      floor: shot.env && shot.env.ground && !p.stageSpace ? -position[1] / Math.max(p.size * scale, 1e-4) : null,
+      floor: shot.env && shot.env.ground && !p.stageSpace ? -position[1] / Math.max(p.size * scale * ky, 1e-4) : null,
     };
+  }
+
+  // A prop's size multiplier (scale channel, or its size dial) and squash at t, without effects or arrive/leave.
+  function shapeAt(id, t) {
+    const p = props.get(id), ch = channels.get(id), ctx = { positionOf, base: bases.get(id), seed: 0 };
+    const scale = p.bind && p.bind.size ? bindingAt(p.bind.size, dials, t) / p.size : ch.scale ? channelAt(ch.scale, 1, t, ctx) : 1;
+    return { scale, squash: ch.squash ? channelAt(ch.squash, 0, t, ctx) : 0 };
+  }
+
+  // move "onto": mover's bottom on the target's drawn top (measured box, size/scale/squash/params at t0; later changes not followed), at its x, z.
+  const restCache = new Map();
+  // The target is measured at t; a mover without a ground under it is measured at te, the move's end (it lands at that size).
+  function restOn(mover, id, t, te = t) {
+    const key = mover.id + '>' + id + '@' + t + '/' + te;
+    if (restCache.has(key)) return restCache.get(key);
+    if (depth > 6) return bases.get(id).position;
+    depth++;
+    try {
+      const q = props.get(id), st = propAt(id, t, true), box = drawn(q, st);
+      const k = q.size * st.scale * squashAxes(st.squash)[1];
+      // the drawn box's centre (stage.js placeProp lowers a grounded prop that is flatter than its unit box)
+      const centre = st.position[1] - (grounded(q) ? (0.5 - box.half) * k : 0);
+      let y = centre + box.top * k;
+      if (!grounded(mover)) { const m = shapeAt(mover.id, te); y += drawn(mover, null).half * mover.size * m.scale * squashAxes(m.squash)[1]; }
+      const out = [st.position[0], y, st.position[2]];
+      restCache.set(key, out);
+      return out;
+    } finally { depth--; }
   }
 
   // Params of type "point" (slot, [x,y,z] or prop id) resolved to stage coordinates at t, with the radius of a named prop.
@@ -139,8 +174,10 @@ export function makeShotState(shot, catalog, prev = null) {
     const p = props.get(id);
     if (p.stageSpace) return 0.15;
     depth++;
-    try { return 0.5 * p.size * (depth > 6 ? 1 : propAt(id, t).scale); } finally { depth--; }
+    try { return 0.5 * p.size * (depth > 6 ? 1 : widest(propAt(id, t))); } finally { depth--; }
   }
+  // scale along a squashed prop's longest axis
+  const widest = st => st.scale * Math.max(...squashAxes(st.squash));
 
   // Points (with radius) a prop covers at t, for framing.
   function extentOf(id, t) {
@@ -148,7 +185,7 @@ export function makeShotState(shot, catalog, prev = null) {
     // A bolt between two points (lightning from/to) covers its ends, not its own `at`.
     const bolt = catalog.props[p.type].meta.spansPoints ? Object.values(pointsOf(p, t)) : [];
     if (bolt.length === 2) return bolt.map(q => ({ at: q.at, r: q.radius }));
-    if (!p.stageSpace) { const st = propAt(id, t, true); return [{ at: st.position, r: 0.5 * p.size * st.scale }]; }
+    if (!p.stageSpace) { const st = propAt(id, t, true); return [{ at: st.position, r: 0.5 * p.size * widest(st) }]; }
     const ends = Object.values(pointsOf(p, t));
     const pts = ends.map(q => ({ at: q.at, r: 0, free: true }));
     // meta.reachParam names a param that adds height above (or, if negative, below) the points (wire "lift"); unlike free ends, these count fully.

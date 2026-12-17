@@ -404,7 +404,10 @@ export function textFindings(show, samples, frame, names = b => b.kind) {
 // of a planet) are not judged: the two world boxes (the engine's prop boxes, sample box.world) must touch too. Nor is a pair while the show "move"s one of the two in this same shot (until 0.3 s after the move ends): that
 // is a meant contact (an asteroid moved into a planet, a spacecraft into an asteroid). Moves in earlier shots of the
 // scene do not count (scenes often re-place their props, and the overlap then left standing is the mistake).
-// A pair still fused after the move has ended (t > t0 + over + 0.3) is judged like any other.
+// A pair still fused after the move has ended (t > t0 + over + 0.3) is judged like any other, except a mover whose latest move in the scene (earlier shots of a continuing run count here) is "onto" the other prop
+// and that is still on top of it as it was when it landed (onTop below): it rests there. Neither is judged while that drop
+// is still in flight (in a continuing shot too) or while the target is not calm (a scale ramp on it running, or a squash
+// held). A target size ramp running across the landing (or starting before the first calm sample) ends the rest.
 // isSolid(type, params) -> true for solid catalogue props (tools/qa.mjs uses solidForOverlap from tools/catalog.mjs).
 // Do two world boxes ({min:[x,y,z], max:[x,y,z]}) overlap or nearly touch (gap under 0.05 stage units)? A missing box
 // (old samples) counts as touching, so the screen overlap alone decides.
@@ -430,10 +433,50 @@ function deepInside(small, big) {
   });
 }
 
+// Is world box `top` still resting on world box `under` (after a move "onto")? Judged against the landing (top0, under0:
+// the boxes in the first sample after the move ended where the target is calm, see restsOn): the gap from `under`'s box top down to `top`'s bottom has grown
+// by at most 0.1 of `under`'s height (the target grew, or the mover sank); the gap alone decides, not deepInside (a mover shrinking in place keeps its bottom).
+// Relative, not absolute: "onto" lands on the drawn top, which can sit far under the box top (world boxes keep the
+// build-time size, stage.js propWorldBox; an ice_cube's drawn top drops 0.8 * melt of its height, ice_cube.js).
+// A missing box counts as on top.
+const ON_TOP_SINK = 0.1;
+function onTop(top, under, top0, under0) {
+  if (!top || !under) return true;
+  const gap = (u, t) => u.max[1] - t.min[1];
+  return gap(under, top) - gap(under0, top0) <= ON_TOP_SINK * (under.max[1] - under.min[1]);
+}
+
 export function overlapFindings(show, samples, isSolid) {
   const raw = new Map();
   const moving = (shot, id, t) => shot.actions.some(a => TRANSITIONAL.includes(a.do) && a.prop === id && t >= a.t0 - 0.05 && t <= a.t0 + (a.over || 0) + 0.3);
   const moved = (shot, ids, t) => shot.actions.some(a => a.do === 'move' && ids.includes(a.prop) && a.t0 <= t && t <= a.t0 + (a.over || 0) + 0.3);
+  // The latest move (started by t, in any shot of the scene: the engine places props from the scene's actions) of
+  // `id` is "onto" `other`, and `id` is still on top of it: a meant contact. A later move of `id` ends it.
+  const worldOf = (s, id) => s.boxes.find(b => b.kind === 'prop' && b.id === id)?.world;
+  const restsOn = (shot, t, top, under) => {
+    const last = (shot.scene ? shot.scene.actions : shot.actions).filter(a => a.do === 'move' && a.prop === top.p.id && a.t0 <= t).sort((x, y) => y.t0 - x.t0)[0];
+    if (!last || last.onto !== under.p.id) return false;
+    // still dropping (it may run on into a continuing shot, where `moved` does not see it): a move in progress
+    const end = last.t0 + (last.over || 0);
+    if (t < end) return true;
+    // The target is "calm" at time x when no scale ramp on it is running and its held squash (that of its latest scale
+    // started by x; "squash" is always filled in, 0 by default) is 0. A squash (6b impact, then settle) moves its box
+    // top by more than ON_TOP_SINK, and a size ramp is judged once it ends, so the pair is not judged while the target
+    // is not calm (a squash only lowers the target top, it cannot bury the mover; a size ramp across the landing, below).
+    const scales = (shot.scene ? shot.scene.actions : shot.actions).filter(a => a.do === 'scale' && a.prop === under.p.id);
+    const calm = x => !scales.some(a => a.t0 <= x && x <= a.t0 + (a.over || 0)) && !scales.filter(a => a.t0 <= x).sort((p, q) => q.t0 - p.t0)[0]?.squash;
+    if (!calm(t)) return true;
+    if (!top.world || !under.world) return true;
+    // landing: the first calm sample after the move ended, with both boxes (the current sample at the latest)
+    const s0 = samples.find(x => x.t >= end && x.t <= t && calm(x.t) && worldOf(x, top.p.id) && worldOf(x, under.p.id));
+    if (!s0) return true;
+    // A size ramp on the target (its "to" differs from the size held before it; 1 before any scale) still running at the
+    // landing or starting before s0 grows the target around the mover, which the engine does not follow, and the baseline
+    // would hide it: no rest then, the pair is judged like any other. Same-size ramps (6b impact squash, settle) do not count.
+    const held = a => scales.filter(b => b.t0 < a.t0).sort((p, q) => q.t0 - p.t0)[0]?.to ?? 1;
+    if (scales.some(a => a.t0 < s0.t && a.t0 + (a.over || 0) > end && a.to !== held(a))) return false;
+    return onTop(top.world, under.world, worldOf(s0, top.p.id), worldOf(s0, under.p.id));
+  };
   for (const s of samples) {
     const shot = show.shots[s.shotIndex];
     const solid = [];
@@ -452,6 +495,7 @@ export function overlapFindings(show, samples, isSolid) {
       if (small < T.PROP_ATTACH_MAX * big && !deepInside(sm.world, bg.world)) continue;
       const ratio = area(intersect(a.r, b.r)) / small;
       if (ratio < T.PROP_OVERLAP_FAIL || moved(shot, [a.p.id, b.p.id], s.t)) continue;
+      if (restsOn(shot, s.t, a, b) || restsOn(shot, s.t, b, a)) continue; // resting where a move "onto" put it
       if (!touching3d(a.world, b.world)) continue; // in front of / behind each other: a normal picture
       const key = `prop-overlap|${shot.id}|${a.p.id}|${b.p.id}`;
       const old = raw.get(key);

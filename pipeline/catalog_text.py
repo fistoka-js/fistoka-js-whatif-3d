@@ -68,7 +68,7 @@ KITS = {k: v.split() for k, v in KITS.items()}
 
 
 # Easing names, listed once in the text instead of on every action that has an "ease" field.
-EASES = ["in_out", "out", "in", "linear", "back", "bounce"]
+EASES = ["in_out", "out", "in", "linear", "back", "bounce", "elastic"]
 
 
 def load_catalog(path=CATALOG_PATH):

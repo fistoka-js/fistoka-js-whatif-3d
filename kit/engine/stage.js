@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import * as mat from './materials.js';
 import { makeShotState } from './state.js';
+import { squashAxes } from './tween.js';
 import { makeRng, hashString } from './rng.js';
 import { parseColor } from './palette.js';
 import { effectiveRadius, cameraUp } from './camera.js';
@@ -16,21 +17,30 @@ import { plumeSort } from './plumes.js';
 
 const DEG = Math.PI / 180;
 
-// The prop's size box, ignoring parts marked noBounds (glows, halos, shadows) and using the prop's own `bounds` if given.
-export function measure(inst) {
+// The prop's size box, ignoring parts marked noBounds (glows, halos, shadows) and using the prop's own `bounds` if given
+// (own = false: always measure the meshes as they are now, every instance of an instanced mesh included).
+export function measure(inst, own = true) {
   inst.object.updateWorldMatrix(true, true);
-  if (inst.bounds) return inst.bounds.clone().applyMatrix4(inst.object.matrixWorld);
-  const box = new THREE.Box3(), tmp = new THREE.Box3();
-  (function walk(o) {
-    if (o.userData.noBounds) return;
-    if (o.geometry) {
-      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-      tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
-      box.union(tmp);
-    }
-    for (const c of o.children) walk(c);
-  })(inst.object);
-  return box;
+  if (own && inst.bounds) return inst.bounds.clone().applyMatrix4(inst.object.matrixWorld);
+  const tmp = new THREE.Box3();
+  // own = false also skips meshes hidden (visible = false) on themselves or an ancestor below the root, as a prop shows
+  // "amount" by hiding parts; if everything is hidden it measures them all, as before.
+  const run = skipHidden => {
+    const box = new THREE.Box3();
+    (function walk(o) {
+      if (o.userData.noBounds || (skipHidden && o !== inst.object && o.visible === false)) return;
+      if (!own && o.isInstancedMesh) { o.computeBoundingBox(); tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld); box.union(tmp); }
+      else if (o.geometry) {
+        if (!own || !o.geometry.boundingBox) o.geometry.computeBoundingBox();   // own = false: a param may have moved the vertices
+        tmp.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+        box.union(tmp);
+      }
+      for (const c of o.children) walk(c);
+    })(inst.object);
+    return box;
+  };
+  const box = run(!own);
+  return !own && box.isEmpty() ? run(false) : box;
 }
 
 // Builds one prop: the prop's own object inside a "normaliser" (scale + centre to the unit box) inside a "wrapper"
@@ -64,7 +74,7 @@ export function buildProp(p, shot, catalog, accent, scale = 1) {
 // Where a prop really is for a "point" param naming it: its drawn centre (a flat prop on a ground sits lower than the
 // centre of its unit box) and its half-height, so a bolt can end on its top (see lightning). ts = its state at t.
 export function propEndpoint(tp, ts, ground) {
-  const k = tp.p.size * ts.scale, drop = ground && !tp.p.floats ? (0.5 - tp.halfHeight) * k : 0;
+  const k = tp.p.size * ts.scale * squashAxes(ts.squash)[1], drop = ground && !tp.p.floats ? (0.5 - tp.halfHeight) * k : 0;
   return { at: [ts.position[0], ts.position[1] - drop, ts.position[2]], half: tp.halfHeight * k };
 }
 
@@ -74,9 +84,22 @@ export function buildStage(show, catalog, renderer) {
   // Each shot keeps its own state (camera); the props are shared, so a subject stays put across a camera change.
   const runs = new Map();
   let prevState = null;
+  // For move "onto" (state.js restOn): a prop's drawn bottom and top from its box centre, as shares of size * scale.
+  // Built once per prop (on its own, at scale 1) and only when an "onto" asks. The top is measured on the meshes posed
+  // with the state's params at time 0 of the scene (an ice cube's "melt"), never above its own box.
+  const measured = new Map();
+  const drawnFor = shot => (p, st) => {
+    const key = (p.declaredIn || shot.id) + '/' + p.id;
+    if (!measured.has(key)) measured.set(key, buildProp(p, { id: p.declaredIn || shot.id }, catalog, show.accent, 1));
+    const pr = measured.get(key), half = pr.halfHeight;
+    if (!st || !pr.inst.update) return { half, top: half };
+    pr.inst.update(0, st);
+    const box = measure(pr.inst, false);
+    return { half, top: box.isEmpty() ? half : Math.min(half, box.max.y) };
+  };
   const shots = show.shots.map(shot => {
     // The previous shot's state is only used by a continuing shot whose camera glides from it.
-    const state = prevState = makeShotState(shot, catalog, prevState);
+    const state = prevState = makeShotState(shot, catalog, prevState, drawnFor(shot));
     const first = shot.scene ? shot.scene.first : shot.index;
     if (!runs.has(first)) runs.set(first, buildRun(shot, state));
     return { shot, state, ...runs.get(first) };
@@ -121,12 +144,13 @@ export function buildStage(show, catalog, renderer) {
 
   function placeProp(s, pr, st) {
     if (pr.p.stageSpace) return;
-    const k = pr.p.size * st.scale;
+    const k = pr.p.size * st.scale, [sx, sy] = squashAxes(st.squash);
     // On a ground the state gives the centre of a full-height unit box; lower it if the prop is flatter.
-    const drop = s.shot.env.ground && !pr.p.floats ? (0.5 - pr.halfHeight) * k : 0;
+    const drop = s.shot.env.ground && !pr.p.floats ? (0.5 - pr.halfHeight) * k * sy : 0;
     pr.wrapper.position.set(st.position[0], st.position[1] - drop, st.position[2]);
     pr.wrapper.rotation.set(st.rotation[0] * DEG, st.rotation[1] * DEG, st.rotation[2] * DEG);
-    pr.wrapper.scale.setScalar(Math.max(k, 1e-4));
+    // squash: shorter along the prop's own up axis, wider along its other two
+    pr.wrapper.scale.set(Math.max(k * sx, 1e-4), Math.max(k * sy, 1e-4), Math.max(k * sx, 1e-4));
   }
 
   // Sets pr.spots for plumeSort: where the plume or prop stands when it has fully arrived and, while it is off that place (flying, bobbing), where it is now.
@@ -141,7 +165,7 @@ export function buildStage(show, catalog, renderer) {
     const near = pr.inst.plume ? 1e-6 : 0.25;
     pr.spots = [spot(rest)];
     // On a ground the state lifts a prop by half its size, so its height also changes with its scale: take that out.
-    const lift = s.shot.env.ground && !pr.p.floats ? 0.5 * pr.p.size * (rest.scale - now.scale) : 0;
+    const lift = s.shot.env.ground && !pr.p.floats ? 0.5 * pr.p.size * (rest.scale * squashAxes(rest.squash)[1] - now.scale * squashAxes(now.squash)[1]) : 0;
     const position = [now.position[0], now.position[1] + lift, now.position[2]];
     if (known && position.some((v, i) => Math.abs(v - rest.position[i]) > near)) pr.spots.push(spot({ ...rest, position }));
   }
@@ -168,13 +192,13 @@ export function buildStage(show, catalog, renderer) {
       }
       if (pr.inst.update) pr.inst.update(tl, st);
       if (pr.shadow) {
-        const k = pr.p.size * st.scale;
-        const height = Math.max(0, w.position.y - pr.halfHeight * k);
+        const [sx, sy] = squashAxes(st.squash), k = pr.p.size * st.scale, ky = k * sy;
+        const height = Math.max(0, w.position.y - pr.halfHeight * ky);
         pr.shadow.visible = st.visible;
         // The shadow falls away from the key light: offset by the prop's centre height along the light's ground direction.
-        const lift = height + 2 * pr.halfHeight * k;
+        const lift = height + 2 * pr.halfHeight * ky;
         pr.shadow.position.set(w.position.x + s.shadowDir[0] * lift, 0.004 * s.frameRadius, w.position.z + s.shadowDir[1] * lift);
-        pr.shadow.scale.setScalar(pr.footprint * k * (1.5 + height * 0.4));
+        pr.shadow.scale.setScalar(pr.footprint * k * sx * (1.5 + height * 0.4));
         pr.shadow.material.opacity = 0.65 * st.opacity / (1 + height * 1.5 / Math.max(k, 0.05));
       }
     }

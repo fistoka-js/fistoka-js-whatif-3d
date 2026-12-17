@@ -90,7 +90,7 @@ export function iconColorAt(a, tints, t) {
     for (let k = 0; k < n; k++) if (tints[k].t0 <= time) last = k;
     if (last < 0) return own;
     const c = tints[last];
-    return mixColor(at(last, c.t0), parseColor(c.to), ease('in_out', progress(time, c.t0, c.over)));
+    return mixColor(at(last, c.t0), parseColor(c.to), clamp(ease(c.ease, progress(time, c.t0, c.over))));
   };
   return hexOf(at(tints.length, t));
 }

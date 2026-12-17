@@ -2952,24 +2952,26 @@ Hide a prop. (prop: required; default over 0.4 s)
 
 ### move
 
-Move a prop to a place, or toward another prop. (prop: required; default over 1.2 s)
+Move a prop to a place, toward a prop, or onto a prop (lands on its top: use it for drops, never a typed height). It stays until moved again. Do not use back or elastic with "onto": the drop dips into the prop below (clipping). (prop: required; default over 1.2 s)
 
 | field | type | what |
 |---|---|---|
-| `to` | place: a slot (center, left, right, top, bottom, top-left, top-right, bottom-left, bottom-right, front, back, far-left, far-right) or [x, y, z] | where to go (use "to" or "toward") |
+| `to` | place: a slot (center, left, right, top, bottom, top-left, top-right, bottom-left, bottom-right, front, back, far-left, far-right) or [x, y, z] | where to go (give one of "to", "toward", "onto") |
 | `toward` | the id of a prop in this shot | another prop to move toward |
+| `onto` | the id of a prop in this shot | another prop to land on: ends resting on its top |
 | `amount` | number 0..1; default 0.75 | with "toward": how much of the way to go |
-| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce; default "in_out" | easing curve |
+| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce \| elastic; default "in_out" | easing curve |
 | `until` | anchor: "spoken phrase" \| {phrase, edge, offset} \| {time} \| {shot} | arrive when this is spoken (instead of over) |
 
 ### scale
 
-Change a prop's size (to = multiple of its starting size). (prop: required; default over 0.8 s)
+Change a prop's size (to = multiple of its starting size; "squash" flattens it; a prop standing on the ground keeps its bottom put, any other prop squashes about its centre). It keeps that size and shape until the next scale, which is unsquashed unless it gives "squash". (prop: required; default over 0.8 s)
 
 | field | type | what |
 |---|---|---|
 | `to` | number 0.05..10; required | size multiplier |
-| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce; default "in_out" | easing curve |
+| `squash` | number -0.9..0.9; default 0 | 0.15 = 15% shorter and a little wider (same volume); negative = taller and thinner |
+| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce \| elastic; default "in_out" | easing curve |
 | `until` | anchor: "spoken phrase" \| {phrase, edge, offset} \| {time} \| {shot} | arrive when this is spoken (instead of over) |
 
 ### color
@@ -2980,6 +2982,7 @@ Tint a prop's main colour, or an icon's colour (give the icon an "id" and name i
 |---|---|---|
 | `to` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); required | new colour |
 | `icon` | text (up to 40 characters) | the id of an icon in this scene to tint (instead of "prop") |
+| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce \| elastic; default "in_out" | easing curve |
 | `until` | anchor: "spoken phrase" \| {phrase, edge, offset} \| {time} \| {shot} | arrive when this is spoken (instead of over) |
 
 ### spin
@@ -3035,6 +3038,7 @@ Change how much a prop glows (0 = none). (prop: required; default over 0.6 s)
 | field | type | what |
 |---|---|---|
 | `to` | number 0..2; required | glow amount |
+| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce \| elastic; default "in_out" | easing curve |
 | `until` | anchor: "spoken phrase" \| {phrase, edge, offset} \| {time} \| {shot} | arrive when this is spoken (instead of over) |
 
 ### set
@@ -3045,7 +3049,7 @@ Animate one of the prop's own numbers (see the prop's "animatable" list). (prop:
 |---|---|---|
 | `param` | text (up to 40 characters); required | the animatable param name |
 | `to` | number -inf..inf; required | its new value |
-| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce; default "in_out" | easing curve |
+| `ease` | one of: in_out \| out \| in \| linear \| back \| bounce \| elastic; default "in_out" | easing curve |
 | `until` | anchor: "spoken phrase" \| {phrase, edge, offset} \| {time} \| {shot} | arrive when this is spoken (instead of over) |
 
 ### label

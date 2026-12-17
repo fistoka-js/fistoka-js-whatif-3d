@@ -149,6 +149,156 @@ test('prop overlap: two solid props drawn over each other FAIL (2 samples); see-
   assert.equal(overlapFindings(moved, two([earth, star]), isSolid).length, 1, 'fused after the move ended: the mistake');
 });
 
+test('prop overlap: a pair resting after a move "onto" passes; any other touching is still judged', () => {
+  const isSolid = t => ['planet', 'sun', 'person'].includes(t);
+  const props = [P('earth', { type: 'planet' }), P('star', { type: 'sun' }), P('man', { type: 'person' })];
+  const two = boxes => [3, 3.5].map(t => sample(t, boxes, ['grid']));
+  const earth = box('earth', 100, 300, 300, 300), star = box('star', 150, 350, 200, 200);
+  const verdict = moves => overlapFindings(showWith(props, moves.map((m, i) => ({ do: 'move', prop: 'star', t0: 1, over: 1, path: 'm' + i, ...m }))), two([earth, star]), isSolid).length;
+  assert.equal(verdict([{ onto: 'earth' }]), 0, 'resting on the prop it was moved onto');
+  assert.equal(verdict([{ to: 'center' }]), 1, 'a plain "to" move to the same spot');
+  assert.equal(verdict([]), 1, 'no move at all');
+  assert.equal(verdict([{ onto: 'man' }]), 1, 'onto a third prop');
+  assert.equal(verdict([{ onto: 'earth' }, { to: 'center', t0: 1.5, over: 0.5 }]), 1, 'moved away (later move) ends the exemption');
+});
+
+test('prop overlap: an "onto" rest carries into continuing shots while on top; buried or moved away later is judged', () => {
+  const isSolid = t => ['planet', 'sun'].includes(t);
+  const props = [P('earth', { type: 'planet' }), P('star', { type: 'sun' })];
+  const onto = { do: 'move', prop: 'star', onto: 'earth', t0: 1, over: 1, path: 'm' };
+  // Shot "b" continues shot "a": its own actions are only `own`, the scene holds both shots' actions (show.js).
+  const scene = (own = []) => {
+    const actions = [onto, ...own];
+    return { shots: [
+      { id: 'a', start: 0, end: 6, props, actions: [onto], camera: {}, scene: { first: 0, start: 0, props, actions } },
+      { id: 'b', start: 6, end: 12, props, actions: own, continue: true, camera: {}, scene: { first: 0, start: 0, props, actions } }] };
+  };
+  const inB = boxes => [8, 9].map(t => sample(t, boxes, ['grid'], { shotIndex: 1 }));
+  const earthW = { ...box('earth', 100, 300, 300, 300), world: { min: [-1, 0, -1], max: [1, 2, 1] } };
+  const resting = { ...box('star', 150, 350, 200, 200), world: { min: [-0.3, 1.5, -0.3], max: [0.3, 2.1, 0.3] } }; // bottom 0.25 of earth's height below its top, world boxes touch
+  const buried = { ...box('star', 150, 350, 200, 200), world: { min: [-0.2, 0.8, -0.2], max: [0.2, 1.2, 0.2] } }; // deep in a grown earth
+  const n = (show, boxes) => overlapFindings(show, inB(boxes), isSolid).length;
+  assert.equal(n(scene(), [box('earth', 100, 300, 300, 300), box('star', 150, 350, 200, 200)]), 0, 'continuing shot, no world boxes: still resting');
+  assert.equal(n(scene(), [earthW, resting]), 0, 'continuing shot, still on top');
+  const landed = boxes => sample(3, boxes, ['grid'], { shotIndex: 0 }); // first sample after the drop (ends t 2)
+  const withLanding = (show, b0, boxes) => overlapFindings(show, [landed(b0), ...inB(boxes)], isSolid).length;
+  // buried since the landing (a mover already deep inside at the landing rests on a low drawn top, so it needs a landing sample)
+  assert.equal(withLanding(scene(), [earthW, resting], [earthW, buried]), 1, 'target grew and swallowed it: judged');
+  const sunk = { ...resting, world: { min: [-0.3, 1.2, -0.3], max: [0.3, 1.8, 0.3] } }; // bottom 0.15 of earth's height lower than at landing
+  assert.equal(withLanding(scene(), [earthW, resting], [earthW, sunk]), 1, 'sunk into the target since landing, not deep inside: judged');
+  assert.equal(withLanding(scene(), [earthW, resting], [earthW, resting]), 0, 'landed and still there: passes');
+  // A melted ice cube: "onto" lands on its drawn top, 0.55 of the build-time box height under the box top (melt 0.7).
+  const low = { ...resting, world: { min: [-0.3, 0.9, -0.3], max: [0.3, 1.7, 0.3] } };
+  assert.equal(withLanding(scene(), [earthW, low], [earthW, low]), 0, 'landed low on a melted target and still there: passes');
+  // ice_cube size 1 at melt 0.7, salt_crystal size 0.3 on its drawn top (0.270): the grain is wholly inside the box's
+  // middle 60% (y 0.121..0.485) from the landing on, so it rests there
+  const ice = { ...earthW, world: { min: [-0.1, 0, -0.5], max: [0.9, 0.606, 0.5] } };
+  const grain = { ...resting, world: { min: [0.258, 0.270, -0.15], max: [0.542, 0.379, 0.15] } };
+  assert.equal(withLanding(scene(), [ice, grain], [ice, grain]), 0, 'small mover landed deep in a melted target box and still there: passes');
+  // the same cube grown 1.3x after the landing: gap +0.182, over 0.1 of its new height 0.788; the grain is still deep inside
+  const iceGrown = { ...ice, world: { min: [-0.25, 0, -0.65], max: [1.05, 0.788, 0.65] } };
+  assert.equal(withLanding(scene(), [ice, grain], [iceGrown, grain]), 1, 'deep in a melted target at landing, then the target grew: judged');
+  // s6 probe: ice_cube size 1.1 at melt 0.5 (box y 0..0.667), salt landed on its drawn top (y 0.403..0.655, not deep inside), then shrinks in place
+  // (bottom stays, y 0.403..0.504, wholly in the middle 60%): still resting, the gap is unchanged
+  const ice2 = { ...earthW, world: { min: [-0.55, 0, -0.55], max: [0.55, 0.667, 0.55] } };
+  const salt = { ...resting, world: { min: [0.26, 0.403, -0.124], max: [0.54, 0.655, 0.124] } };
+  const saltSmall = { ...salt, world: { min: [0.26, 0.403, -0.124], max: [0.54, 0.504, 0.124] } };
+  assert.equal(withLanding(scene(), [ice2, salt], [ice2, saltSmall]), 0, 'mover shrinks in place on a melted target: still resting, passes');
+  const earthBig = { ...earthW, world: { min: [-1.2, 0, -1.2], max: [1.2, 2.4, 1.2] } };
+  assert.equal(withLanding(scene(), [earthW, resting], [earthBig, resting]), 1, 'target grew 1.2x after landing (gap +0.4, 0.17 of its height): judged');
+  const away = [{ do: 'move', prop: 'star', to: 'center', t0: 6.5, over: 0.5, path: 'm2' }];
+  assert.equal(n(scene(away), [earthW, resting]), 1, 'a later move in the continuing shot ends the exemption');
+  const grow = [{ do: 'scale', prop: 'earth', to: 2, t0: 6.5, over: 0.5, path: 's' }];
+  assert.equal(withLanding(scene(grow), [earthW, resting], [earthW, buried]), 1, 'target scaled up after the drop, mover buried: judged');
+});
+
+test('prop overlap: an "onto" drop running on into a continuing shot is not judged in flight, then judged on landing', () => {
+  const isSolid = t => ['planet', 'sun'].includes(t);
+  const props = [P('earth', { type: 'planet' }), P('star', { type: 'sun' })];
+  const onto = { do: 'move', prop: 'star', onto: 'earth', t0: 5, over: 2, path: 'm' }; // starts in "a", ends at 7 in "b"
+  const show = { shots: [
+    { id: 'a', start: 0, end: 6, props, actions: [onto], camera: {}, scene: { first: 0, start: 0, props, actions: [onto] } },
+    { id: 'b', start: 6, end: 12, props, actions: [], continue: true, camera: {}, scene: { first: 0, start: 0, props, actions: [onto] } }] };
+  const earthW = { ...box('earth', 100, 300, 300, 300), world: { min: [-1, 0, -1], max: [1, 2, 1] } };
+  const star = { ...box('star', 150, 350, 200, 200), world: { min: [-0.3, 1.5, -0.3], max: [0.3, 2.1, 0.3] } };
+  const sunk = { ...star, world: { min: [-0.3, 1.2, -0.3], max: [0.3, 1.8, 0.3] } };
+  const at = (t, boxes) => sample(t, boxes, ['grid'], { shotIndex: 1 });
+  assert.equal(overlapFindings(show, [at(6.2, [earthW, star]), at(6.7, [earthW, star])], isSolid).length, 0, 'still in flight: no throw, not judged');
+  assert.equal(overlapFindings(show, [at(6.2, [earthW, star]), at(7.5, [earthW, star]), at(8, [earthW, sunk]), at(8.5, [earthW, sunk])], isSolid).length, 1,
+    'landed at 7.5 (in-flight 6.2 is not the landing), then sank: judged');
+});
+
+test('prop overlap: the 6b impact squash and settle on the receiver do not break an "onto" rest; a later grow still FAILs', () => {
+  const isSolid = t => ['ice_cube', 'salt_crystal'].includes(t);
+  const props = [P('ice', { type: 'ice_cube' }), P('grain', { type: 'salt_crystal' })];
+  // 6b at phrase 10: drop 10-10.4, impact squash 0.15 at 10.4 over 0.1, settle squash 0 at 10.65 over 0.4 (ends 11.05)
+  const beats = [
+    { do: 'move', prop: 'grain', onto: 'ice', t0: 10, over: 0.4, path: 'a' },
+    { do: 'scale', prop: 'ice', to: 1, squash: 0.15, t0: 10.4, over: 0.1, path: 'b' },
+    { do: 'scale', prop: 'ice', to: 1, squash: 0, t0: 10.65, over: 0.4, path: 'c' }];
+  const show = more => { const actions = [...beats, ...more]; return { shots: [{ id: 's', start: 8, end: 16, props, actions, camera: {}, scene: { first: 0, start: 8, props, actions } }] }; };
+  // melted cube: the grain sits on the drawn top (0.924), under the box top (1.1); squashed 0.15 the box top is 0.935
+  const S = (t, iceTop) => sample(t, [
+    { ...box('ice', 100, 300, 300, 300), world: { min: [-0.55, 0, -0.55], max: [0.55, iceTop, 0.55] } },
+    { ...box('grain', 180, 240, 140, 120), world: { min: [-0.3, 0.924, -0.3], max: [0.3, 1.2, 0.3] } }], ['grid']);
+  const run = (first, more = [], late = 1.1) => overlapFindings(show(more), [S(10.55, first), S(11.5, late), S(12, late), S(12.5, late)], isSolid).length;
+  assert.equal(run(0.935), 0, 'first sample after the drop caught inside the squash: passes');
+  assert.equal(run(1.1), 0, 'first sample after the drop unsquashed: passes');
+  // the show loader fills "squash" 0 into every scale, so the grow carries it too
+  const grow = [{ do: 'scale', prop: 'ice', to: 1.3, squash: 0, t0: 11.2, over: 0.2, path: 'g' }];
+  const grown = overlapFindings(show(grow), [S(11.1, 1.1), S(11.5, 1.43), S(12, 1.43), S(12.5, 1.43)], isSolid);
+  assert.equal(grown.length, 1, 'the target grew 1.3x right after its settle: judged');
+  // 6b allows a 0.5 s drop; the example impact at 10.4 then starts 0.1 s before the landing, and the first sample is mid-squash
+  const slow = [{ do: 'move', prop: 'grain', onto: 'ice', t0: 10, over: 0.5, path: 'a' }, ...beats.slice(1)];
+  const slowShow = { shots: [{ id: 's', start: 8, end: 16, props, actions: slow, camera: {}, scene: { first: 0, start: 8, props, actions: slow } }] };
+  const slowRun = overlapFindings(slowShow, [S(10.55, 0.935), S(11.5, 1.1), S(12, 1.1), S(12.5, 1.1)], isSolid);
+  assert.equal(slowRun.length, 0, '0.5 s drop, impact squash starting 0.1 s before the landing: passes');
+});
+
+test('prop overlap: an "onto" rest is measured once the receiver is calm, whatever scale ramps run near the landing', () => {
+  const isSolid = t => ['ice_cube', 'salt_crystal'].includes(t);
+  const props = [P('ice', { type: 'ice_cube' }), P('grain', { type: 'salt_crystal' })];
+  // the receiver grows 1.2x (9.7-10.05, still running at the drop start), then the 6b drop, impact squash and settle
+  const actions = [{ do: 'scale', prop: 'ice', to: 1.2, squash: 0, t0: 9.7, over: 0.35, path: 'g' },
+    { do: 'move', prop: 'grain', onto: 'ice', t0: 10, over: 0.4, path: 'a' },
+    { do: 'scale', prop: 'ice', to: 1.2, squash: 0.15, t0: 10.4, over: 0.1, path: 'b' },
+    { do: 'scale', prop: 'ice', to: 1.2, squash: 0, t0: 10.65, over: 0.4, path: 'c' }];
+  const show = more => { const all = [...actions, ...more]; return { shots: [{ id: 's', start: 8, end: 16, props, actions: all, camera: {}, scene: { first: 0, start: 8, props, actions: all } }] }; };
+  // melted cube 1.2 high: the grain sits on the drawn top at 0.84 of the box height; squashed 0.15 the box top is 1.02
+  const S = (t, iceTop) => sample(t, [
+    { ...box('ice', 100, 300, 300, 300), world: { min: [-0.6, 0, -0.6], max: [0.6, iceTop, 0.6] } },
+    { ...box('grain', 180, 240, 140, 120), world: { min: [-0.3, 1.008, -0.3], max: [0.3, 1.308, 0.3] } }], ['grid']);
+  const rested = overlapFindings(show([]), [S(10.55, 1.02), S(11.5, 1.2), S(12, 1.2), S(12.5, 1.2)], isSolid);
+  assert.equal(rested.length, 0, 'grow before the landing, then squash and settle: passes');
+  const grow = [{ do: 'scale', prop: 'ice', to: 1.56, squash: 0, t0: 11.7, over: 0.2, path: 'h' }];
+  const grown = overlapFindings(show(grow), [S(10.55, 1.02), S(11.5, 1.2), S(12, 1.56), S(12.5, 1.56)], isSolid);
+  assert.equal(grown.length, 1, 'the target grew 1.3x after a calm baseline: judged');
+});
+
+test('prop overlap: a receiver size ramp running across the "onto" landing (or starting before the first calm sample) is judged', () => {
+  const isSolid = t => ['ice_cube', 'salt_crystal'].includes(t);
+  const props = [P('ice', { type: 'ice_cube' }), P('grain', { type: 'salt_crystal' })];
+  const drop = { do: 'move', prop: 'grain', onto: 'ice', t0: 10, over: 0.4, path: 'a' };
+  const show = actions => ({ shots: [{ id: 's', start: 8, end: 16, props, actions, camera: {}, scene: { first: 0, start: 8, props, actions } }] });
+  // the grain lands at the ice top measured at the drop start (1.1) and is not lifted as the ice grows to 2.0: buried
+  const S = (t, iceTop) => sample(t, [
+    { ...box('ice', 100, 300, 300, 300), world: { min: [-1, 0, -1], max: [1, iceTop, 1] } },
+    { ...box('grain', 180, 340, 140, 120), world: { min: [-0.15, 1.1, -0.15], max: [0.15, 1.4, 0.15] } }], ['grid']);
+  const samples = [S(10.5, 1.3), S(11, 1.6), S(11.5, 1.85), S(12.5, 2), S(13, 2), S(13.5, 2)];
+  const across = overlapFindings(show([{ do: 'scale', prop: 'ice', to: 2, squash: 0, t0: 9.5, over: 2.5, path: 'g' }, drop]), samples, isSolid);
+  assert.equal(across.length, 1, 'grow 9.5-12 across the landing at 10.4: judged');
+  assert.equal(across[0].level, 'FAIL');
+  const after = overlapFindings(show([drop, { do: 'scale', prop: 'ice', to: 2, squash: 0, t0: 10.45, over: 1.5, path: 'g' }]), samples, isSolid);
+  assert.equal(after.length, 1, 'grow starting after the landing, before the first calm sample: judged');
+  // a same-size ramp across the landing (a squash at the size already held) keeps the rest; melted cube: box top 1.5
+  // over the drawn top 1.1 the grain sits on (1.3 squashed), so the boxes overlap and only the rest passes the pair
+  const sq = [{ do: 'scale', prop: 'ice', to: 1, squash: 0.15, t0: 10.3, over: 0.3, path: 'b' },
+    { do: 'scale', prop: 'ice', to: 1, squash: 0, t0: 10.6, over: 0.4, path: 'c' }];
+  const calm = [S(10.5, 1.3), S(11.5, 1.5), S(12, 1.5), S(12.5, 1.5)];
+  assert.equal(overlapFindings(show([drop, ...sq]), calm, isSolid).length, 0, 'impact squash and settle at the held size across the landing: passes');
+  assert.equal(overlapFindings(show([{ ...drop, onto: undefined, to: [0, 1.1, 0] }, ...sq]), calm, isSolid).length, 1, 'same boxes with a plain move: judged');
+});
+
 test('prop overlap: a small prop resting on a flat ground layer passes (real catalogue), two solid objects still FAIL', () => {
   const two = boxes => [3, 3.5].map(t => sample(t, boxes, ['grid']));
   const verdict = (ta, tb) => {

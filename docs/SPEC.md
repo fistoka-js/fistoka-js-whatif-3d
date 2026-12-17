@@ -114,15 +114,15 @@ The value of every animated property at time `t` is computed by folding the prop
 |---|---|---|
 | `appear` | show a prop | `style`: pop \| fade \| grow \| drop \| fly_in (pop); `from` slot for fly_in |
 | `disappear` | hide a prop | `style`: fade \| shrink \| pop \| fly_out (fade); `to` slot for fly_out |
-| `move` | move a prop | `to` slot/coords or `toward` prop id (+ `amount` 0..1 of the way, 0.75); `ease` |
-| `scale` | change size | `to` (multiplier of its starting size); `ease` |
-| `color` | tint the prop's main colour, or an icon's | `to` colour; `prop`, or instead `icon`: the `id` of an icon in this scene (the icon's colour eases to `to`, e.g. greying it out) |
+| `move` | move a prop | exactly one of: `to` slot/coords, `toward` prop id (+ `amount` 0..1 of the way, 0.75), `onto` prop id (ends resting on that prop's drawn top, measured at the move's start); `ease` |
+| `scale` | change size | `to` (multiplier of its starting size); `squash` -0.9..0.9 (0): y × (1 − squash), x and z × 1/√(1 − squash) (same volume), a grounded prop's bottom stays on its floor, any other prop squashes about its centre; a scale without `squash` makes it unsquashed again; `ease` |
+| `color` | tint the prop's main colour, or an icon's | `to` colour; `prop`, or instead `icon`: the `id` of an icon in this scene (the icon's colour eases to `to`, e.g. greying it out); `ease` (in_out) |
 | `spin` | start/stop turning | `speed` turns per second (0.1), `axis` y |
 | `orbit` | circle another prop (until a later move) | `around` prop id, `radius` (default: where it is now), `period` s, `tilt` deg |
 | `bob` | gentle float up/down | `height`, `period` |
 | `shake` | shake a prop or (no `prop`) the camera | `strength`, `for` |
 | `pulse` | one quick swell and back | `strength` |
-| `glow` | change emissive glow | `to` 0..2 |
+| `glow` | change emissive glow | `to` 0..2; `ease` (in_out) |
 | `set` | animate a prop-specific number | `param`, `to`, `ease` (the prop's meta lists `animatable` params) |
 | `label` | callout text attached to a prop | `text`, `side` auto\|left\|right\|top, `until` anchor (default: shot end) |
 | `text` | free on-screen text | `text`, `style` title\|stamp\|number, `pos` top\|middle, `until` |
@@ -132,6 +132,7 @@ The value of every animated property at time `t` is computed by folding the prop
 | `sfx` | force or silence a sound | `name` (a file in assets/sfx) or `"none"` |
 
 `over` is allowed only on actions that have a duration (not `spin`, `orbit`, `bob`, `shake`, `sfx`).
+**Eases:** in_out, out, in, linear, back, bounce, elastic. back and elastic overshoot the target on the way; on `color` and `glow` the overshoot is cut off at the target; `set` stays inside the param's declared min/max, `scale` inside 0.05..10 and `squash` inside -0.9..0.9, while `move` keeps the overshoot (so back/elastic with `onto` dips into the target). **Holds:** a finished ramp keeps its end value until the next action on that value, so a pause is just a gap in time (there is no hold action).
 **Ramps between words:** `move`, `scale`, `color`, `glow` and `set` accept `"until": <anchor>` instead of `over`: the change runs from `at` until that moment (giving both is an error; `until` must come after `at`). The `until` phrase is searched from the action's own time. A ramp may run on into the continuing shots of its scene (§13); past the scene's end it is cut off with a warning. An icon's `until` may also end in a later continuing shot of its scene (the icon stays up across the camera change); past the scene's end it ends with the scene, with a warning. Other overlays end with their shot. Icon ids are unique in their scene, and a `color` action with `icon` must name one that has already appeared. Example: `{ "at": "sits low", "do": "move", "prop": "sun", "to": "bottom", "until": "more atmosphere" }`. The exact fields, types and defaults are in the `meta` of `kit/actions/actions.js` and in the generated docs/CATALOG.md.
 
 Labels, text, counters and icons are HTML overlays positioned from 3D points each frame (crisp text, and the QA tool can read their boxes). They stay inside the safe rectangle (never in the caption zone); long text shrinks to fit. Labels avoid collisions (`chooseLabelPlacement` in `engine/overlay.js`): each label picks its side once, from the picture a moment (0.25 s) after it starts, and keeps it for its whole life. It tries the `side` asked for (auto: beside the prop, on the side with room), then the other sides, then slides along the side and moves further away; it must not cover its prop, other labels, texts, counters or icons that are on screen at the same time, and must stay inside the safe rectangle. While a `title` text is on screen the top band (7.5% to 19% of the height) is closed to labels. A long label wraps to at most two lines (half the frame width) and shrinks to as little as 70% of its size rather than overflow. Captions are also HTML.

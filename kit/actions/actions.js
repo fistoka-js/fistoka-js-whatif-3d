@@ -23,7 +23,7 @@ import { smoothNoise } from '../engine/rng.js';
 
 export const SFX_NAMES = ['whoosh', 'pop', 'buzz', 'chime', 'rumble', 'tick', 'shimmer', 'thud', 'rise'];
 export const ICON_NAMES = ['x', 'check', 'question', 'warning', 'heart', 'bolt', 'no', 'sun'];
-const EASE_FIELD = { type: 'enum', values: ['in_out', 'out', 'in', 'linear', 'back', 'bounce'], default: 'in_out', doc: 'easing curve' };
+const EASE_FIELD = { type: 'enum', values: ['in_out', 'out', 'in', 'linear', 'back', 'bounce', 'elastic'], default: 'in_out', doc: 'easing curve' };
 const UNTIL_FIELD = { type: 'anchor', default: null, doc: 'when it goes away (default: end of the shot)' };
 // On a ramp (move, scale, color, glow, set): arrive when this is spoken, instead of after "over" seconds.
 const RAMP_UNTIL = { type: 'anchor', default: null, doc: 'arrive when this is spoken (instead of over)' };
@@ -75,30 +75,42 @@ export const ACTIONS = {
     },
   },
   move: {
-    doc: 'Move a prop to a place, or toward another prop.',
+    doc: 'Move a prop to a place, toward a prop, or onto a prop (lands on its top: use it for drops, never a typed height). It stays until moved again. Do not use back or elastic with "onto": the drop dips into the prop below (clipping).',
     prop: 'required', over: 1.2, kind: 'channel', channel: 'position', placedOnly: true,
     fields: {
-      to: { type: 'place', default: null, doc: 'where to go (use "to" or "toward")' },
+      to: { type: 'place', default: null, doc: 'where to go (give one of "to", "toward", "onto")' },
       toward: { type: 'propId', default: null, doc: 'another prop to move toward' },
+      onto: { type: 'propId', default: null, doc: 'another prop to land on: ends resting on its top' },
       amount: { type: 'number', min: 0, max: 1, default: 0.75, doc: 'with "toward": how much of the way to go' },
       ease: EASE_FIELD,
       until: RAMP_UNTIL,
     },
-    validate(a) {
-      if ((a.to === null) === (a.toward === null)) return [{ field: 'to', message: 'give exactly one of "to" (a place) or "toward" (a prop id).' }];
+    validate(a, ctx) {
+      const tgt = a.onto !== null && ctx && ctx.shot && ctx.shot.props.find(p => p.id === a.onto);
+      if (tgt && tgt.stageSpace) return [{ field: 'onto', message: `"${a.onto}" (${tgt.type}) has no single top to land on; use "onto" with a solid prop, or "to" with a place.` }];
+      if ([a.to, a.toward, a.onto].filter(v => v !== null).length !== 1) return [{ field: 'to', message: 'give exactly one of "to" (a place) or "toward" (a prop id) or "onto" (a prop to land on).' }];
       if (a.toward !== null && a.toward === a.prop) return [{ field: 'toward', message: 'a prop cannot move toward itself.' }];
+      if (a.onto !== null && a.onto === a.prop) return [{ field: 'onto', message: 'a prop cannot move onto itself.' }];
       return [];
     },
     value(a, t, from, ctx) {
-      const target = a.to !== null ? resolvePlace(a.to) : lerp3(from, ctx.positionOf(a.toward, a.t0), a.amount);
+      const target = a.to !== null ? resolvePlace(a.to) : a.onto !== null ? ctx.restOn(a.onto, a.t0) : lerp3(from, ctx.positionOf(a.toward, a.t0), a.amount);
       return lerp3(from, target, ease(a.ease, k(a, t)));
     },
   },
   scale: {
-    doc: 'Change a prop\'s size (to = multiple of its starting size).',
+    doc: 'Change a prop\'s size (to = multiple of its starting size; "squash" flattens it; a prop standing on the ground keeps its bottom put, any other prop squashes about its centre). It keeps that size and shape until the next scale, which is unsquashed unless it gives "squash".',
     prop: 'required', over: 0.8, kind: 'channel', channel: 'scale', placedOnly: true,
-    fields: { to: { type: 'number', min: 0.05, max: 10, required: true, doc: 'size multiplier' }, ease: EASE_FIELD, until: RAMP_UNTIL },
-    value: (a, t, from) => lerp(from, a.to, ease(a.ease, k(a, t))),
+    fields: {
+      to: { type: 'number', min: 0.05, max: 10, required: true, doc: 'size multiplier' },
+      squash: { type: 'number', min: -0.9, max: 0.9, default: 0, doc: '0.15 = 15% shorter and a little wider (same volume); negative = taller and thinner' },
+      ease: EASE_FIELD, until: RAMP_UNTIL,
+    },
+    // kept inside the size range: elastic overshoot from 1 to 0.05 would give zero or negative scale
+    value: (a, t, from) => clamp(lerp(from, a.to, ease(a.ease, k(a, t))), 0.05, 10),
+    // the "squash" channel (state.js folds it from the same scale actions; 0 before any)
+    // kept inside the squash range (tween.js squashAxes would cut it at 0.95 anyway)
+    squashValue: (a, t, from) => clamp(lerp(from, a.squash, ease(a.ease, k(a, t))), -0.9, 0.9),
   },
   color: {
     doc: 'Tint a prop\'s main colour, or an icon\'s colour (give the icon an "id" and name it here with "icon").',
@@ -106,6 +118,7 @@ export const ACTIONS = {
     fields: {
       to: { type: 'color', required: true, doc: 'new colour' },
       icon: { type: 'string', max: 40, default: null, doc: 'the id of an icon in this scene to tint (instead of "prop")' },
+      ease: EASE_FIELD,
       until: RAMP_UNTIL,
     },
     validate(a) {
@@ -113,7 +126,8 @@ export const ACTIONS = {
       if (a.prop !== null && a.icon !== null) return [{ field: 'icon', message: 'give "prop" (a prop to tint) or "icon" (an icon to tint), not both.' }];
       return [];
     },
-    value: (a, t, from) => mixColor(from, parseColor(a.to), ease('in_out', k(a, t))),
+    // clamped: back/elastic overshoot would give colours past the target
+    value: (a, t, from) => mixColor(from, parseColor(a.to), clamp(ease(a.ease, k(a, t)))),
   },
   spin: {
     doc: 'Start (or stop, with speed 0) turning a prop.',
@@ -185,8 +199,9 @@ export const ACTIONS = {
   glow: {
     doc: 'Change how much a prop glows (0 = none).',
     prop: 'required', over: 0.6, kind: 'channel', channel: 'glow',
-    fields: { to: { type: 'number', min: 0, max: 2, required: true, doc: 'glow amount' }, until: RAMP_UNTIL },
-    value: (a, t, from) => lerp(from, a.to, ease('in_out', k(a, t))),
+    fields: { to: { type: 'number', min: 0, max: 2, required: true, doc: 'glow amount' }, ease: EASE_FIELD, until: RAMP_UNTIL },
+    // clamped: back/elastic overshoot could make the glow negative
+    value: (a, t, from) => lerp(from, a.to, clamp(ease(a.ease, k(a, t)))),
   },
   set: {
     doc: 'Animate one of the prop\'s own numbers (see the prop\'s "animatable" list).',
@@ -197,7 +212,11 @@ export const ACTIONS = {
       ease: EASE_FIELD,
       until: RAMP_UNTIL,
     },
-    value: (a, t, from) => lerp(from, a.to, ease(a.ease, k(a, t))),
+    // kept inside the param's declared min/max: back/elastic overshoot could turn a prop inside out (melt 1.37)
+    value(a, t, from, ctx) {
+      const v = lerp(from, a.to, ease(a.ease, k(a, t))), r = ctx.range && ctx.range(a.param);
+      return r ? clamp(v, r.min ?? -Infinity, r.max ?? Infinity) : v;
+    },
   },
   label: {
     doc: 'A callout with a leader line, attached to a prop.',

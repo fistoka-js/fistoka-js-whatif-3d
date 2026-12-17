@@ -1,5 +1,5 @@
 // Small maths helpers for animation: clamp, lerp, easing curves, colour mixing.
-// Exports: clamp, lerp, lerp3, progress, EASES, ease(name, k), mixColor(a, b, k).
+// Exports: clamp, lerp, lerp3, progress, EASES, ease(name, k), squashAxes(s), mixColor(a, b, k).
 
 export const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 export const lerp = (a, b, k) => a + (b - a) * k;
@@ -25,8 +25,17 @@ export const EASES = {
     if (k < 2.5 / d) return n * (k -= 2.25 / d) * k + 0.9375;
     return n * (k -= 2.625 / d) * k + 0.984375;
   },
+  // springy: overshoots past 1 and wobbles back (exact 0 and 1 at the ends)
+  elastic: k => (k <= 0 ? 0 : k >= 1 ? 1 : Math.pow(2, -10 * k) * Math.sin((k * 10 - 0.75) * (2 * Math.PI / 3)) + 1),
 };
 export const ease = (name, k) => (EASES[name] || EASES.in_out)(clamp(k));
+
+// A squash s (scale "squash") as per-axis factors [sideways (x and z), up (y)]: y = 1 - s, and x, z grow by
+// 1 / sqrt(1 - s) so the volume stays the same. s 0 gives exactly [1, 1]; s is kept inside -0.95..0.95.
+export function squashAxes(s) {
+  const y = 1 - clamp(s || 0, -0.95, 0.95);
+  return [1 / Math.sqrt(y), y];
+}
 
 // Mixes two 0xRRGGBB colours (k = 0 gives a, 1 gives b).
 export function mixColor(a, b, k) {
