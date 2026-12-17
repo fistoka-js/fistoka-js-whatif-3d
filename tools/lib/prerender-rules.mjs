@@ -1,7 +1,10 @@
 // Pre-render checks for picture-critic failures that the story rules do not see. Run by tools/validate.mjs with --story-rules.
-// story.leftover, story.ground-layer, story.inside-ground (a standing prop on a ground prop's area) and story.background-leftover (a prop left over when the background changes at a cut).
+// story.leftover, story.ground-layer, story.inside-ground (a standing prop on a ground prop's area), story.background-leftover (a prop left over when the background changes at a cut),
+// story.container-floating, story.sun-low and story.text-repeats-caption.
 // All are ERRORS so the writer's repair loop (which sends errors, not plain warnings) fixes them.
+import * as THREE from 'three';
 import { makeShotState } from '../../kit/engine/state.js';
+import { parseColor, wavelengthColor } from '../../kit/engine/palette.js';
 
 const CUT_OFFSET = 0.15;   // the critic's "transition" frame is at shot.start + 0.15 s (SHOT_OFFSET in pipeline/critic.py)
 // env type -> prop types that already come with that ground (23 of 23 critic-judged sentence frames with these pairs failed; see docs/QA.md)
@@ -13,6 +16,18 @@ const WATER = ['river', 'river_mouth', 'ocean_surface', 'sea_cutaway'];
 // Standing (non-floating) prop types that belong on a ground prop; floating props (rain, clouds, particles, arrows) and other ground props always may.
 const RIDERS = { water: ['ship', 'iceberg'], road: ['car', 'person', 'crowd', 'puddle', 'salt_crystal', 'ice_cube'] };
 const ridesOn = (type, ground) => (WATER.includes(ground) ? RIDERS.water : RIDERS.road).includes(type);
+const CONTAINERS = ['beaker', 'test_tube', 'glass_of_water', 'cooking_pot', 'kettle'];
+const SUPPORTS = ['table', 'terrain', 'stove', 'flame_burner', 'refrigerator', ...GROUND];
+const norm = s => String(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+// Brightest channel (0-255, as displayed) of a studio floor's middle for a backdrop colour: shade(lerp(colour, #203040, 0.35), 0.42) with the same THREE.Color maths (linear light) as roomColors in kit/envs/studio.js.
+const studioFloor = (text, accent) => { const c = parseColor(text === 'accent' ? accent : text); if (c === null) return 255; const m = new THREE.Color(new THREE.Color(c).lerp(new THREE.Color(0x203040), 0.35).getHex()).multiplyScalar(0.42).getHex(); return Math.max(m >> 16 & 255, m >> 8 & 255, m & 255); };
+// shortcut: from critic frames only: "black void" complaints at studio floors 36 to 49 (#132036 36, #1a2f45 42, #182e4a 45, #5a3a1c 49; front angle); #4a6a8f (81) had no complaint; the line sits between. Re-measure if a lighter studio is flagged.
+const DARK_FLOOR = 55;
+// The sun's centre must be this far above the top of a glass or pot in the shot (1 unit is about half the frame width at medium framing).
+// notes-ocean2 "boil": sun centre 0.3 above a beaker's rim and the critic saw it "level with the top of the beaker".
+const SUN_ABOVE = 1;
+// A text holding a digit is the storyboard's mandated number-with-unit text ("2000 °C"): it repeats the spoken figure on purpose. A phrase of number words ("hundreds of millions of years") is not exempt.
+const NUMBER = /\d/;
 // Is the point (x, z) on the ground prop's area? river_mouth runs on past the frame on every side, so all of the floor is its area.
 function onGround(g, gs, pos) {
   if (g.type === 'river_mouth') return true;
@@ -78,6 +93,57 @@ export function prerenderRules(show, catalog) {
           hint: `Make "${p.id}" "disappear" in the shot before, finished before ${shot.start.toFixed(2)} s; or, if it belongs in the new picture, give it an action in shot "${shot.id}"; or start a new scene here (remove "continue" and give "env").`,
         });
       }
+    }
+    // A glass or pot with nothing under it floats in the void: in a shot with no floor (space, micro), or on a studio floor so dark
+    // that, seen from the front, it is black (notes-ocean2 "boil": floor pixels about 4, 8, 13 under the beaker). From "high" or "top" the floor shows.
+    const env = shot.env || {}, angle = (shot.camera && shot.camera.angle) || 'front';
+    const bc = env.bind && env.bind.color && env.bind.color.colors;   // a colour dial: a list of colours, or "spectrum" (every step of the blue-to-red ramp)
+    const cols = Array.isArray(bc) ? bc : bc === 'spectrum' ? [0, 0.3, 0.55, 0.78, 1].map(wavelengthColor) : [env.params && env.params.color];
+    const floorLight = env.type === 'studio' && env.ground ? Math.min(...cols.map(c => studioFloor(c, show.accent))) : 255;
+    const darkFloor = floorLight < DARK_FLOOR && angle !== 'high' && angle !== 'top';
+    // A table in a floorless background (space) floats too, so there only a change of "env" helps; on a dark studio floor a support fixes it.
+    if (shot.env && (!shot.env.ground || (darkFloor && !shot.props.some(p => SUPPORTS.includes(p.type))))) {
+      for (const p of shot.props.filter(q => CONTAINERS.includes(q.type))) {
+        if (!st.propAt(p.id, shot.start + CUT_OFFSET).visible && !st.propAt(p.id, shot.end - 0.1).visible) continue;
+        errors.push(!shot.env.ground ? {
+          path: 'story.container-floating', time: shot.start,
+          message: `prop "${p.id}" (${p.type}) in shot "${shot.id}" has nothing under it: the "${shot.env.type}" background has no floor, so it floats in empty space.`,
+          hint: `Change "env" to one with a floor that shows (for example "lab", or "studio" with a light "color"); a "table" in "${shot.env.type}" would float too.`,
+        } : {
+          path: 'story.container-floating', time: shot.start,
+          message: `prop "${p.id}" (${p.type}) in shot "${shot.id}" seems to float in a black void: the studio "color" makes the floor so dark (brightness ${Math.round(floorLight)} of 255) that from the "${angle}" angle it does not show.`,
+          hint: `Put a "table" under "${p.id}", or give the studio a lighter "color" (floor brightness ${DARK_FLOOR} or more, for example "#4a6a8f" or "teal"; every colour of a colour dial counts), or use camera "angle" "high" so the floor shows.`,
+        });
+      }
+    }
+    // The sun beside a glass or pot it warms sits clearly above it, not level with its rim (a prop standing on the floor has its top at its "at" y plus its size).
+    const suns = shot.props.filter(p => p.type === 'sun'), mid = (shot.start + shot.end) / 2;
+    for (const s of env.params?.time === 'sunset' ? [] : suns) {   // a sunset's sun is meant to sit low
+      const ss = st.propAt(s.id, mid);
+      if (!ss.visible) continue;
+      for (const c of shot.props.filter(q => CONTAINERS.includes(q.type))) {
+        const cs = st.propAt(c.id, mid);
+        if (!cs.visible) continue;
+        const top = cs.position[1] + 0.5 * c.size * cs.scale;   // position is the centre of its unit box (a beaker at y 0, size 1.7: centre 0.85, top 1.7)
+        if (ss.position[1] >= top + SUN_ABOVE - 1e-6) continue;
+        errors.push({
+          path: 'story.sun-low', time: mid,
+          message: `the sun "${s.id}" in shot "${shot.id}" is at y ${ss.position[1].toFixed(2)}, only ${(ss.position[1] - top).toFixed(2)} above the top of "${c.id}" (${c.type}, top at y ${top.toFixed(2)}), so it looks low, level with it, not high in the sky.`,
+          hint: `Raise the sun's "at" y to ${(top + SUN_ABOVE).toFixed(2)} or more (at least ${SUN_ABOVE} above the top of "${c.id}"), or make "${c.id}" smaller.`,
+        });
+      }
+    }
+    // On-screen text that is just the caption words again adds nothing: a label or text of 4+ words (a whole caption chunk) that appears word for word in the shot's spoken words.
+    const spoken = (show.words || []).filter(w => w.start >= shot.start - 0.01 && w.start < shot.end).flatMap(w => norm(w.text));
+    for (const a of shot.actions) {
+      if ((a.do !== 'label' && a.do !== 'text') || typeof a.text !== 'string' || (a.do === 'text' && NUMBER.test(a.text))) continue;
+      const t = norm(a.text);
+      if (t.length < 4 || !spoken.some((_, k) => t.every((w, j) => spoken[k + j] === w))) continue;
+      errors.push({
+        path: 'story.text-repeats-caption', time: a.t0,
+        message: `the ${a.do} "${a.text}" in shot "${shot.id}" repeats the caption word for word, so the viewer reads the same words twice.`,
+        hint: `Change it to something the caption does not say (a number, a name, a short tag like "SALT"), or remove the ${a.do} action.`,
+      });
     }
     const bad = GROUND_PAIRS[shot.env && shot.env.type];
     if (!bad) return;
