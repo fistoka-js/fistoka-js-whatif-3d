@@ -32,8 +32,12 @@ function grey(file, a, b) {
   return r.stdout;
 }
 
-test('2-chunk render: 30 frames, audio, boundary matches the 1-chunk render', { skip, timeout: 240000 }, () => {
+// The render child checks free memory again when it starts; under load that can fail after the check above passed.
+const lowRam = r => r.status !== 0 && /of memory is free/.test(r.stderr);
+
+test('2-chunk render: 30 frames, audio, boundary matches the 1-chunk render', { skip, timeout: 240000 }, t => {
   const two = render(2, 'two.mp4');
+  if (lowRam(two.r)) return t.skip(two.r.stderr.trim());
   assert.equal(two.r.status, 0, two.r.stderr + two.r.stdout);
   assert.match(two.r.stdout, /RENDER_DONE frames=30 /);
   const v = probe(two.out, ['-count_packets', '-show_entries', 'stream=codec_name,nb_read_packets,width,height']);
@@ -44,6 +48,7 @@ test('2-chunk render: 30 frames, audio, boundary matches the 1-chunk render', { 
   assert.deepEqual(fs.readdirSync(tmp).filter(f => f.startsWith('.render-tmp')), [], 'temp chunk folder left behind');
 
   const one = render(1, 'one.mp4');
+  if (lowRam(one.r)) return t.skip(one.r.stderr.trim());
   assert.equal(one.r.status, 0, one.r.stderr);
   // Chunks are frames 0-14 and 15-29; compare 12..17 across the join.
   const A = grey(two.out, 12, 17), B = grey(one.out, 12, 17);
