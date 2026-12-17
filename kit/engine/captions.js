@@ -14,7 +14,11 @@ export function buildChunks(words, rules = CAPTION_RULES) {
     if (cur.length) chunks.push({ words: cur, start: cur[0].start, end: cur[cur.length - 1].end });
     cur = []; chars = 0;
   };
-  for (const w of words) {
+  for (let w of words) {
+    // a stand-alone dash is never shown, alone or stuck to a word ("simmering -"); "ice-cold" stays (the voice timing is untouched)
+    const text = w.text.replace(/^(?:[-–—]+\s+)+|(?:\s+[-–—]+)+$/g, '');
+    if (!text || /^[-–—]+$/.test(text)) continue;
+    if (text !== w.text) w = { ...w, text };
     const len = w.text.length;
     if (cur.length && (chars + 1 + len > rules.maxChars || cur.length >= rules.maxWords)) flush();
     cur.push(w);

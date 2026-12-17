@@ -24,7 +24,7 @@ export function measure(inst, own = true) {
   if (own && inst.bounds) return inst.bounds.clone().applyMatrix4(inst.object.matrixWorld);
   const tmp = new THREE.Box3();
   // own = false also skips meshes hidden (visible = false) on themselves or an ancestor below the root, as a prop shows
-  // "amount" by hiding parts; if everything is hidden it measures them all, as before.
+  // "amount" by hiding parts; if everything is hidden the box is empty (drawnFor then lands on the base).
   const run = skipHidden => {
     const box = new THREE.Box3();
     (function walk(o) {
@@ -39,8 +39,7 @@ export function measure(inst, own = true) {
     })(inst.object);
     return box;
   };
-  const box = run(!own);
-  return !own && box.isEmpty() ? run(false) : box;
+  return run(!own);
 }
 
 // Builds one prop: the prop's own object inside a "normaliser" (scale + centre to the unit box) inside a "wrapper"
@@ -78,6 +77,14 @@ export function propEndpoint(tp, ts, ground) {
   return { at: [ts.position[0], ts.position[1] - drop, ts.position[2]], half: tp.halfHeight * k };
 }
 
+// A prop's drawn top for move "onto" (see drawnFor): never above its box, and the base when nothing is drawn.
+export function drawnTop(inst, st, half) {
+  if (!st || !inst.update) return half;
+  inst.update(0, st);
+  const box = measure(inst, false);
+  return box.isEmpty() ? -half : Math.min(half, box.max.y);   // nothing drawn (a coin stack at amount 0): rest on its base
+}
+
 export function buildStage(show, catalog, renderer) {
   const camera = new THREE.PerspectiveCamera(40, 9 / 16, 0.05, 2000);
   // One THREE scene per scene of the show (a shot plus the "continue" shots after it, SPEC §13), built at its first shot.
@@ -92,10 +99,7 @@ export function buildStage(show, catalog, renderer) {
     const key = (p.declaredIn || shot.id) + '/' + p.id;
     if (!measured.has(key)) measured.set(key, buildProp(p, { id: p.declaredIn || shot.id }, catalog, show.accent, 1));
     const pr = measured.get(key), half = pr.halfHeight;
-    if (!st || !pr.inst.update) return { half, top: half };
-    pr.inst.update(0, st);
-    const box = measure(pr.inst, false);
-    return { half, top: box.isEmpty() ? half : Math.min(half, box.max.y) };
+    return { half, top: drawnTop(pr.inst, st, half) };
   };
   const shots = show.shots.map(shot => {
     // The previous shot's state is only used by a continuing shot whose camera glides from it.

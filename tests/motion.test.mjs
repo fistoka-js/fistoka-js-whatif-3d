@@ -107,6 +107,53 @@ test('onto: the measured top skips hidden meshes (a coin stack at amount 0.3 lan
   close(end[1], pr.halfHeight + part.measured + 0.5 * 0.4, 1e-6);
 });
 
+test('onto: an empty coin stack (amount 0) measures as nothing drawn, so the mover lands on its base, not in the air', async () => {
+  const { buildProp, measure, drawnTop } = await import('../kit/engine/stage.js');
+  const s = miniShow();
+  s.shots[1].props = [
+    { id: 'cs', type: 'coin_stack', at: [0.4, 0, 0], size: 1, amount: 0 },
+    { id: 'salt', type: 'salt_crystal', at: [0.4, 2, 0], size: 0.4 },
+  ];
+  s.shots[1].actions = [{ at: 'sunlight', do: 'move', prop: 'salt', onto: 'cs', over: 0.5 }];
+  const r = resolveMini(s);
+  assert.deepEqual(r.errors, []);
+  const p = r.show.shots[1].props[0], shot = r.show.shots[1];
+  const pr = buildProp(p, { id: p.declaredIn }, catalog, '#ffe14d', 1);
+  const st = makeShotState(shot, catalog).propAt('cs', 6, true);
+  pr.inst.update(0, st);
+  const box = measure(pr.inst, false);
+  assert.ok(box.isEmpty(), 'every coin hidden: nothing to measure');
+  // the real stage.js rule (drawnTop, used by drawnFor): an empty box rests on the base (-half)
+  const half = pr.halfHeight;
+  close(drawnTop(pr.inst, st, half), -half, 1e-9);
+  const drawn = (q, s2) => q.id === 'cs' ? { half, top: drawnTop(pr.inst, s2, half) } : { half: 0.25, top: 0.25 };
+  const end = makeShotState(shot, catalog, null, drawn).propAt('salt', 6.5).position;
+  close(end[1], 0.5 * 0.4, 1e-6);   // the ground (y 0) plus the salt's half height
+});
+
+test('captions: a stand-alone dash (hyphen, en dash, em dash) is dropped from the shown words, other words keep their times', async () => {
+  const { buildChunks } = await import('../kit/engine/captions.js');
+  const w = (text, start) => ({ text, start, end: start + 0.2 });
+  const chunks = buildChunks([w('Salt', 0), w('-', 0.2), w('melts', 0.4), w('–', 0.6), w('ice', 0.8), w('—', 1), w('well-known', 1.2)]);
+  const shown = chunks.flatMap(c => c.words.map(x => x.text));
+  assert.deepEqual(shown, ['Salt', 'melts', 'ice', 'well-known']);
+  close(chunks[0].words[1].start, 0.4);
+});
+
+test('captions: a dash stuck to a word ("simmering -") is trimmed on the real notes-ocean2 words (kept verbatim in tests/fixtures/captions); ice-cold stays', async () => {
+  const { buildChunks } = await import('../kit/engine/captions.js');
+  const { readFileSync } = await import('node:fs');
+  const words = JSON.parse(readFileSync(new URL('./fixtures/captions/notes-ocean2-words.json', import.meta.url), 'utf8'));
+  const raw = Array.isArray(words) ? words : words.words;
+  assert.ok(raw.some(w => w.text === 'simmering -'), 'fixture still has the stuck dash');
+  const chunks = buildChunks(raw);
+  const shown = chunks.flatMap(c => c.words.map(x => x.text));
+  assert.ok(shown.includes('simmering') && !shown.some(t => /(^|\s)[-–—]+(\s|$)/.test(t)), 'no stand-alone dash shown');
+  assert.ok(!chunks.some(c => c.words.map(x => x.text).join(' ').includes('simmering - the')));
+  const one = buildChunks([{ text: 'ice-cold', start: 0, end: 1 }, { text: '- hi', start: 1, end: 2 }]);
+  assert.deepEqual(one.flatMap(c => c.words.map(x => x.text)), ['ice-cold', 'hi']);
+});
+
 test('squash: the lift uses the y factor (bottom stays on the floor); a scale without squash is round again', () => {
   const r = studio([
     { at: 'What if', do: 'scale', prop: 'cube', to: 2, squash: 0.2, over: 0.2 },
