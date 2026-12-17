@@ -214,10 +214,9 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
         user = writer.fill(writer.read_prompt("critic_repair_user.md"), WORDS=writer.words_block(words),
                            PREVIOUS=writer.compact_json(json.loads(old_text)), FAILED=bad, TRANSITIONS=trans,
                            PICTURES=pictures,
-                           QA=writer._finding_lines(qa_findings or []) or "(none)",
-                           NOTES=writer.read_prompt("critic_rubric_notes.md").strip())
+                           QA=writer._finding_lines(qa_findings or []) or "(none)")
     # The storyboard's props (and the show's own) get their full catalogue line; no usable storyboard, or one
-    # that names no catalogue prop: every prop.
+    # that names no catalogue prop: the props the topic and script talk about (the same text the show step used).
     try:
         board = json.loads((folder / "storyboard.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):          # missing, unreadable or broken file
@@ -225,7 +224,7 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
     if not isinstance(board, dict):
         board = None
     cat = catalog_text.load_catalog()
-    system = writer.show_system_prompt(cat, board, json.loads(old_text))
+    system = writer.show_system_prompt(cat, board, json.loads(old_text), writer.folder_topic_text(folder))
     try:
         reply = complete(system, user, purpose=purpose,
                          max_tokens=writer.SHOW_MAX_TOKENS, images=[p for _, p in shots])

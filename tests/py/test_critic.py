@@ -138,7 +138,8 @@ def test_fail_means_one_repair_a_rebuild_and_a_second_look(tmp_path):
     assert [c.purpose for c in fake.calls] == ["critic", "critic-repair", "critic-after"] and rebuilt == [1]
     repair = fake.calls[1]
     assert "S2 \"It floats.\": the iceberg is a sphere" in repair.user and "old label left over" in repair.user
-    assert "thermometer" in repair.user and "PROPS" in repair.system                      # notes and the show catalogue
+    notes = writer.read_prompt("critic_rubric_notes.md").strip()   # the owner's notes ride in the system prompt, once
+    assert repair.system.count(notes) == 1 and notes not in repair.user and "PROPS" in repair.system
     assert json.loads((d / "show.json").read_text())["shots"] == ["new"]
     assert json.loads((d / "out" / "critic" / "show.before.json").read_text())["shots"] == ["old"]
     assert state["repaired"] and not critic.failed(state["after"])
@@ -1122,3 +1123,19 @@ def test_a_repair_passes_the_catalogue_to_normalise_show(tmp_path, monkeypatch):
     monkeypatch.setattr(critic.writer, "normalise_show", record)
     assert _repair(d, json.dumps({"title": "T", "shots": [{"id": "z"}]}), False) is None
     assert seen == [catalog_text.load_catalog()]
+
+
+def test_the_critic_repair_system_text_is_the_show_steps_text(tmp_path):
+    # Same system text as the show call (prompt cache) and the no-storyboard prop list follows the topic.
+    from pipeline import catalog_text
+    d = make_show(tmp_path)
+    (d / "writer.json").write_text(json.dumps({"topic": "Ocean salt", "title": "Why salty"}))
+    (d / "script.txt").write_text("The whale and the shark swim in the sea.\n")
+    cat = catalog_text.load_catalog()
+    topic = writer.topic_text("Ocean salt", "Why salty", "The whale and the shark swim in the sea.")
+    assert writer.folder_topic_text(d) == topic
+    first = writer.show_system_prompt(cat, None, topic=topic)
+    assert first != writer.show_system_prompt(cat)         # the pick is on, so this test means something
+    fake = Fake(**{"critic-repair": NEW_SHOW})
+    assert critic.repair_show(d, fake, OK, {}, {"sentences": [], "transitions": []}, WORDS, qa_findings=[]) is None
+    assert fake.calls[0].system == first

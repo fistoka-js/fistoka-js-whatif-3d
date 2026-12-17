@@ -187,6 +187,27 @@ def action_line(name, a):
     return f"- {name} [{prop}{over}] {fields} -- {a['doc']}"
 
 
+_STOP = {"about", "after", "their", "there", "which", "would", "could", "other", "these", "those", "where", "while", "being", "every", "under", "above", "inside", "around", "between", "through"}
+
+
+def _stem(w):
+    return w[:-1] if w.endswith("s") and len(w) > 4 else w
+
+
+def props_for_text(cat, text):
+    """Prop names (catalogue order) whose name parts or summary words appear in text (a topic and script).
+    Summary words under 5 letters and common filler words are ignored, so a prop is not pulled in by "the" or
+    "with". Plural 's' is dropped on both sides. Used when there is no storyboard, to bound the prop list."""
+    have = {_stem(w) for w in re.findall(r"[a-z]+", (text or "").lower())}
+    out = []
+    for n, p in cat["props"].items():
+        words = {_stem(w) for w in n.split("_") if len(w) > 2}
+        words |= {_stem(w) for w in re.findall(r"[a-z]+", _summary(p).lower()) if len(w) >= 5 and w not in _STOP}
+        if words & have:
+            out.append(n)
+    return out
+
+
 def catalog_text(cat=None, props=None):
     """The whole compact catalogue as one string. props: the prop names to give in full (None = all); every
     other prop is then listed by name only, so the writer still knows it exists."""

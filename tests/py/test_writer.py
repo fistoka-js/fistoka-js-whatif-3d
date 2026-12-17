@@ -2109,6 +2109,13 @@ def test_lower_ids_renames_ids_and_every_reference_but_not_labels():
     assert b["actions"] == [{"do": "set", "prop": "upl"}] and b["camera"]["focus"] == ["upl"]
 
 
+def test_lower_ids_lowercases_a_move_onto_prop():
+    show = {"shots": [{"id": "a", "props": [{"id": "Ball", "type": "x"}, {"id": "Table", "type": "y"}],
+                       "actions": [{"do": "move", "prop": "Ball", "onto": "Table"}, {"do": "move", "prop": "Ball", "onto": "left"}]}]}
+    writer.lower_ids(show)
+    assert [a.get("onto") for a in show["shots"][0]["actions"]] == ["table", "left"]
+
+
 def test_lower_ids_leaves_colliding_ids_unchanged():
     show = {"shots": [{"id": "s", "props": [{"id": "Box", "type": "x"}, {"id": "box", "type": "x"}, {"id": "A", "type": "x"}, {"id": "a", "type": "x"}],
                        "actions": [{"do": "set", "prop": "Box"}]},

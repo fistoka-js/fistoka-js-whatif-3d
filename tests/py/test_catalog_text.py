@@ -128,11 +128,43 @@ def test_menu_groups_props_under_kit_headings_with_ranges_and_flags():
 
 
 def test_menu_size_guard():
-    # menu_text() is the storyboard call's input on every video, so its size is a running cost. It was
-    # 30,878 characters at 145 props; this cap leaves about 20% room. When the library grows past it, raise
-    # the number on purpose (and note the new size) so the growth is a decision, not a surprise.
-    size = len(CT.menu_text(CT.load_catalog()))
-    assert size < 37000, f"storyboard menu is {size} characters (cap 37000): raise the cap on purpose if the library grew"
+    # menu_text() is the storyboard call's input on every video, so its size is a running cost. It grows with
+    # the library, so the cap is per prop (207 characters a prop measured at 175 props: 36,320 in all); each
+    # line is also capped at 400 above. A fixed total cap would fail on every new prop.
+    cat = CT.load_catalog()
+    size, cap = len(CT.menu_text(cat)), 260 * len(cat["props"])
+    assert size < cap, f"storyboard menu is {size} characters (cap {cap}, 260 a prop): trim the menu lines"
+
+
+def test_show_prompt_with_a_storyboard_gives_full_lines_to_its_props_only():
+    # The show call's prop list scales: a storyboard's props get the full line, every other prop its name only.
+    from pipeline import writer
+    cat = CT.load_catalog()
+    board = {"sentences": [{"objects": [{"prop": "iceberg"}]}]}
+    small, full = writer.show_system_prompt(cat, board), writer.show_system_prompt(cat)
+    assert "\n- iceberg (" in small and "\n- car (" not in small
+    others = next(l for l in small.splitlines() if l.startswith("OTHER PROPS")).split(": ", 1)[1]
+    assert re.search(r"\bcar\b", others) and not re.search(r"\biceberg\b", others)
+    assert len(small) < len(full) - 30000
+
+
+def test_show_prompt_without_a_storyboard_follows_the_topic_words():
+    # No board: the props the topic or script talks about get the full line, the rest their name only, so the
+    # prompt does not grow with every new prop.
+    from pipeline import writer
+    cat = CT.load_catalog()
+    topic = "What if the ocean disappeared? The whale and the shark would lose the sea."
+    assert {"whale", "shark", "ocean_surface"} <= set(CT.props_for_text(cat, topic)) and "car" not in CT.props_for_text(cat, topic)
+    small, full = writer.show_system_prompt(cat, topic=topic), writer.show_system_prompt(cat)
+    others = next(l for l in small.splitlines() if l.startswith("OTHER PROPS")).split(": ", 1)[1]
+    assert "\n- whale " in small and "\n- car " not in small and re.search(r"\bcar\b", others)
+    assert not re.search(r"\bwhale\b", others) and len(small) < len(full) - 30000
+    # a show's own props stay in full; a topic that matches nothing gives every prop in full, as before
+    assert "\n- car (" in writer.show_system_prompt(cat, None, {"shots": [{"props": [{"type": "car"}]}]}, topic)
+    assert writer.show_system_prompt(cat, topic="zzz qqq") == full
+    # same text for the first call and a repair that adds no prop outside the pick (prompt cache); no match: full, with or without a show
+    assert writer.show_system_prompt(cat, None, {"shots": [{"props": [{"type": "whale"}]}]}, topic) == small
+    assert writer.show_system_prompt(cat, None, {"shots": [{"props": [{"type": "car"}]}]}, "zzz qqq") == full
 
 
 def test_details_only_for_the_chosen_props():

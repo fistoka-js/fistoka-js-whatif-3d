@@ -465,15 +465,45 @@ def board_props(board, cat, show=None):
     return [n for n in cat["props"] if n in names]
 
 
-def show_system_prompt(cat=None, board=None, show=None):
+def show_system_prompt(cat=None, board=None, show=None, topic=""):
     """board: the approved storyboard. With one, only its props (and those the show already uses) get their
-    full catalogue line; without one (the storyboard step is off), or when it names no catalogue prop, every
-    prop does, as before."""
+    full catalogue line. Without one (the storyboard step is off), or when it names no catalogue prop: if topic
+    (the topic, title and script) is given, props that match its words plus those the show uses get the full
+    line; with no topic, or no match at all, every prop does (even when a show is passed, so the text does not
+    change between the show call and its repairs)."""
     cat = cat or catalog_text.load_catalog()
     chosen = board_props(board, cat, show) if board and board_props(board, cat) else None
+    if chosen is None and topic:
+        matched = set(catalog_text.props_for_text(cat, topic))     # once, not once per prop
+        if matched:
+            used = set(board_props(None, cat, show))
+            chosen = [n for n in cat["props"] if n in used or n in matched]
     return fill(read_prompt("show_system.md"), CATALOG=catalog_text.catalog_text(cat, chosen).strip(),
                 EXAMPLES=examples_text(), TEXT_SECONDS=f"{TEXT_MIN_SECONDS:g}",
                 CRITIC_NOTES=read_prompt("critic_rubric_notes.md").strip())   # same text the critic reads, no cap
+
+
+def topic_text(topic, title, script):
+    """The words the no-storyboard prop pick reads. One place, so the show call, its repairs, the picture-check
+    repair and the critic repair all build the same text and so the same cached system prompt."""
+    return f"{topic} {title} {script}"
+
+
+def folder_topic_text(folder):
+    """topic_text() for a finished show folder (the critic has no Run): the topic and title from writer.json,
+    the script from script.txt. A missing or broken file counts as empty."""
+    folder = Path(folder)
+    try:
+        info = json.loads((folder / "writer.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        info = None
+    info = info if isinstance(info, dict) else {}
+    try:
+        script = (folder / "script.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        script = ""
+    topic = _text(info.get("topic"))
+    return topic_text(topic, _text(info.get("title")) or topic, script)
 
 
 def script_system_prompt(cat=None):
@@ -637,7 +667,7 @@ def _lower_map(ids, reserved=()):
 
 def lower_ids(show):
     """The checker (kit/engine/show.js ID_RE) rejects capitals in shot and prop ids. Lower-case them, and every field
-    that names a prop id (never label text): a prop's from/to, an action's prop/toward/around/props, a camera's
+    that names a prop id (never label text): a prop's from/to, an action's prop/toward/around/onto/props, a camera's
     focus. A lower-case form that would equal another id is left alone. Icon ids are not touched."""
     shots = [s for s in show.get("shots") if isinstance(s, dict)] if isinstance(show.get("shots"), list) else []
     dicts = lambda v: [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
@@ -651,7 +681,7 @@ def lower_ids(show):
         if isinstance(s.get("camera"), dict):
             relist(s["camera"], "focus")
         for a in dicts(s.get("actions")):
-            for k in ("prop", "toward", "around"):
+            for k in ("prop", "toward", "around", "onto"):
                 swap(a, k, pm)
             relist(a, "props")
     for p in props:
@@ -1138,7 +1168,8 @@ def show_step(run, complete, validate_fn, cat, words):
     folder = run.folder
     title = run.draft.get("title") or run.topic
     board = (run.storyboard or {}).get("board")
-    system = show_system_prompt(cat, board)
+    topic = topic_text(run.topic, title, run.draft.get("script", ""))
+    system = show_system_prompt(cat, board, topic=topic)
     original = show_user_prompt(title, words, run.draft.get("script", ""), run.draft.get("beats"), board,
                                 (run.storyboard or {}).get("open_problems"))
     user, purpose = original, "show"
@@ -1179,7 +1210,7 @@ def show_step(run, complete, validate_fn, cat, words):
             base = show
             # A prop the board did not plan gets its full line for the repair. With no new prop, the text, and so
             # the prompt cache, stays the same.
-            system = show_system_prompt(cat, board, show)
+            system = show_system_prompt(cat, board, show, topic)
         user = fill(read_prompt("repair_user.md"), ORIGINAL=original, PREVIOUS=previous, ERRORS=errors_text,
                     REPLY_FORMAT=reply_format(base is not None))
         purpose = f"repair{attempt + 1}"
@@ -2012,7 +2043,7 @@ def qa_step(run, complete, validate_fn, qa_fn, cat, words, show, sleep_fn=time.s
                             (folder / "show.json").write_text(json.dumps(show, indent=1, ensure_ascii=False),
                                                               encoding="utf-8"))
     try:
-        text = _ask(run, complete, show_system_prompt(cat, board, show), user, "qa-repair", SHOW_MAX_TOKENS)
+        text = _ask(run, complete, show_system_prompt(cat, board, show, topic_text(run.topic, title, run.draft.get("script", ""))), user, "qa-repair", SHOW_MAX_TOKENS)
         new = normalise_show(apply_show_reply(text, show), title, cat)
     except (BadReply, llm.LlmError) as e:
         keep_old(f"no usable answer ({str(e)[:80]})")
