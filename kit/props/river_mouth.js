@@ -22,15 +22,16 @@ export const meta = {
 };
 
 const N = 128, FLOOR = -0.15, SEA = 0, SEGS = 240, ACROSS = 8, SPECKS = 150;
-// River centre line: small bends near the box, calmer and nearly straight far back (where the land grid is coarser).
-const cx = z => 0.12 * Math.sin(z * 5.5 + 0.4) * (0.25 + 0.75 * smoothstep(-3, -1.8, z)) + 0.04 * Math.sin(z * 12 + 2) * smoothstep(-1.2, -0.6, z);
+// River centre line: small bends near the box, calmer and nearly straight far back (where the land grid is coarser), dead
+// straight past z -8.4 (where the land rows and river segments are several units apart).
+const cx = z => 0.12 * Math.sin(z * 5.5 + 0.4) * (0.25 * smoothstep(-8.4, -6.5, z) + 0.75 * smoothstep(-3, -1.8, z)) + 0.04 * Math.sin(z * 12 + 2) * smoothstep(-1.2, -0.6, z);
 const shore = x => 0.03 + 0.025 * Math.sin(x * 5 + 1);                         // where the beach meets the sea
 const MZ = shore(cx(0.03));                                                      // z of the river mouth
 const W = z => 0.06 + 0.05 * smoothstep(-0.25, MZ, z);                           // river half-width: it widens at the mouth
 const END = MZ + 0.07;                                                           // the river surface ends just under the sea
 const level = z => 0.034 - 0.044 * smoothstep(-0.18, END, z);                    // river surface height: it runs down to the sea
 // Far back the land sinks gently to the ground it stands on, so seen from the front its far edge is no step.
-const sink = (z, y) => FLOOR + 0.004 + (y - FLOOR - 0.004) * smoothstep(-8, -4.5, z);
+const sink = (z, y) => FLOOR + 0.004 + (y - FLOOR - 0.004) * smoothstep(-30, -14, z);
 const waves = (x, z, t) => 0.006 * Math.sin(26 * z + 2.4 * t + 0.6 * Math.sin(x * 4)) + 0.003 * Math.sin(41 * z - 7 * x + 3.6 * t);
 
 export function build(params, ctx) {
@@ -42,9 +43,9 @@ export function build(params, ctx) {
   // The land runs on past the size box to the sides and back (and the sea to the sides and front), so the coast fills
   // the frame side to side instead of showing a slab's edge; half the grid rows and columns stay inside the box for detail.
   const land = gridSlab(N, FLOOR);
-  warp(land.geo, pw([[-0.5, -3.99], [-0.3, -0.6], [0.3, 0.6], [0.5, 3.99]]), pw([[-0.5, -8], [-0.35, -2.5], [0.5, 0.5]]));
+  warp(land.geo, pw([[-0.5, -3.99], [-0.3, -0.6], [0.3, 0.6], [0.5, 3.99]]), pw([[-0.5, -40], [-0.47, -8.5], [-0.35, -2.5], [0.5, 0.5]]));   // far back runs on to -40 so the land's far edge is beyond the frame
   const ground = (x, z) => {
-    const top = 0.062 + 0.018 * (fbm(7, x * 4 + 3, 0, z * 4 + 3, 3) - 0.5);
+    const top = 0.062 + 0.018 * (fbm(7, x * 4 + 3, 0, z * 4 + 3, 3) - 0.5) * smoothstep(-5, -2.5, z);   // bumps fade far back (gone before the rows get units apart), so the far land is smooth, not streaky or jagged
     let y = THREE.MathUtils.lerp(top, -0.06, smoothstep(-0.13, 0.07, z - shore(x)));
     const d = Math.abs(x - cx(z)) / W(z);
     if (z < END + 0.02) y = Math.min(y, THREE.MathUtils.lerp(level(z) - 0.03, y, smoothstep(0.75, 1.7, d)));
@@ -53,8 +54,8 @@ export function build(params, ctx) {
   land.update(ground);
   const grass = new THREE.Color(0x5ea446), grass2 = new THREE.Color(0x7dbb52), sand = new THREE.Color(0xe3cf98), wet = new THREE.Color(0xb59f6e), bed = new THREE.Color(0x6b5a45), farGrass = new THREE.Color(0x2e6e26);
   land.paint((x, z, y) => {
-    const k = hash(Math.round(x * 64) * 7 + Math.round(z * 64) * 131), d = Math.abs(x - cx(z)) / W(z);
-    const c = grass.clone().lerp(grass2, fbm(3, x * 6, 0, z * 6, 2)).multiplyScalar(0.9 + 0.18 * k);
+    const k = 0.5 + (hash(Math.round(x * 64) * 7 + Math.round(z * 64) * 131) - 0.5) * smoothstep(-4, -2.5, z), d = Math.abs(x - cx(z)) / W(z);   // speckle fades where the rows get long (it would smear into streaks)
+    const c = grass.clone().lerp(grass2, 0.5 + (fbm(3, x * 6, 0, z * 6, 2) - 0.5) * smoothstep(-4, -2.5, z)).multiplyScalar(0.9 + 0.18 * k);   // the grass mottling fades with the speckle
     c.lerp(sand, smoothstep(-0.09, -0.04, z - shore(x)) * (0.92 + 0.08 * k));       // beach
     c.lerp(wet, smoothstep(-0.05, -0.025, z - shore(x)));                          // wet sand at the waterline (about 0.03 behind shore(x))
     if (z < END + 0.02) c.lerp(sand, smoothstep(1.9, 1.15, d) * 0.85).lerp(bed, smoothstep(1.05, 0.8, d));   // sandy river banks
@@ -81,7 +82,9 @@ export function build(params, ctx) {
   }
 
   // River: a ribbon along the channel; its darker and paler streaks and foam flecks slide toward the sea.
-  const alongRiver = pw([[-0.5, -7.95], [-0.35, -2.5], [0.5, END]]);   // most segments near the size box, a few for the far reach
+  // Most segments near the size box, a few for the far reach; it runs on to z -15 (past the top of the frame, before the land
+  // sinks) and its colour melts into the far grass on the way, so its end never shows as a cut.
+  const alongRiver = pw([[-0.5, -15], [-0.47, -7.95], [-0.35, -2.5], [0.5, END]]);
   const pos = new Float32Array((SEGS + 1) * (ACROSS + 1) * 3), col = new Float32Array(pos.length), idx = [];
   for (let s = 0; s <= SEGS; s++) for (let u = 0; u <= ACROSS; u++) {
     const z = alongRiver(s / SEGS - 0.5), k = (s * (ACROSS + 1) + u) * 3;
@@ -97,7 +100,7 @@ export function build(params, ctx) {
     for (let s = 0; s <= SEGS; s++) for (let u = 0; u <= ACROSS; u++) {
       const z = pos[(s * (ACROSS + 1)) * 3 + 2], e = Math.abs(u / ACROSS * 2 - 1), w = z - 0.16 * flowK * t, k = (s * (ACROSS + 1) + u) * 3;
       const v = smoothstep(0.35, 0.75, fbm(11, w * 9, u * 0.9, 0, 2)), f = smoothstep(0.64, 0.76, fbm(23, w * 22, u * 1.6, 0, 2));
-      c.copy(rc).multiplyScalar((0.62 + 0.38 * v) * (1 - 0.2 * e)).lerp(milk, 0.35 * mineral).lerp(fleck, 0.85 * f).toArray(col, k);
+      c.copy(rc).multiplyScalar((0.62 + 0.38 * v) * (1 - 0.2 * e)).lerp(milk, 0.35 * mineral).lerp(fleck, 0.85 * f).lerp(farGrass, smoothstep(-9, -14.5, z)).toArray(col, k);
     }
     rg.attributes.color.needsUpdate = true;
   }

@@ -1210,9 +1210,9 @@ Floats: yes
 
 ### ocean_surface
 
-A slab of sea: waves always rolling, foam on the crests; its side wall shows the water darkening with depth. "wave" = calm to rough.
+Open sea filling the frame: gentle swells and fine ripples always moving, foam on the crests when rough. "wave" = calm to rough.
 
-Notes: A square slab of sea (not a whole ocean): use it as the water under a ship or as a cut-away of the sea. For sea filling the whole background use the "ocean" environment. Animate "wave" 0..1 to calm or roughen it.
+Notes: Fills the frame: the sea runs on far past its size box to every side, at 0.32 x size above the ground everywhere (it is not a slab you can see the side of). The water under a ship: set the ship at that height, or a cloud or bird above it; never a standing prop on the ground beside it (it would be under the sea), so give it a shot of its own. For sea all round with a sky use the "ocean" environment. Animate "wave" 0..1 to calm or roughen it.
 
 Floats: no (stands on the ground)
 
@@ -1222,13 +1222,13 @@ Floats: no (stands on the ground)
 
 Animatable with `set` (also usable as a starting value):
 
-- `wave` 0..1, default 0.5: wave height: 0 = calm, gentle swell, no foam; foam appears above 0.3; 1 = rough
+- `wave` 0..1, default 0.3: wave height: 0 = calm, gentle swell, no foam; foam appears above 0.3; 1 = rough
 
 ### river
 
 A winding river between green banks, water always flowing toward the front with foam flecks. For rivers, erosion, valleys.
 
-Notes: A square slab of land with the river across it, flowing toward +z (toward the viewer) all the time. Turn it with "rotate" to change the flow direction. For a river filling the whole background use the "riverside" environment.
+Notes: Fills the frame: flat land with the river across it, a hair above the ground in and round its size box, running on past the box to every side. Behind the box the land and river rise gently, by 0.3 x size from 0.7 to 3.6 x size back, so the river runs downhill toward +z (toward the viewer) all the time; turn it with "rotate" to change the flow direction. Other props stand on the ground beside the box, outside its size box, and show whole (only ships and icebergs may sit on the water inside it). On an environment with ground relief the rise hides it only while the relief stays under 0.3 x size: use size 1.5 or more on "mountains" (relief about 0.45), 1.3 on "arctic", 1.1 on "cave", 0.8 on "forest", 3 on "desert". The land in front and to the sides stays flat, so relief out there can still poke through. For a river filling the whole background use the "riverside" environment.
 
 Floats: no (stands on the ground)
 
@@ -2796,9 +2796,9 @@ Animatable with `set` (also usable as a starting value):
 
 ### sea_cutaway
 
-A slice cut through the open sea: see-through cut face with white salt specks; waves and seabed run on behind. "salt", "evaporate".
+Slice through the open sea filling the whole frame; props go in front of it, not beside. White salt specks. "salt", "evaporate".
 
-Notes: The hero for "salt stays behind / the sea gets saltier": a slice cut through the open sea. The see-through front cut face shows the salt specks; waves and seabed run on behind and past both sides of the frame. Env sky with ground grass or desert, or studio; "at" y 0; camera angle "high", framing "close" or "medium", move still, drift or push_in; never another angle or move (the camera would sit at the water line or show the cut edges). Never on beach, ocean, underwater, space or sky with ground none. Animate "salt" up for saltier; "evaporate" up for water leaving (the level drops, the specks stay and crowd together).
+Notes: The hero for "salt stays behind / the sea gets saltier": a slice cut through the open sea. The see-through front cut face shows the salt specks; the deep sea runs on behind to the horizon and far past both sides of the frame, so the sea and its cut face FILL THE WHOLE FRAME side to side (no side wall in view). The deep sea stands about 0.95 x size tall and hides anything beside or behind it: put other props in front of the cut face (on the ground nearer the camera) or in their own shot, never beside or behind it. Env sky with ground grass or desert, or studio; "at" y 0; camera angle "high", framing "close" or "medium", move still, drift or push_in; never another angle or move (the camera would sit at the water line or show the cut edges). Never on beach, ocean, underwater, space or sky with ground none. Animate "salt" up for saltier; "evaporate" up for water leaving (the level drops, the specks stay and crowd together).
 
 Floats: no (stands on the ground)
 
