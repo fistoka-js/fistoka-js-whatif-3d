@@ -46,12 +46,12 @@ Still open:
 - Remaining prop wish list: unknown now (the old wish-list counts in `HANDOFF.md` are outdated).
 
 Measured numbers:
-- Props in `kit/catalog.json`: 172 (counted 16 Dec with a Python `len(d['props'])` on `kit/catalog.json`: 172 props, 16 environments; earlier count 156 on 15 Dec; OVERNIGHT.md's baseline said 145, and the pasted handoff said 66 (OVERNIGHT.md: "not 66 as the handoff said"); both outdated).
+- Props in `kit/catalog.json`: 175 (counted 17 Dec with a Python `len(d['props'])` on `kit/catalog.json`: 175 props, 16 environments; the same 175 names are the 175 files `kit/props/*.js` other than `index.js`, counted with `ls`; earlier count 172 on 16 Dec, 156 on 15 Dec; OVERNIGHT.md's baseline said 145, and the pasted handoff said 66 (OVERNIGHT.md: "not 66 as the handoff said"); both outdated).
 - pytest: 475 passed (15 Dec, after the last commit).
 - Node props, catalogue and bubble tests: 375 passed (15 Dec).
 - The full `npm test` was NOT rerun clean overnight. Low free memory (under about 2 GB) made the browser tests fail or skip. Last full results: 761 tests, 751 pass, 9 skipped, 1 fail before any change (all 10 non-passes were memory); 830 tests after wave 2 where the only failures and skips were memory. Gallery, render and QA test files passed 30 of 30 when run alone.
 - Not pushed: `main` is 10 commits ahead of `origin/main` (`git status -sb`, 15 Dec). The 10 overnight commits are `d8bacb5`, `4e38481`, `32988c1`, `67c837c`, `ede9497`, `0fde1f8`, `9dd3d27`, `c8ad144`, `7a3acdc`, `781fbd5`. Every push needs a new yes from Jacob.
-- Untracked or changed but not ours to commit (`git status -s`, 15 Dec, before this edit): `HANDOFF.md`, `OVERNIGHT.md`, `shows/hail-v2/` to `shows/hail-v5/`, `shows/how-can-hail-form-on-a-warm-day/` (Jacob's), a changed `queue/music-last.json`, and the test videos `shows/how-does-a-thermometer-know-the/` and `shows/why-are-bubbles-round/` (left uncommitted on purpose). STATUS.md and PLAN.md show as changed too (this edit).
+- Untracked or changed but not ours to commit (`git status -s`, 15 Dec, before this edit): `HANDOFF.md`, `OVERNIGHT.md`, `shows/hail-v2/`, `shows/how-can-hail-form-on-a-warm-day/` (Jacob's), a changed `queue/music-last.json`, and the test videos `shows/how-does-a-thermometer-know-the/` and `shows/why-are-bubbles-round/` (left uncommitted on purpose). STATUS.md and PLAN.md show as changed too (this edit).
 
 ### Older notes (1-2 Dec), partly superseded
 - Phase B2 is done (2 Dec: Jacob prefers the new scripts). **Next is PLAN.md Phase B3.** Phase B is the quality sign-off in free files mode: new topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
@@ -177,7 +177,7 @@ First read the "Overnight 14-15 Dec 2026" block at the top and `OVERNIGHT.md` (c
 Older statements, replaced by the sections above.
 - Critic first design (`6e242b8`, 27 Nov): one repair call, rolled back if QA failed or the verdict got worse. `7af02f6` replaced it with 2 rounds and keep-best.
 - 25 Nov remakes of the three sample topics (`26a63bd` Earth, `40825ee` battery, `76ce5d2` volcano) were replaced by the round 3 restore `51cb0b7`. The restored set is the 17 Nov round 3 version, `342b0e0`.
-- Older test counts, all superseded: 150 to 302 pytest and 227 to 337 `npm test` between 12 and 26 Nov. Current counts are at the top. The catalogue was 65 props and 7 environments at task 4; it is now 74 and 14 (superseded: see "Props in `kit/catalog.json`" near the top for the current counts).
+- Older test counts, all superseded: 150 to 302 pytest and 227 to 337 `npm test` between 12 and 26 Nov. Current counts are at the top. The catalogue was 65 props and 7 environments at task 4; it later became 74 and 14 (superseded: see "Props in `kit/catalog.json`" near the top for the current counts).
 - Older push note (`origin/main` at `7ae363f`): replaced by the "Pushed" line at the top.
 - Storyboard repair default: 2, then 1 (`9b6f05a`, 26 Nov), then 2 again (`ce6ca4c`, 30 Nov). Same commit `9b6f05a`: the "1 or 2 supporting props per scene" rule was removed and one-video recipes left `show_system.md`.
 - Ground life in a space shot was a story-rule error (`44dfb5d`) before it became a warning. Brain `glow` and house `glow` were renamed `pulse` and `lit`. Video tail was 0.4 s and bottom safe area 24 percent before `eabff15`.

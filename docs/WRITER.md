@@ -145,7 +145,7 @@ Tests: `tests/py/test_writer.py`, `test_storyboard.py`, `test_fact_check.py`, `t
    When two such props stand in one place, the direction is not checked. The repair message for a missing flow
    gives the exact form with the show's real prop ids, such as `{"type": "arrow", "from": "air", "to": "bubble"}`.
    These problems have paths starting with `storyboard.`. Otherwise the model gets its previous show plus those messages and must send a
-   corrected file: up to `max_repairs` (3) repair rounds. The repair reply is only the shots that changed, `{"changed_shots": [complete shots]}` (plus `"dials"` for changed or new dials, `"remove_dials"`, and `"style"` or `"tail"` as whole new values; `format`, `voice` and `title` cannot be patched, `normalise_show` fills them; `kit/engine/show.js:26` lists the top-level fields, `:69-70` checks style and tail); code puts each into the previous show in place of the shot with the same `id` (`writer.apply_show_reply`), then runs the same normalise, checker and story checks as for a whole show. A reply that has a `"shots"` key is still taken as a whole show, which is how a fix that adds, removes, splits, merges or reorders shots is sent (the prompt says so, `pipeline/prompts/patch_reply.md`). A patch with an unknown top-level key, an unknown shot id, a repeated id, no changes or the wrong types fails like a reply that is not JSON. After a reply that was not JSON, or a bad patch, there is no previous show to patch (`show_step` sets `base = None`; the bad text is the `PREVIOUS` of the next repair), so that repair asks for the whole show. Before the checker runs, `normalise_show` (also on the picture-check repair) fixes three slips that always cost a round: capitals in a shot or prop id (the checker allows only a-z, 0-9 and dashes; `lower_ids` lower-cases the id and the fields that name it: a prop's `from` and `to`, an action's `prop`, `toward`, `around` and `props`, and a camera's `focus`; an id whose lower-case form would equal another id, or is a place slot name, is left alone; icon ids are not touched), a number dial binding on a prop param or an environment `dialParams` param with no `"to"` gets `"to": [min, max]` from the catalogue (colour, place and bindings that have a `"to"` stay as they are), and an action's own `"offset"` beside a phrase `"at"` moves inside it (`"at": {"phrase": ..., "offset": ...}`). The number of errors of each attempt goes to `writer.json` (`first_errors`, `repair_errors`) and to the "How the show was made" list in `review.md`. The storyboard code check also reports more than 6 distinct `scene` values (the show checker's `story.scenes` limit). Other warnings of the accepted show are
+   corrected file: up to `max_repairs` (3) repair rounds. The repair reply is only the shots that changed, `{"changed_shots": [complete shots]}` (plus `"dials"` for changed or new dials, `"remove_dials"`, and `"style"` or `"tail"` as whole new values; `format`, `voice` and `title` cannot be patched, `normalise_show` fills them; `kit/engine/show.js:26` lists the top-level fields, `:69-70` checks style and tail); code puts each into the previous show in place of the shot with the same `id` (`writer.apply_show_reply`), then runs the same normalise, checker and story checks as for a whole show. A reply that has a `"shots"` key is still taken as a whole show, which is how a fix that adds, removes, splits, merges or reorders shots is sent (the prompt says so, `pipeline/prompts/patch_reply.md`). A patch with an unknown top-level key, an unknown shot id, a repeated id, no changes or the wrong types fails like a reply that is not JSON. After a reply that was not JSON, or a bad patch, there is no previous show to patch (`show_step` sets `base = None`; the bad text is the `PREVIOUS` of the next repair), so that repair asks for the whole show. Before the checker runs, `normalise_show` (also on the picture-check repair) fixes three slips that always cost a round: capitals in a shot or prop id (the checker allows only a-z, 0-9 and dashes; `lower_ids` lower-cases the id and the fields that name it: a prop's `from` and `to`, an action's `prop`, `toward`, `around`, `onto` and `props`, and a camera's `focus`; an id whose lower-case form would equal another id, or is a place slot name, is left alone; icon ids are not touched), a number dial binding on a prop param or an environment `dialParams` param with no `"to"` gets `"to": [min, max]` from the catalogue (colour, place and bindings that have a `"to"` stay as they are), and an action's own `"offset"` beside a phrase `"at"` moves inside it (`"at": {"phrase": ..., "offset": ...}`). The number of errors of each attempt goes to `writer.json` (`first_errors`, `repair_errors`) and to the "How the show was made" list in `review.md`. The storyboard code check also reports more than 6 distinct `scene` values (the show checker's `story.scenes` limit). Other warnings of the accepted show are
    listed in `review.md`. A reply that is not valid JSON
    (after removing one code fence) counts as a failed round, and so does an API failure (refusal, answer
    cut off, outage after retries).
@@ -281,7 +281,7 @@ All model-facing text is in `pipeline/prompts/`. Edit it there; no code change i
   the flows' `by`, `from` and `to`, plus any prop the show being repaired already uses); every other prop
   is listed by name only (one "OTHER PROPS" line). Actions, slots, camera, environments, colours and the
   rest are always given in full. With no storyboard (the step is off, or the board names no catalogue
-  prop) every prop gets its full line, as before. The show repairs, the QA repair and the critic's repair
+  prop) the props that the topic, its title and the script name get their full line (`catalog_text.props_for_text`: a prop matches when one of its name parts over 2 letters, or one of its summary words of 5 letters or more that is not a common filler word, appears in that text), plus any prop the show already uses; every other prop is listed by name only; a topic that matches nothing gives every prop its full line. The text is built by `writer.topic_text` (for a finished show folder, `writer.folder_topic_text`), so the show call and its repairs see the same text. The show repairs, the QA repair and the critic's repair
   (which reads `storyboard.json` in the show folder) use the same rule.
 - `storyboard_system.md`: its `{{CATALOG}}` is the short menu (`catalog_text.menu_text`): one line per prop
   with its kinds and on/off switches, what can change, what it is and its inside tag without the placement
@@ -335,7 +335,7 @@ claude-api skill (2026-11-03): Sonnet 5.5 $2 in / $10 out / $0.10 cache read / $
 million tokens; Haiku 5.5 $0.10 / $0.50 (cache rates assumed 0.1x and 1.25x). The show system prompt and the
 critic calls now use the 1-hour cache (`cache_ttl` in `pipeline/llm.py`), whose write is 2x input: Sonnet
 $4.00, Haiku $0.20. The rows of this first table were computed before that and still price a show write at
-$2.50: each fresh show write now costs about $0.029 more (19,033 x ($4.00 - $2.50) per million); they were not
+$2.50: each fresh show write now costs about $0.030 more (19,740 x ($4.00 - $2.50) per million, with the repair system prompt measured on 2026-12-17); they were not
 recomputed.
 
 | per video | Sonnet 5.5 (default) | Haiku 5.5 |
@@ -346,12 +346,12 @@ recomputed.
 | worst case (rewrite + redraft + 2nd audit + shorten + audit-shorten + 3 repairs + QA repair) | about $0.70 without the storyboard step; about $0.87 with it (estimate: storyboard + review + 1 repair with 1 more review, 4 calls, about +$0.17) | about $0.035; about $0.04 with it |
 | the storyboard step (2 calls when the first review passes, 4 with one repair (storyboard, review, repair1, review), 6 with two: storyboard ~$0.06, review ~$0.03, the storyboard in the show prompt ~$0.004) | about +$0.10 | about +$0.005 |
 | each storyboard repair (repair + another review) | about +$0.08 | about +$0.004 |
-| ESTIMATE: picture critic, one judge call (on by default; 31 images = 17 sentence frames + 14 shot-start frames; the typical case, nothing fails) | about +$0.055 | about +$0.0027 |
+| ESTIMATE: picture critic, one judge call (on by default; 31 images = 17 sentence frames + 14 shot-start frames; the typical case, nothing fails) | about +$0.057 | about +$0.0028 |
 | ESTIMATE: picture critic, each repair call (every frame fails, 36 images = 18 sentence frames + 18 shot-start frames) | about +$0.23 | about +$0.012 |
 | ESTIMATE: picture critic, each layout fix (only after a repaired video fails the picture check; no images; reply picked as a whole show, 4,498 tokens) | about +$0.18 | about +$0.009 |
-| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls + 2 layout fixes) | about +$0.99 | about +$0.050 |
-| ESTIMATE: **typical with critic** (typical + 1 judge call) | **about $0.23**, about $0.33 with the storyboard | about $0.012, about $0.017 with the storyboard |
-| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.69 without the storyboard step; about $1.86 with it (0.70 + 0.9912; 0.87 + 0.9912) | about $0.085; about $0.090 with it (0.035 + 0.0496; 0.04 + 0.0496) |
+| ESTIMATE: picture critic, worst case (3 judge calls with 36 images + 2 repair calls + 2 layout fixes) | about +$1.01 | about +$0.050 |
+| ESTIMATE: **typical with critic** (typical + 1 judge call) | **about $0.24**, about $0.34 with the storyboard | about $0.012, about $0.017 with the storyboard |
+| ESTIMATE: worst case with critic (worst case + the critic's worst case) | about $1.71 without the storyboard step; about $1.88 with it (0.70 + 1.0074; 0.87 + 1.0074) | about $0.085; about $0.090 with it (0.035 + 0.0504; 0.04 + 0.0504) |
 
 Round 2 (2026-11-13), rows without "picture critic" or "critic" in them: these are ESTIMATES from the prompt sizes above (characters / 4) and longer show
 replies with dials; no paid call was made to measure them. The files-mode self-test below priced its
@@ -362,15 +362,15 @@ table.
 
 The rows above without "critic" in them do not include it. No paid call was made. The critic uses the
 writer's model (`pipeline/run.py` passes the writer settings' model; default Sonnet 5.5). Prices and
-tokens = characters / 4 as above. Measured on 2026-12-01 (only the judge system prompt row and the judge costs derived from it were re-measured on 2026-12-11, commit `023d09c`) with the current prompt code on local
+tokens = characters / 4 as above. Measured on 2026-12-01 (the judge system prompt row was re-measured on 2026-12-11, commit `023d09c`; the judge system prompt, repair system prompt and show prompt figures, and the costs derived from them, were re-measured on 2026-12-17, after commits `923da65` and `0a9ad90`) with the current prompt code on local
 `shows/zz-crit-*` scratch runs (git-ignored, so not in a clone):
 
 | part | tokens |
 |---|---|
-| judge system prompt (`critic_system.md` with `critic_rubric_notes.md` filled in); 6,619 characters | 1,655 |
+| judge system prompt (`critic_system.md` with `critic_rubric_notes.md` filled in); 8,273 characters | 2,069 |
 | judge user text: `zz-crit-e2e` (17 sentences + 14 shot starts) / `zz-crit-test2` after repair 2 (18 + 18); 2,970 / 3,238 characters | 743 / 810 |
-| repair system prompt (the show system prompt, catalogue included); 76,129 characters | 19,033 |
-| repair user text, `zz-crit-test2` with all 36 sentences and transitions marked failed; 27,488 to 27,947 characters (upper figure used) | 6,987 |
+| repair system prompt (the show system prompt, catalogue included); 78,960 characters (measured 2026-12-17; 76,129 on 2026-12-01) | 19,740 |
+| repair user text, `zz-crit-test2` with all 36 sentences and transitions marked failed; 27,488 to 27,947 characters (upper figure used; measured 2026-12-01, when the owner's notes were still in this user text, see the 923da65 note below) | 6,987 |
 | one frame, 540x960 (width: `FRAME_WIDTH` in `critic.py`; height: read from the JPEG headers in `shows/zz-crit-*/out/critic/`): ceil(540/28) x ceil(960/28) = 20 x 35 (Anthropic vision docs, "Resolution and token cost"; all 372 frames under `shows/*/out/critic` measured as 540x960 on 2026-12-16); used for sentence frames | 700 |
 | one shot-start frame, 280x498 (width: `TRANSITION_WIDTH` in `critic.py`; height 498 = 280 x 1920 / 1080 rounded to an even number by ffmpeg `scale=280:-2`; `image_tokens` run on a real 280 frame gave 180): ceil(280/28) x ceil(498/28) = 10 x 18 | 180 |
 
@@ -383,8 +383,8 @@ header; a missing or unreadable file counts as a 540x960 frame. Before this, a p
 Clipping at the frame edge: of 3 cases seen, 280 px caught 1 and each 540 px run caught 2 (different ones); the sample is too small to rule out a small loss. Failing shot-start frames are also 280 px in the repair call.
 Test: `tests/py/test_critic.py` 77 passed (the new width test included). The critic figures below were redone for the new split.
 
-The show system prompt is now ~19,033 tokens, not the ~14,000 in the first table (measured
-2026-11-13). The older rows were not re-measured, so their show and repair costs are probably low.
+The repair system prompt (the show system prompt with its catalogue) is now about 19,740 tokens (78,960 characters, measured 2026-12-17 on `zz-crit-test2` with its own storyboard; it was 19,033 on 2026-12-01). With no storyboard and no topic every prop is given in full: 138,678 characters, about 34,670 tokens (measured 2026-12-17). Both are above the ~14,000 in the first table (measured
+2026-11-13). The older rows were not re-measured, so their show and repair costs are probably low. From `923da65` (17 Dec) the owner's notes are no longer in the repair user text (`critic_repair_user.md`); that block was about 1,500 tokens with today's notes file (`critic_rubric_notes.md`, 5,980 characters / 4), so the 6,987 user tokens above are an upper figure, and the repair cost rows still use them.
 
 A judge call sends one frame per spoken sentence and one per shot start. A repair call sends the show
 prompt, the words, the show, the failures and only the failing frames. A layout fix (`repair_show(..., layout=True)`,
@@ -401,7 +401,7 @@ Numbers **picked**, not measured:
 - Every system prompt is billed at the 1-hour cache-write price, 2x input = $4.00/M Sonnet (a conservative pick: no
   cache hit assumed). The critic's and the show's system prompts use the 1-hour cache (`cache_ttl` in
   `pipeline/llm.py`) because renders sit between the calls and a 5-minute cache often expires. A hit on a repair
-  would save about $0.074 (19,033 x ($4.00 - $0.10) per million; Sonnet).
+  would save about $0.077 (19,740 x ($4.00 - $0.10) per million; Sonnet).
 - Typical images: 31 = 17 sentence frames + 14 shot-start frames (`zz-crit-e2e`). `volcano-erupt`, an older and shorter script, would give 28 (its split is not recorded, so it is not recomputed here).
 - Worst case: 36 images (18 sentence frames + 18 shot-start frames, `zz-crit-test2` after repair 2) in all 5 calls (the most seen in the samples, not a limit in the code), every
   frame failing in both repairs, and both repaired videos failing the picture check so that 2 layout fixes run.
@@ -414,18 +414,18 @@ Working, Sonnet 5.5 (system x $4.00 (1-hour cache write) + (user text + images) 
 
 | call | arithmetic | cost |
 |---|---|---|
-| judge, typical | 1,655 x 4.00 + (743 + 17 x 700 + 14 x 180 = 15,163) x 2 + 1,800 x 10 | $0.0549 |
-| judge, worst | 1,655 x 4.00 + (810 + 18 x 700 + 18 x 180 = 16,650) x 2 + 1,800 x 10 | $0.0579 |
-| repair, worst | 19,033 x 4.00 + (6,987 + 18 x 700 + 18 x 180 = 22,827) x 2 + 11,000 x 10 | $0.2318 |
-| layout fix, worst (no images) | 19,033 x 4.00 + 5,412 x 2 + 8,996 x 10 = 76,132 + 10,824 + 89,960 = 176,916 millionths | $0.1769 |
-| critic, worst | 3 x $0.05792 + 2 x $0.23179 + 2 x $0.176916 = 0.17376 + 0.46358 + 0.353832 | $0.9912 |
+| judge, typical | 2,069 x 4.00 + (743 + 17 x 700 + 14 x 180 = 15,163) x 2 + 1,800 x 10 = 8,276 + 30,326 + 18,000 = 56,602 millionths | $0.0566 |
+| judge, worst | 2,069 x 4.00 + (810 + 18 x 700 + 18 x 180 = 16,650) x 2 + 1,800 x 10 = 8,276 + 33,300 + 18,000 = 59,576 millionths | $0.0596 |
+| repair, worst | 19,740 x 4.00 + (6,987 + 18 x 700 + 18 x 180 = 22,827) x 2 + 11,000 x 10 = 78,960 + 45,654 + 110,000 = 234,614 millionths | $0.2346 |
+| layout fix, worst (no images) | 19,740 x 4.00 + 5,412 x 2 + 8,996 x 10 = 78,960 + 10,824 + 89,960 = 179,744 millionths | $0.1797 |
+| critic, worst | 3 x $0.059576 + 2 x $0.234614 + 2 x $0.179744 = 0.178728 + 0.469228 + 0.359488 | $1.0074 |
 
-Images are about 86% of the typical judge call's input tokens (14,420 of 16,818: 17 x 700 + 14 x 180 = 14,420; 1,655 + 743 + 14,420 = 16,818), so the image
+Images are about 84% of the typical judge call's input tokens (14,420 of 17,232: 17 x 700 + 14 x 180 = 14,420; 2,069 + 743 + 14,420 = 17,232), so the image
 formula drives that call's input cost.
 
 Haiku 5.5, same tokens at $0.20 / $0.10 / $0.50 (1-hour cache write / input / output):
-judge $0.0027 typical (1,655 x 0.20 + 15,163 x 0.10 + 1,800 x 0.50 = 2,747 millionths of a dollar) and $0.0029 worst (331 + 16,650 x 0.10 + 900 = 2,896), repair
-$0.0116 (19,033 x 0.20 + 22,827 x 0.10 + 11,000 x 0.50 = 11,589), layout fix $0.0088 (19,033 x 0.20 + 5,412 x 0.10 + 8,996 x 0.50 = 3,807 + 541 + 4,498 = 8,846), critic worst $0.0496 (3 x 2,896 + 2 x 11,589 + 2 x 8,846 = 8,688 + 23,178 + 17,692 = 49,558). The "with critic" totals add these to the rounded totals in the table.
+judge $0.0028 typical (2,069 x 0.20 + 15,163 x 0.10 + 1,800 x 0.50 = 2,830 millionths of a dollar) and $0.0030 worst (414 + 16,650 x 0.10 + 900 = 2,979), repair
+$0.0117 (19,740 x 0.20 + 22,827 x 0.10 + 11,000 x 0.50 = 3,948 + 2,283 + 5,500 = 11,731), layout fix $0.0090 (19,740 x 0.20 + 5,412 x 0.10 + 8,996 x 0.50 = 3,948 + 541 + 4,498 = 8,987), critic worst $0.0504 (3 x 2,979 + 2 x 11,731 + 2 x 8,987 = 8,937 + 23,462 + 17,974 = 50,373). The "with critic" totals add these to the rounded totals in the table.
 
 A smaller repair (`zz-crit-test2`, the 11 frames that really failed, user text 5,578, reply picked at
 3,000 so output 6,000) is about $0.13 (Sonnet; computed at 700 per frame before the 280 px change and its sentence/shot-start split is not recorded, so it is now a little high). "Typical" assumes the first judge call passes
