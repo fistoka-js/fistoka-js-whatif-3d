@@ -426,6 +426,8 @@ Animatable with `set` (also usable as a starting value):
 
 A chiselled boulder or group of rocks with cracks, strata and a flat base. For geology, erosion, mining.
 
+Notes: Animate "crumble" 0..1 for weathering: pale mineral grains flake off, fall and gather in a ring at its foot, and the surface gets pitted. Stand it on a ground (mountains, desert, studio) so the grains land on something.
+
 Floats: no (stands on the ground)
 
 | field | type | what |
@@ -433,6 +435,10 @@ Floats: no (stands on the ground)
 | `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#8d8a86" | rock colour; strata, crevices and lighter tops are shades of it |
 | `count` | whole number 1..6; default 1 | how many boulders (1 = one big rock) |
 | `seed` | whole number 0..999; default 1 | which variant of the shape |
+
+Animatable with `set` (also usable as a starting value):
+
+- `crumble` 0..1, default 0: weathering: 0 = whole; rising = grains flake off and pile at its foot, surface pitted; 1 = all grains landed
 
 ### island
 
@@ -2753,6 +2759,57 @@ Floats: no (stands on the ground)
 Animatable with `set` (also usable as a starting value):
 
 - `drawer` 0..1, default 0: the drawer in the front edge (0 = shut, 1 = pulled out about a quarter of the table depth)
+
+### river_mouth
+
+A river crossing green land into the sea: beach at the mouth, small waves, water always flowing. Optional mineral specks.
+
+Notes: A whole coast scene that is the ground of the shot: land and river at the back, beach across the middle, sea at the front (the river flows toward +z, the viewer, into the sea). Its size box is the river mouth; the land runs on behind and to the sides and the sea to the front, so it spans the frame side to side: size 3, at [0, 0, 0], camera angle high, "framing": "wide". The sea surface is 0.15 x size above the ground and the land 0.21 x size: put a boat or a cloud at least that high, never a standing prop beside it (it would sink into the land or sea). Animate "specks" 0 -> 1 on the word when minerals wash down the river into the sea.
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `flow` | number 0..3; default 1 | river speed (and how fast the specks travel); 0 = still water |
+
+Animatable with `set` (also usable as a starting value):
+
+- `specks` 0..1, default 0: pale mineral specks carried down the river into the sea, where they spread as a milky plume (0 = none, 1 = many)
+
+### rain
+
+Falling rain: many thin, fast blue-white streaks. Animate "amount" 0..1 to start, thicken or stop the shower.
+
+Notes: Put it under a cloud (the cloud's own "rain" stays 0): same x as the cloud, size about the cloud's size (1.2 to 2), at.y about half its size below the cloud underside so the top of its box meets the cloud. It falls from the top of its box to the bottom, over and over; on a ground it falls all the way to the ground. Always with its cloud in the shot. Animate amount 0 -> 1 when the rain starts (0.2 = a light drizzle, 1 = a downpour).
+
+Floats: yes
+
+| field | type | what |
+|---|---|---|
+| `speed` | number 0..3; default 1 | fall speed (1 = fast rain; 0 = streaks hanging still) |
+| `slant` | number -1..1; default 0.1 | sideways lean of the fall (wind): 0 straight down |
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#d6e8ff" | colour of the streaks (pale blue-white by default) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `amount` 0..1, default 1: how hard it rains: share of the streaks showing (0 = no rain, 0.2 = drizzle, 1 = downpour)
+
+### sea_cutaway
+
+A slice cut through the open sea: see-through cut face with white salt specks; waves and seabed run on behind. "salt", "evaporate".
+
+Notes: The hero for "salt stays behind / the sea gets saltier": a slice cut through the open sea. The see-through front cut face shows the salt specks; waves and seabed run on behind and past both sides of the frame. Env sky with ground grass or desert, or studio; "at" y 0; camera angle "high", framing "close" or "medium", move still, drift or push_in; never another angle or move (the camera would sit at the water line or show the cut edges). Never on beach, ocean, underwater, space or sky with ground none. Animate "salt" up for saltier; "evaporate" up for water leaving (the level drops, the specks stay and crowd together).
+
+Floats: no (stands on the ground)
+
+| field | type | what |
+|---|---|---|
+| `color` | colour (#rrggbb or a name: red, orange, yellow, green, teal, cyan, blue, indigo, purple, pink, white, grey, black, brown, gold, accent); default "#2b8fd6" | colour of the sea (the depth below gets darker) |
+
+Animatable with `set` (also usable as a starting value):
+
+- `salt` 0..1, default 0.5: dissolved salt: 0 = none, 1 = many specks (a very salty sea)
+- `evaporate` 0..1, default 0: water evaporated: 1 = the level is a quarter lower; the salt specks all stay in the water
 
 ## Environments
 

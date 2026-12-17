@@ -10,6 +10,7 @@ import { hash, noise3, fbm, ridged, smoothstep } from './lib/noise.js';
 export const meta = {
   name: 'rock',
   summary: 'A chiselled boulder or group of rocks with cracks, strata and a flat base. For geology, erosion, mining.',
+  notes: 'Animate "crumble" 0..1 for weathering: pale mineral grains flake off, fall and gather in a ring at its foot, and the surface gets pitted. Stand it on a ground (mountains, desert, studio) so the grains land on something.',
   tags: ['nature', 'earth'],
   floats: false,
   params: {
@@ -17,7 +18,9 @@ export const meta = {
     count: { type: 'int', min: 1, max: 6, default: 1, doc: 'how many boulders (1 = one big rock)' },
     seed: { type: 'int', min: 0, max: 999, default: 1, doc: 'which variant of the shape' },
   },
-  animatable: {},
+  animatable: {
+    crumble: { min: 0, max: 1, default: 0, doc: 'weathering: 0 = whole; rising = grains flake off and pile at its foot, surface pitted; 1 = all grains landed' },
+  },
 };
 
 const LIFT = 0.1; // share of the rock colour added as glow
@@ -29,6 +32,10 @@ const DETAIL_ALONE = 14, DETAIL_BIG = 11, DETAIL_SMALL = 6; // mesh fineness (ic
 // the big rock of a group, a small rock of a group. Raise = smoother, more faces, slower; lower = coarser, flatter faces.
 const SATELLITE_X = 0.38, SATELLITE_Z = 0.3; // how far the small rocks sit from the big one (oval ring; raise = wider apart)
 const MAX_TURN = 6; // random turn of each rock, in radians; just under a full circle (6.28), kept so seeds look the same
+// Crumble (by eye): GRAINS mineral grains, each GRAIN_MIN..GRAIN_MIN + GRAIN_SPAN of the big rock's radius; PIT_DEPTH = how far
+// (share of r) a pit sinks in at crumble 1. Grains use hash(), never ctx.rng, so existing rocks keep their random draws.
+const GRAINS = 280, GRAIN_MIN = 0.032, GRAIN_SPAN = 0.045, PIT_DEPTH = 0.07;
+const GRAIN_COLORS = [0xf3eee4, 0xe9dcc6, 0xf0d9cf, 0xdcdcd6, 0xfaf7f0]; // quartz white, cream and pink feldspar, pale grey
 
 const unit = (s, k) => { // random unit vector from a seed and index
   const v = new THREE.Vector3(hash(s + k * 1.7) - 0.5, hash(s + k * 3.1 + 9) - 0.5, hash(s + k * 5.3 + 21) - 0.5);
@@ -125,18 +132,78 @@ export function build(params, ctx) {
     mat.emissive.copy(lift).lerp(peak, k); mat.emissiveIntensity = 1;
     mat.color.setScalar(1 + GLOW_GAIN * k); // brightens the shaded surface, so facets stay
   };
-  const geos = [];
+  const geos = [], radii = [];
   for (let i = 0; i < n; i++) {
     // Radius: the big rock is 0.3; each small one is 0.1..0.22 (raise the 0.12 for a wider spread of small sizes).
     const r = i === 0 ? 0.3 : 0.1 + 0.12 * rng();
     const detail = i > 0 ? DETAIL_SMALL : n === 1 ? DETAIL_ALONE : DETAIL_BIG;
     const geo = boulder(r, params.seed * 31 + i * 7 + 1, detail, base);
-    geos.push(geo);
-    const m = new THREE.Mesh(geo, mat), a = i === 0 ? 0 : (i / n) * Math.PI * 2 + rng();
+    geos.push(geo); radii.push(r);
+    const m =new THREE.Mesh(geo, mat), a = i === 0 ? 0 : (i / n) * Math.PI * 2 + rng();
     m.position.set(i === 0 ? 0 : Math.cos(a) * SATELLITE_X, 0, i === 0 ? 0 : Math.sin(a) * SATELLITE_Z);
     m.rotation.y = rng() * MAX_TURN;
     group.add(m);
   }
+  const crumble = crumbler(group, geos, radii, params.seed, ctx);
   // setColor does nothing: else the engine paints the white material with the rock colour again (colour x colour).
-  return { object: group, setColor() {}, setGlow, dispose() { geos.forEach(g => g.dispose()); mat.dispose(); } };
+  return { object: group, setColor() {}, setGlow, update(t, state) { crumble.set(state?.params?.crumble ?? 0); },
+    dispose() { geos.forEach(g => g.dispose()); mat.dispose(); crumble.dispose(); } };
+}
+
+// Crumble, a pure function of c (0..1), so scrubbing is safe. Pits: vertices on noise spots sink toward the rock's middle and
+// darken a little (c = 0 restores the exact built rock). Grains: each leaves a point on the upper rock at its own start
+// (0..0.8), flies out and drops (out fast, down slow = an arc clear of the rock) and lands in a ring just past the foot.
+function crumbler(group, geos, radii, seed, ctx) {
+  const rocks = group.children.slice(); rocks.forEach(m => m.updateMatrix());
+  const BINS = 24, ang = (x, z) => Math.floor(((Math.atan2(z, x) / (2 * Math.PI)) + 1) % 1 * BINS) % BINS;
+  const pits = geos.map((g, i) => {
+    const r = radii[i], P = g.attributes.position, C = g.attributes.color, from = Float32Array.from(P.array), cfrom = Float32Array.from(C.array);
+    const dent = new Float32Array(P.count), foot = new Float32Array(BINS); let top = 0;
+    for (let k = 0; k < P.count; k++) {
+      const x = P.getX(k), y = P.getY(k), z = P.getZ(k); top = Math.max(top, y);
+      if (y < 0.3 * r) { const b = ang(x, z); foot[b] = Math.max(foot[b], Math.hypot(x, z)); }   // footprint radius per direction
+      dent[k] = smoothstep(0.56, 0.7, noise3(seed * 31 + i * 7 + 90, x / r * 7, y / r * 7, z / r * 7)) * smoothstep(0.02 * r, 0.15 * r, y);
+    }
+    for (let b = 0; b < BINS; b++) foot[b] = foot[b] || r;
+    return { P, C, from, cfrom, dent, foot, cy: top / 2, r };
+  });
+  const total = radii.reduce((s, r) => s + r * r, 0), v = new THREE.Vector3(), c3 = new THREE.Color();
+  const geo = new THREE.IcosahedronGeometry(1, 0), mat = ctx.mat.solid(0xffffff, { rough: 0.6, flat: true, rim: 0.3, main: false });
+  const mesh = ctx.mat.noBounds(new THREE.InstancedMesh(geo, mat, GRAINS)); mesh.frustumCulled = false; mesh.name = 'grains'; group.add(mesh);
+  const grains = [];
+  for (let i = 0; i < GRAINS; i++) {
+    const h = k => hash(seed * 7.31 + i * 13.7 + k * 3.1 + 0.5);
+    let pick = h(1) * total, j = 0; while (j < radii.length - 1 && (pick -= radii[j] ** 2) > 0) j++;   // rocks by area
+    const rk = rocks[j], { P, foot, r } = pits[j];
+    let k0 = Math.floor(h(2) * P.count); for (let t = 0; t < 30 && P.getY(k0) < 0.3 * r; t++) k0 = (k0 + 7919) % P.count;   // not from the foot
+    const a = v.fromBufferAttribute(P, k0).applyMatrix4(rk.matrix).clone();
+    const dx = a.x - rk.position.x, dz = a.z - rk.position.z, d = Math.hypot(dx, dz) || 1;
+    const lx = dx / d, lz = dz / d, local = ang(P.getX(k0), P.getZ(k0));   // the bin is in the rock's own turn, as foot was measured
+    const s = 0.3 * (GRAIN_MIN + GRAIN_SPAN * h(3) ** 2), u = h(4) ** 1.5, R = foot[local] * (1.03 + 0.35 * u) + s;
+    const e = new THREE.Vector3(rk.position.x + lx * R, s * 0.6 + 0.12 * r * h(5) * (1 - u), rk.position.z + lz * R);
+    grains.push({ a, e, s, on: 0.8 * h(6), rot: [h(7) * 6, h(8) * 6, h(9) * 6] });
+    mesh.setColorAt(i, c3.setHex(GRAIN_COLORS[Math.floor(h(10) * GRAIN_COLORS.length)]).multiplyScalar(0.55 + 0.2 * h(11)));   // headroom like the rock's vertexGain: full white glares like snow
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  let last = -1;
+  const set = c => {
+    c = Math.min(1, Math.max(0, c)); if (c === last) return; last = c;
+    for (const { P, C, from, cfrom, dent, cy, r } of pits) {
+      for (let k = 0; k < P.count; k++) {
+        const x = from[k * 3], y = from[k * 3 + 1], z = from[k * 3 + 2], dd = dent[k] * c, l = Math.hypot(x, y - cy, z) || 1, sink = PIT_DEPTH * r * dd / l;
+        P.setXYZ(k, x - x * sink, y - (y - cy) * sink, z - z * sink);
+        for (let ch = 0; ch < 3; ch++) C.array[k * 3 + ch] = cfrom[k * 3 + ch] * (1 - 0.35 * dd);
+      }
+      P.needsUpdate = true; C.needsUpdate = true;
+    }
+    grains.forEach((g, i) => {
+      const f = Math.min(1, Math.max(0, (c - g.on) / 0.2)), out = 1 - (1 - f) * (1 - f);
+      p.set(g.a.x + (g.e.x - g.a.x) * out, g.a.y + (g.e.y - g.a.y) * f * f, g.a.z + (g.e.z - g.a.z) * out);
+      eu.set(g.rot[0] + 4 * f, g.rot[1], g.rot[2] + 3 * f); q.setFromEuler(eu); sc.setScalar(g.s * Math.min(1, f * 5));
+      mesh.setMatrixAt(i, m4.compose(p, q, sc));
+    });
+    mesh.instanceMatrix.needsUpdate = true; mesh.visible = c > 0;
+  };
+  set(0);
+  return { set, dispose() { geo.dispose(); mat.dispose(); mesh.dispose(); } };
 }

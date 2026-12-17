@@ -77,14 +77,16 @@ export const INSIDE = {
   wind_turbine: 'solid without cutaway; cutaway with cutaway true: the nacelle is glass, so put particles in the nacelle at hub height, never inside the tower or blades',
   microscope: 'solid without cutaway; cutaway with cutaway true: the tube is see-through, so put particles in the tube along the light path',
   hot_air_balloon: 'solid while cutaway is 0; animate cutaway to 1 and the envelope is see-through: put particles inside the envelope, above the burner',
-  ...Object.fromEntries(['candle', 'crop_field', 'mouse', 'cooking_pot', 'frying_pan', 'kettle', 'stove', 'refrigerator', 'road', 'ice_glaze', 'tent', 'cactus', 'turtle', 'cow', 'bat', 'hammer', 'magnifying_glass', 'chair', 'table'].map(k => [k, X])),
+  sea_cutaway: 'cutaway: the front cut face is see-through; put particles in the water between the seabed and the surface, never in the sand',
+  ...Object.fromEntries(['candle', 'crop_field', 'mouse', 'cooking_pot', 'frying_pan', 'kettle', 'stove', 'refrigerator', 'road', 'ice_glaze', 'tent', 'cactus', 'turtle', 'cow', 'bat', 'hammer', 'magnifying_glass', 'chair', 'table', 'river_mouth'].map(k => [k, X])),
+  rain: 'open',
 };
 
 // The prop-overlap QA rule judges the solid props, except these: fire on a house and a cloud round a mountain are real
 // compositions (they stay "solid" above because particles inside them are hidden). An iceberg with tank true sits in see-through sea.
 // A ship floats on an ocean_surface slab, so that overlap is meant too. The same goes for flat ground layers that things
-// sit on: road (car), ice_glaze (salt), puddle (car, boot), crop_field (tractor) and river (boat). Two real solid objects still count.
-const OVERLAP_EXEMPT = new Set(['fire', 'cloud', 'ocean_surface', 'road', 'ice_glaze', 'puddle', 'crop_field', 'river']);
+// sit on: road (car), ice_glaze (salt), puddle (car, boot), crop_field (tractor), river and river_mouth (boat). Two real solid objects still count.
+const OVERLAP_EXEMPT = new Set(['fire', 'cloud', 'ocean_surface', 'road', 'ice_glaze', 'puddle', 'crop_field', 'river', 'river_mouth']);
 export function solidForOverlap(type, params) {
   const t = INSIDE[type];
   if (typeof t !== 'string' || !t.startsWith('solid') || OVERLAP_EXEMPT.has(type)) return false;

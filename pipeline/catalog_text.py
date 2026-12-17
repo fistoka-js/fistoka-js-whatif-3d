@@ -45,10 +45,10 @@ ENV_GROUND = {
 # add it to the right kit below (tests/py/test_catalog_text.py fails otherwise).
 KITS = {
     "space": "planet sun black_hole asteroid comet rocket satellite galaxy crater",
-    "weather and earth": "cloud lightning tornado rainbow hail hailstone round_hail round_hailstone snowflake wind haze mountain "
+    "weather and earth": "cloud rain lightning tornado rainbow hail hailstone round_hail round_hailstone snowflake wind haze mountain "
                          "volcano magma_chamber rock terrain iceberg island",
-    "water and ocean": "ocean_surface river waterfall puddle water_drop glass_of_water ship submarine fish shark "
-                       "whale coral octopus octopus_swim",
+    "water and ocean": "ocean_surface river river_mouth waterfall puddle water_drop glass_of_water ship submarine fish shark "
+                       "whale coral octopus octopus_swim sea_cutaway",
     "plants and food": "tree flower leaf seed_sprout mushroom apple bread_loaf egg popcorn marshmallow crop_field cactus",
     "animals": "chameleon bird dinosaur cat dog bee ant spider butterfly snake frog elephant penguin owl mouse "
                "bat cow turtle",
