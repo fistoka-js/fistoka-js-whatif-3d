@@ -6,7 +6,9 @@
 A writer result that is only the fallback show ("fallback: not good enough to publish") fails the topic,
 unless --allow-fallback is given (local testing only: it is rendered, but never uploaded).
 
-Steps (in order): writer, timeline, render, mix, qa, critic, review, upload.
+Steps (in order): writer, timeline, preview, render, mix, qa, critic, review, upload.
+preview is the picture critic on stills drawn from the page before the long render (with its repairs); a show that
+still fails there is never rendered. The critic step judges the finished video once more.
 Each step is skipped when its output file exists and is newer than its inputs, so a failed run
 resumes where it stopped. --from-step NAME forces NAME and every step after it to run again.
 
@@ -15,10 +17,14 @@ Exit codes:
   1  every topic tried failed (see queue/failed/ and shows/<slug>/out/run.log)
   2  bad command line
   3  every topic tried needed props the catalogue does not have (queue/needs-props/)
-  4  files mode: the writer or the critic waits for a reply file; run the same command again afterwards
+  4  files mode: the writer, the preview or the critic waits for a reply file; run the same command again afterwards
   5  nothing to do: the queue is empty
   6  upload refused by the channel guard or the login, or the show's llm folder was copied from another show
      (topic put back in pending; fix settings or the folder, run again)
+  7  the picture critic still fails a sentence or shot change after its repairs, on the stills before render
+     (nothing rendered) or on the finished video (not finished, not uploaded); the message and review.md say which
+     and why (topic in queue/failed/). Wins over 0, 1 and 3 when several topics ran
+     (4 and 6 still stop the run at once).
 """
 import argparse
 import datetime
@@ -35,8 +41,10 @@ from . import music as music_mod
 from . import queue as queue_mod
 from .settings import ROOT, load_settings
 
-STEPS = ["writer", "timeline", "render", "mix", "qa", "critic", "review", "upload"]
+STEPS = ["writer", "timeline", "preview", "render", "mix", "qa", "critic", "review", "upload"]
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_NEEDS_PROPS, EXIT_WAITING, EXIT_EMPTY, EXIT_GUARD = 0, 1, 2, 3, 4, 5, 6
+EXIT_PICTURE = 7
+STILL_SIZE = "1080x1920"    # tools/render.mjs's default size (the pipeline renders without --size); scaled down after
 REVIEW_MARK = ("<!-- pipeline-run:start -->", "<!-- pipeline-run:end -->")
 
 
@@ -54,6 +62,10 @@ class WaitingForReply(Exception):
 
 class Stop(Exception):
     """Upload refused for a reason that is not the topic's fault."""
+
+
+class PictureFailed(Exception):
+    """The picture critic still fails the kept show after its repairs (exit 7)."""
 
 
 # ---------- small helpers ----------
@@ -123,7 +135,7 @@ class Show:
         self.timeline = self.out / "timeline.json"
         self.qa_json = self.out / "qa.json"
         self.critic_json = self.out / "critic" / "critic.json"
-        self.complete = None  # the LLM call function; made on first use (tests set it)
+        self.preview_json = self.out / "preview" / "preview.json"
         self.review = self.dir / "review.md"
         self.uploaded = self.dir / "upload.json"
         self.forced = False  # becomes True at --from-step
@@ -211,39 +223,118 @@ class Show:
         except (OSError, ValueError):
             return False
 
+    def step_preview(self):
+        """The picture critic on stills drawn from the page (tools/still.mjs) before the long render: the same frame
+        times, widths, judge, repairs and best-version pick as the critic step (pipeline/critic.py, name "preview");
+        each repair is validated and timed again before new stills. A show that still fails stops the run here
+        (PictureFailed, exit 7), so it is never rendered."""
+        if not self.settings.get("critic", True):
+            return "skipped (critic: false)"
+        state = read_json(self.preview_json, {}) or {}
+        ins = [self.dir / "show.json", self.dir / "words.json"]
+        # The critic's own repairs (critic.json saved right after each write to show.json) do not call for a new
+        # preview: on a files-mode resume it would judge, and could repair, the show the critic is still working on.
+        # --from-step redoes a finished preview, but not once an unfinished critic has begun on this show: running the
+        # same command again for the critic's reply would otherwise ask a new preview reply and could repair the show.
+        critic_busy = fresh(self.critic_json, ins) and not (read_json(self.critic_json, {}) or {}).get("done")
+        if (state.get("done") and (fresh(self.preview_json, ins) or fresh(self.critic_json, ins))
+                and (not self.forced or critic_busy)):
+            self._picture_gate(state, "the stills before render")
+            return "skipped"
+        # A show made before the preview step existed (no preview.json) that is already rendered, or already in the
+        # critic (critic.json saved at its newest show.json): judging stills now would cost a call and could repair
+        # a show the critic is still working on.
+        if (not self.preview_json.exists() and not self.forced
+                and (fresh(self.critic_json, ins) or fresh(self.mp4, ins))):
+            return "skipped (made before the preview step)"
+
+        def retime():
+            self.step_timeline()    # validate + timeline (it reruns: the repair made show.json newer)
+            self.forced = False
+        state = self._critic("preview", retime, self._still_frames, qa_ok=None)
+        self._picture_gate(state, "the stills before render")
+        return "done"
+
+    def _still_frames(self, _video, words, timeline, out_dir):
+        """critic.grab_frames, but drawn from the page: ONE tools/still.mjs call for every time, then each picture
+        scaled to the critic's width (s*.jpg 540, t*.jpg 280) with the same ffmpeg settings as a video frame."""
+        # timeline.json's duration is the show's rounded to 0.01 (up to 0.005 s over it); still.mjs caps at the show's own
+        # duration - 0.05 and names the file after the capped time, so stay 0.07 s short: still.mjs never moves a time.
+        wanted, end = [], timeline.get("duration", 1e9) - 0.07
+        frames = critic_mod.grab_frames(None, words, timeline, out_dir,
+                                        grab=lambda _v, t, dest: wanted.append((f"{min(t, end):.2f}", Path(dest))))
+        tmp = Path(out_dir) / "stills"
+        shutil.rmtree(tmp, ignore_errors=True)
+        if not wanted:
+            return frames
+        # shortcut: no render lock here (render.mjs is not run through one either); add it to both if runs overlap.
+        self._check(run_cmd([node(), "tools/still.mjs", self.slug, "--at", ",".join(t for t, _ in wanted),
+                             "--size", STILL_SIZE, "--out", tmp], self.log, self.root), "still")
+        for t, dest in wanted:
+            png = tmp / f"{self.slug}-{t}.png"
+            if not png.is_file():
+                raise StepFailed(f"still.mjs drew no picture for {t} s ({png.name} is missing)")
+            width = critic_mod.FRAME_WIDTH if dest.name.startswith("s") else critic_mod.TRANSITION_WIDTH
+            try:
+                critic_mod._ffmpeg_frame(png, 0, dest, width)
+            except RuntimeError as e:     # its own text says "at 0.00 s" (a png has one frame); keep only ffmpeg's part
+                raise StepFailed(f"could not scale the still for {t} s ({png.name}): {str(e).partition(': ')[2] or e}")
+        return frames
+
     def step_critic(self):
-        """Judge a frame per sentence, repair the show and render again if some fail, up to two rounds (see
-        pipeline/critic.py).
-        Never fails the topic for a bad verdict; the owner reads it in review.md."""
+        """Judge a frame per sentence of the finished video, repair the show and render again if some fail, up to two
+        rounds (see pipeline/critic.py). A video that still fails stops the run (PictureFailed, exit 7): it is not
+        finished and never uploaded; review.md says what failed."""
         if not self.settings.get("critic", True):
             return "skipped (critic: false)"
         state = read_json(self.critic_json, {}) or {}
         if state.get("done") and fresh(self.critic_json, [self.final]) and not self.forced:
+            self._picture_gate(state, "the finished video")
             return "skipped"
-        # no unlink when forced: critic_step restarts a finished state itself and resumes an unfinished one
-        from . import writer
-        ws = writer.load_settings(self.root / "settings.yaml")    # ws["model"]: what files-mode calls are priced as
-        if self.complete is None:
-            self.complete = llm.make_complete(self.args.llm or self.settings["llm_mode"], self.dir,
-                                              model=ws["model"], effort=ws["effort"])
 
         def rebuild():
             for step in (self.step_timeline, self.step_render, self.step_mix, self.step_qa):
                 step()
             self.forced = False     # --from-step forces the re-render once, not on every rebuild
+        state = self._critic("critic", rebuild, None, qa_ok=lambda: self.qa_result() != "fail")
+        self._picture_gate(state, "the finished video")
+        return "done"
+
+    def _critic(self, name, rebuild, grab, qa_ok):
+        """critic_mod.critic_step for the step `name` ("preview" or "critic"); a wait or an unreadable reply stops the
+        run with exit 4."""
+        # no unlink when forced: critic_step restarts a finished state itself and resumes an unfinished one
+        from . import writer
+        ws = writer.load_settings(self.root / "settings.yaml")    # ws["model"]: what files-mode calls are priced as
+        # A new call function per step: files mode numbers reply files per call object, so the critic's numbers must
+        # not depend on whether the preview ran in the same process.
+        complete = llm.make_complete(self.args.llm or self.settings["llm_mode"], self.dir,
+                                     model=ws["model"], effort=ws["effort"])
         try:
-            state = critic_mod.critic_step(self.dir, self.final, self.complete, writer.validate_show, rebuild,
+            state = critic_mod.critic_step(self.dir, self.final, complete, writer.validate_show, rebuild,
                                            repairs=int(self.settings.get("critic_repairs", critic_mod.MAX_REPAIRS)),
-                                           qa_ok=lambda: self.qa_result() != "fail", price_model=ws["model"],
+                                           grab=grab, qa_ok=qa_ok, price_model=ws["model"], name=name,
                                            judge_tries=2 if (self.args.llm or self.settings["llm_mode"]) == "api" else 1)
         except llm.WaitingForReply as e:
             self._review_while_waiting()
-            raise WaitingForReply(f"the critic is waiting for a reply file: {e.reply_path}")
+            raise WaitingForReply(f"the {name} is waiting for a reply file: {e.reply_path}")
         if not state.get("done"):
             self._review_while_waiting()
-            raise WaitingForReply(f"the critic reply could not be read ({state.get('error')}); "
+            raise WaitingForReply(f"the {name} reply could not be read ({state.get('error')}); "
                                   "fix the reply file and run the same command again")
-        return "done"
+        return state
+
+    def _picture_gate(self, state, what):
+        """Fail closed: the kept show must pass every sentence and shot change. A critic skipped because qa failed
+        first passes here unjudged: the upload gate refuses that video, but with --no-upload the run ends "finished"
+        (and a queued topic is marked done) without a picture verdict."""
+        verdict = critic_mod.final_verdict(state)
+        if verdict is None and state.get("skipped"):
+            return
+        bad = critic_mod.fail_text(verdict) if verdict else "the critic left no verdict"
+        if bad:
+            self._review_while_waiting()
+            raise PictureFailed(f"the picture critic still fails {what}{critic_mod.after_repairs(state)}: {bad}")
 
     def _review_while_waiting(self):
         """The run stops here, before step_review: refresh review.md now so it does not describe an older run."""
@@ -253,9 +344,12 @@ class Show:
             self.log.say(f"review.md was not refreshed: {e}")
 
     def cost_total(self):
-        """(writer $, critic $, total $, any part an estimate): the one per-video cost, from writer.json and critic.json."""
+        """(writer $, critic $, total $, any part an estimate): the one per-video cost, from writer.json, critic.json
+        and preview.json (the critic's figure includes its preview on stills)."""
         w = read_json(self.dir / "writer.json", {}) or {}
         c_usd, c_est = critic_mod.cost_total(read_json(self.critic_json))
+        p_usd, p_est = critic_mod.cost_total(read_json(self.preview_json))
+        c_usd, c_est = round(c_usd + p_usd, 6), c_est or p_est
         w_usd = w.get("cost_usd") or 0
         return w_usd, c_usd, round(w_usd + c_usd, 4), bool(w.get("cost_is_estimate")) or c_est
 
@@ -275,6 +369,7 @@ class Show:
             f"- Length: {video.get('videoSeconds', '?')} s, loudness: {video.get('lufs', '?')} LUFS",
             f"- Picture check: **{qa.get('result', 'not run')}** ({len(qa.get('findings') or [])} findings, see `out/qa.json` and `out/qa-sheet.jpg`)",
             f"- Writer status: {w.get('status', '?')}" + (" (its own picture check could not run)" if w.get("qa_not_run") else ""),
+            *(critic_mod.preview_lines(read_json(self.preview_json)) if self.settings.get("critic", True) else []),
             *(critic_mod.review_lines(read_json(self.critic_json)) if self.settings.get("critic", True) else []),
             f"- Cost for this video: {self.cost_line()}",
             f"- Upload: {('private, https://youtu.be/' + up['id']) if up else 'not uploaded'}",
@@ -324,8 +419,9 @@ class Show:
     def run(self, from_step=None):
         if (self.args.llm or self.settings["llm_mode"]) == "files":
             llm.FilesLlm(self.dir)     # raises ForeignLlmFolder before anything is deleted or any step runs; main() stops
-        if from_step == "writer":       # a new show: drop any old critic state and show.before.json
+        if from_step == "writer":       # a new show: drop any old critic and preview state and show.before.json
             shutil.rmtree(self.dir / "out" / "critic", ignore_errors=True)
+            shutil.rmtree(self.dir / "out" / "preview", ignore_errors=True)
             (self.dir / "music.json").unlink(missing_ok=True)   # the new script's mood picks its own track
         for i, name in enumerate(STEPS, 1):
             if from_step and name == from_step:
@@ -370,7 +466,7 @@ def main(argv=None, root=ROOT):
         return EXIT_EMPTY
 
     limit = 1 if args.topic else int(settings["max_topics_per_run"])
-    made = failed = props = 0
+    made = failed = props = pictures = 0
     for slug, topic, queued in work[:limit]:
         print(f"== {slug}: {topic}")
         if queued and q.path("pending", slug).exists():
@@ -395,6 +491,21 @@ def main(argv=None, root=ROOT):
             if queued:
                 q.release(slug)
             return EXIT_GUARD
+        except PictureFailed as e:
+            pictures += 1
+            show.log.say("PICTURE FAILED " + str(e))
+            # never --from-step writer: that would write the show again over the hand-fixed show.json
+            # carry this run's own safe flags, so a --no-upload run does not turn into one that uploads
+            flags = "".join([" --no-upload" if args.no_upload else "", f" --llm {args.llm}" if args.llm else "",
+                             " --allow-fallback" if args.allow_fallback else ""])
+            if queued:    # --topic would leave the topic in queue/failed/ for good; pending/ + --slug re-runs this show and finishes it
+                again = (f'This topic moved to queue/failed/. To run this show again: move queue/failed/{slug}.json back to '
+                         f'queue/pending/, then run: python -m pipeline.run --slug {slug}{flags}')
+            else:
+                again = f'To run it again, without --from-step writer: python -m pipeline.run --topic "{topic}" --slug {slug}{flags}'
+            print(f"PICTURE FAILED, not finished: {e}\n  Fix show.json (see {show.review}). {again}")
+            if queued:
+                q.finish(slug, "failed", f"PictureFailed: {e}", show.log.tail())
         except Exception as e:
             failed += 1
             reason = f"{type(e).__name__}: {e}"
@@ -402,7 +513,9 @@ def main(argv=None, root=ROOT):
             print(f"failed: {reason}\n  details: {show.log.path}")
             if queued:
                 q.finish(slug, "failed", reason, show.log.tail())
-    print(f"summary: {made} made, {props} need props, {failed} failed")
+    print(f"summary: {made} made, {props} need props, {failed} failed, {pictures} failed the picture critic")
+    if pictures:                    # a failing picture always needs the owner, even when another topic was made
+        return EXIT_PICTURE
     if made:
         return EXIT_OK
     if failed:

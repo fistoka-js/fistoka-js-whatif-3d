@@ -1,8 +1,10 @@
 """The picture critic: after the final video exists, one frame per spoken sentence (and one just after each shot
 start) is judged against the words. If a sentence fails, a repair call rewrites show.json, then the caller
-renders again and the critic looks once more; up to two such rounds, then the best version stays. The result never
-blocks an upload by itself: the owner reads it in review.md. Settings (settings.yaml): critic (false = off),
-critic_repairs (default 2, the most; 0 = judge only).
+renders again and the critic looks once more; up to two such rounds, then the best version stays. A kept version that
+still fails stops the run (pipeline/run.py: exit 7, never "finished", never uploaded). Settings (settings.yaml):
+critic (false = off, also turns off the preview), critic_repairs (default 2, the most; 0 = judge only).
+The same loop runs before render on stills drawn from the page (run.py step "preview", name="preview": state in
+shows/<slug>/out/preview/preview.json, purposes preview, preview-repair, preview-after).
 
 State lives in shows/<slug>/out/critic/critic.json so a files-mode run can stop for a reply and resume:
   {"before": {...}, "calls": n, "costs": [one writer.call_entry dict per paid call], "done": bool, "waiting": the reply file it stopped for (files mode), and per round (keys without suffix for round 1, "2" for round 2):
@@ -159,6 +161,35 @@ def score(result):
     return len(failed(result)) + len(failed_transitions(result))
 
 
+def final_verdict(state):
+    """The verdict of the show left in show.json after critic_step: the kept version after a rollback, else the last
+    applied repair round, else the first look. None when nothing was judged."""
+    state = state or {}
+    if "kept" in state:
+        return state.get("before") if not state["kept"] else state.get("after" + suffix(state["kept"]))
+    applied = applied_rounds(state)
+    return state.get("after" + suffix(applied[-1])) if applied else state.get("before")
+
+
+def applied_rounds(state):
+    """The repair rounds whose repaired show was written to show.json."""
+    return [r for r in range(1, MAX_REPAIRS + 1) if (state or {}).get("repaired" + suffix(r))]
+
+
+def after_repairs(state):
+    """" after 2 repairs" / " after 1 repair" / "" (no repair applied): for the plain-words lines."""
+    n = len(applied_rounds(state))
+    return f" after {n} repair{'s' if n != 1 else ''}" if n else ""
+
+
+def fail_text(result):
+    """What still fails in a verdict, in plain words ("" when nothing does)."""
+    said = {s["n"]: s["text"] for s in ((result or {}).get("frames") or {}).get("sentences", [])}
+    parts = [f'sentence {r["n"]} ("{said.get(r["n"], "")}"): ' + " ".join(r["problems"]) for r in failed(result)]
+    parts += [f'shot change {r["n"]}: ' + " ".join(r["problems"]) for r in failed_transitions(result)]
+    return "; ".join(parts)
+
+
 def suffix(r):
     """The suffix of round r's state keys and file names: "" for round 1, "2" for round 2."""
     return "" if r == 1 else str(r)
@@ -179,7 +210,7 @@ def why(state, r, best=0):
 # ---------------------------------------------------------------- repair
 
 def repair_show(folder, complete, validate_fn, before, frames, words, purpose="critic-repair", qa_findings=None,
-                save_start=True, record=None, layout=False):
+                save_start=True, record=None, layout=False, cdir=None):
     """One repair call (the show prompt's catalogue, the show, the failing sentences and transitions, the frames of
     those failing sentences and transitions from the last judged video, and the picture check's findings when the
     last rebuild failed it). Writes the new show.json when it passes the validator and the story checks. Returns
@@ -194,8 +225,8 @@ def repair_show(folder, complete, validate_fn, before, frames, words, purpose="c
     trans = "\n".join(f"- shot {r['n']}: " + " ".join(r["problems"]) for r in before.get("transitions", [])
                       if r["verdict"] == "fail") or "(none)"
     # The frames the judge saw for the failing items. `frames` belongs to `before`, the latest judged video, and
-    # grab_frames only runs once per judged video, so out/critic/ still holds exactly these files.
-    cdir = folder / "out" / "critic"
+    # grab_frames only runs once per judged video, so out/critic/ (cdir) still holds exactly these files.
+    cdir = Path(cdir) if cdir else folder / "out" / "critic"
     shots, notes = [], []
     for kind, rows, label in (() if layout else (("sentences", failed(before), "sentence"), ("transitions", failed_transitions(before), "transition"))):
         by_n = {f["n"]: f for f in frames[kind]}
@@ -265,23 +296,25 @@ def _skip_calls(complete, n):
 
 
 def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAIRS, grab=None, qa_ok=None, judge_tries=1,
-                price_model=None):
+                price_model=None, name="critic"):
     """Judge; then up to `repairs` rounds (MAX_REPAIRS at most) of: repair, rebuild the video (rebuild() runs
     timeline, render, mix, qa), judge again. A rebuild that fails qa gets one layout-only fix first (rebuilt and
     checked again); a video that then passes qa is judged, one that still fails is not judged and its qa findings go
     to the next repair. At the end the best version stays: fewest failing sentences + transitions among the original and the
     repairs that passed qa (ties: the later one); any other choice is copied back and rebuilt.
     qa_ok() says whether the picture check passes now.
-    Returns the state dict (also written to out/critic/critic.json). WaitingForReply passes through.
+    Returns the state dict (also written to out/<name>/<name>.json: critic.json, or preview.json for the preview). WaitingForReply passes through.
     A reply that cannot be read leaves done False with state["error"]: fix the reply file, run again.
     price_model: the model files-mode replies are priced as (the caller's settings["model"]); every paid call is
-    added to state["costs"]."""
+    added to state["costs"].
+    name: the state folder out/<name>/, its file <name>.json and the call purposes (<name>, <name>-repair, ...);
+    "preview" for the check on stills before render, so its files and reply files never mix with the critic's."""
     grab = grab or grab_frames
     qa_ok = qa_ok or (lambda: True)
     folder = Path(folder)
-    cdir = folder / "out" / "critic"
+    cdir = folder / "out" / name
     words = json.loads((folder / "words.json").read_text(encoding="utf-8"))
-    path = cdir / "critic.json"
+    path = cdir / f"{name}.json"
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -289,7 +322,9 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
     cdir.mkdir(parents=True, exist_ok=True)
     save = lambda: path.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
     if state.get("done"):
-        state = {"costs": state.get("costs", [])}           # a stale finished run: start again, keep the money spent
+        # A stale finished run: start again, keep the money spent and the call count, so files mode asks new reply
+        # files instead of replaying the old run's answers (an old repair would overwrite the show).
+        state = {"costs": state.get("costs", []), "calls": state.get("calls", 0)}
         save()                                              # now: a stop before the next save must not show the old result
     state.pop("error", None)
     if state.pop("waiting", None):
@@ -298,7 +333,7 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
     call = complete                                         # wrapped after _skip_calls, which needs the original object
 
     def complete(*a, **kw):
-        """critic.json says which reply file the critic waits for (files mode), every call: judge, repair, judge after."""
+        """The state file (critic.json, or preview.json for the preview) says which reply file the critic waits for (files mode), every call: judge, repair, judge after."""
         try:
             return call(*a, **kw)
         except writer.llm.WaitingForReply as e:
@@ -344,7 +379,7 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
             state.update(skipped="the picture check failed before the critic ran", done=True)
             save()
             return state
-        before = judge("critic")
+        before = judge(name)
         if before is None:
             return state
         state.update(before=before, repaired=False, after=None)
@@ -360,8 +395,8 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
             break
         if not state.get("repaired" + k) and "repair_note" + k not in state:
             note = repair_show(folder, complete, validate_fn, last, last["frames"], words,
-                               purpose="critic-repair" + k, qa_findings=findings, save_start=not applied,
-                               record=lambda reply, k=k: record(reply, "critic-repair" + k))
+                               purpose=name + "-repair" + k, qa_findings=findings, save_start=not applied,
+                               record=lambda reply, k=k: record(reply, name + "-repair" + k), cdir=cdir)
             state["calls"] += 1
             if note:
                 state["repair_note" + k] = note
@@ -396,8 +431,8 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
             # One layout-only repair of this repaired show (not a critic round): rebuild and check again.
             if "qa_fixed" + k not in state and "qa_fix_note" + k not in state:
                 note = repair_show(folder, complete, validate_fn, last, last["frames"], words,
-                                   purpose="critic-qafix" + k, qa_findings=state.get("qa_findings" + k), save_start=False,
-                                   record=lambda reply, k=k: record(reply, "critic-qafix" + k), layout=True)
+                                   purpose=name + "-qafix" + k, qa_findings=state.get("qa_findings" + k), save_start=False,
+                                   record=lambda reply, k=k: record(reply, name + "-qafix" + k), layout=True, cdir=cdir)
                 state["calls"] += 1
                 if note:
                     state["qa_fix_note" + k] = note
@@ -434,7 +469,7 @@ def critic_step(folder, final, complete, validate_fn, rebuild, repairs=MAX_REPAI
             continue
         findings = None
         if state.get("after" + k) is None:
-            after = judge("critic-after" + k)
+            after = judge(name + "-after" + k)
             if after is None:
                 return state
             state["after" + k] = after
@@ -481,6 +516,27 @@ def review_lines(state):
     if n:
         usd, est = cost_total(state)
         out.append(f"- Picture critic cost: ${usd:.4f}{' (estimate)' if est else ''} for {n} call{'s' if n != 1 else ''}")
+    return out
+
+
+def preview_lines(state):
+    """The review.md lines of the critic's check on stills before render (plus a cost line when calls were paid)."""
+    head = "- Picture preview (stills before render): "
+    if not state:
+        return [head + "not run"]
+    if state.get("waiting"):
+        out = [head + f"waiting for a reply file ({state['waiting']})"]
+    elif state.get("error"):
+        out = [head + f"the reply could not be read ({state['error']}); fix the reply file and run again"]
+    elif not state.get("done"):
+        out = [head + "not finished"]
+    else:
+        bad, rounds = fail_text(final_verdict(state)), after_repairs(state)
+        out = [head + (f"still failing{rounds}, so nothing was rendered: {bad}" if bad else f"passed{rounds}")]
+    n = len(state.get("costs") or [])
+    if n:
+        usd, est = cost_total(state)
+        out.append(f"- Picture preview cost: ${usd:.4f}{' (estimate)' if est else ''} for {n} call{'s' if n != 1 else ''}")
     return out
 
 

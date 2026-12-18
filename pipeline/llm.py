@@ -43,9 +43,10 @@ PRICES = {
 
 # Calls whose system part is kept in the cache for 1 hour (writes cost 2 x input instead of 1.25 x): the show system
 # prompt (show, repairN, qa-repair; pipeline/writer.py) and the picture critic (critic, critic-afterN, critic-repairN,
-# critic-qafixN; pipeline/critic.py). Renders between critic calls take minutes, so a 5-minute cache often expires.
+# critic-qafixN; pipeline/critic.py; the same names with "preview" for its check on stills before render). Renders
+# between critic calls take minutes, so a 5-minute cache often expires.
 # Anchored on purpose: "storyboard-repair1" must stay on the 5-minute cache.
-LONG_CACHE = re.compile(r"(show|qa-repair|repair\d+|critic(-after|-repair|-qafix)?\d*)")
+LONG_CACHE = re.compile(r"(show|qa-repair|repair\d+|(critic|preview)(-after|-repair|-qafix)?\d*)")
 
 
 def cache_ttl(purpose):

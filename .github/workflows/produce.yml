@@ -90,7 +90,7 @@ jobs:
           code=$?
           echo "pipeline exit code: $code"
           # 0 = made a video; 5 = queue was empty; 3 = every topic tried needs new props (a warning, not a failure).
-          # Anything else is a problem worth a red run.
+          # Anything else is a problem worth a red run, including 7 (a topic failed the picture critic, even if another video was made).
           if [ "$code" -eq 3 ]; then echo "::warning::No video: the topics tried need new props. See queue/needs-props/."; fi
           if [ "$code" -ne 0 ] && [ "$code" -ne 3 ] && [ "$code" -ne 5 ]; then exit "$code"; fi
 

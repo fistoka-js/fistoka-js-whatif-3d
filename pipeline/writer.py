@@ -741,7 +741,9 @@ def validate_show(folder, story_rules=True):
     flag = "--story-rules" if story_rules else "--no-story-rules"
     code, data, err = node_json(["tools/validate.mjs", str(folder), flag])
     if data is None:
-        return {"ok": False, "errors": [{"path": "validator", "message": f"validator did not run: {err[-300:]}",
+        # the first error line is usually the cause, the end says where it stopped: keep both of a long text
+        err = err if len(err) <= 600 else err[:300] + " ... " + err[-300:]
+        return {"ok": False, "errors": [{"path": "validator", "message": f"validator did not run: {err}",
                                          "hint": ""}], "warnings": []}
     return data
 

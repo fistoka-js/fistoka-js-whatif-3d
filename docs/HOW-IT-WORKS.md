@@ -1,6 +1,6 @@
 # How it works (one page)
 
-One topic goes in. A private-ready vertical video comes out. `python -m pipeline.run` runs seven steps in order. A finished step is skipped, so a failed run resumes where it stopped. The rule differs by step: timeline, render, mix and qa are skipped when their output file is newer than their inputs; writer is skipped when `writer.json` says `ok` or `fallback` and `show.json` exists (editing `script.txt` does not re-run it); upload is skipped when `upload.json` exists; review always runs. `--from-step NAME` forces that step and all later ones to run again.
+One topic goes in. A private-ready vertical video comes out. `python -m pipeline.run` runs nine steps in order (writer, timeline, preview, render, mix, qa, critic, review, upload). A finished step is skipped, so a failed run resumes where it stopped. The rule differs by step: timeline, render, mix and qa are skipped when their output file is newer than their inputs; writer is skipped when `writer.json` says `ok` or `fallback` and `show.json` exists (editing `script.txt` does not re-run it); upload is skipped when `upload.json` exists; review always runs. `--from-step NAME` forces that step and all later ones to run again.
 
 ## The show file idea
 
@@ -17,9 +17,11 @@ A video is described by `shows/<slug>/show.json` (full contract: `docs/SPEC.md`)
 |---|---|---|---|
 | writer | `python -m pipeline.writer` (script, fact check, voice, storyboard, show file, repair loop, fallback; `docs/WRITER.md`) | the topic, `kit/catalog.json`, `pipeline/prompts/` | `script.txt`, `voice.mp3`, `words.json`, `storyboard.json`, `storyboard.md`, `show.json`, `review.md`, `writer.json`, and `llm/` in files mode |
 | timeline | `tools/validate.mjs` then `tools/timeline.mjs` | `show.json`, `words.json` | `out/timeline.json` (shot times, sound events) |
+| preview | `pipeline/critic.py` on stills from `tools/still.mjs`, before render (`docs/PIPELINE.md`) | `show.json`, `words.json`, `out/timeline.json` | `out/preview/` (stills, `preview.json`) |
 | render | `tools/render.mjs` (`docs/RENDERING.md`) | `show.json`, `words.json`, `voice.mp3` | `out/<slug>.mp4` (picture and voice) |
 | mix | `pipeline.mix` (`docs/AUDIO.md`) | the video, voice, timeline, optional music | `out/<slug>-final.mp4` (voice, effects, music, loudness) |
 | qa | `tools/qa.mjs` (`docs/QA.md`) | the show and the final video | `out/qa.json`, `out/qa-sheet.jpg` |
+| critic | `pipeline/critic.py` on frames of the final video (`docs/PIPELINE.md`) | the final video, `show.json` | `out/critic/` (frames, `critic.json`) |
 | review | the runner | all of the above | `review.md` (a "Pipeline run" block) |
 | upload | `pipeline/upload.py` | the final video, `settings.yaml` | `upload.json` |
 
@@ -37,13 +39,14 @@ The runner (`python -m pipeline.run`):
 
 | Code | Meaning |
 |---|---|
-| 0 | At least one video was finished |
+| 0 | At least one video was finished, and no topic failed the picture critic |
 | 1 | No video was made and at least one topic failed (see `queue/failed/` and `shows/<slug>/out/run.log`) |
 | 2 | Bad command line |
 | 3 | No video was made, none failed, and at least one topic needed props the catalogue lacks (`queue/needs-props/`) |
 | 4 | Files mode: waiting for a reply file. Add it, run the same command again |
 | 5 | Nothing to do: the queue is empty |
 | 6 | Upload refused by the channel guard or the login, or the show's llm folder was copied from another show. A queued topic goes back to pending (a `--topic` run: fix the cause, repeat the command) |
+| 7 | At least one topic failed the picture critic (preview or critic). It wins over 0, 1 and 3, even if another topic was made (4 and 6 still stop the run at once). A queued topic moves to `queue/failed/`; fix `show.json`, move `queue/failed/<slug>.json` back to `queue/pending/`, then rerun `python -m pipeline.run --slug <slug>` (a `--topic` rerun would leave it in `failed/`). The GitHub workflow fails the job on 7 |
 
 The writer on its own (`python -m pipeline.writer`) uses 0 (show written), 1 (failed), 2 (bad command, or an llm folder copied from another show), 3 (needs props), 4 (waiting for a reply). Details are in `docs/WRITER.md`.
 

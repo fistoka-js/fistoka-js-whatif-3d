@@ -1,6 +1,8 @@
 """The picture critic: frame grabbing, prompt, judge/repair/re-judge flow, files-mode waiting. No network, no ffmpeg."""
 import json
+import math
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -230,7 +232,7 @@ def test_critic_false_skips_the_step(tmp_path):
     assert s.step_review() == "done" and "Picture critic" not in s.review.read_text(encoding="utf-8")
 
 
-def test_run_step_waits_with_exit_4_then_finishes_and_writes_the_review_block(tmp_path, monkeypatch):
+def test_run_step_waits_with_exit_4_then_fails_closed_and_writes_the_review_block(tmp_path, monkeypatch):
     d = make_show(tmp_path)
     monkeypatch.setattr(run.Show, "step_qa", lambda self: "done")
     monkeypatch.setattr(writer, "validate_show", OK)
@@ -239,10 +241,21 @@ def test_run_step_waits_with_exit_4_then_finishes_and_writes_the_review_block(tm
         s.step_critic()
     (d / "llm" / "01-critic.reply.md").write_text(reply(1), encoding="utf-8")
     s2 = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(critic_repairs=0), root=tmp_path)
-    assert s2.step_critic() == "done" and s2.step_critic() == "skipped"
-    s2.step_review()
+    for _ in range(2):              # done, then the skip path of a rerun: a failing video never passes
+        with pytest.raises(run.PictureFailed) as e:
+            s2.step_critic()
+        assert str(e.value) == ('the picture critic still fails the finished video: sentence 1 ("Why ice?"): '
+                                'the iceberg is a sphere; shot change 2: old label left over')
     text = s2.review.read_text(encoding="utf-8")
     assert "Picture critic, before repair: 1 of 3 sentences failed: S1: the iceberg is a sphere" in text
+
+
+def test_run_step_passes_when_the_critic_passes_and_skips_on_rerun(tmp_path, monkeypatch):
+    d = make_show(tmp_path)
+    (d / "llm").mkdir()
+    (d / "llm" / "01-critic.reply.md").write_text(reply(), encoding="utf-8")
+    s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    assert s.step_critic() == "done" and s.step_critic() == "skipped"
 
 
 def test_from_step_critic_rerun_resumes_instead_of_starting_over(tmp_path, monkeypatch):
@@ -1139,3 +1152,273 @@ def test_the_critic_repair_system_text_is_the_show_steps_text(tmp_path):
     fake = Fake(**{"critic-repair": NEW_SHOW})
     assert critic.repair_show(d, fake, OK, {}, {"sentences": [], "transitions": []}, WORDS, qa_findings=[]) is None
     assert fake.calls[0].system == first
+
+
+# ---- the preview step: the critic on stills before render
+
+def still_env(tmp_path, monkeypatch, missing=()):
+    """A show plus a fake run_cmd: validate passes, timeline writes TIMELINE, still.mjs writes one png per --at time
+    (except `missing`); ffmpeg scaling is faked and records the width per file."""
+    d = make_show(tmp_path)
+    cmds, widths = [], {}
+
+    def fake_cmd(cmd, log, cwd=None):
+        cmd = [str(c) for c in cmd]
+        cmds.append(cmd)
+        joined = " ".join(cmd)
+        if "timeline.mjs" in joined:
+            (d / "out" / "timeline.json").write_text(json.dumps(TIMELINE))
+        elif "still.mjs" in joined:
+            out = Path(cmd[cmd.index("--out") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            for t in cmd[cmd.index("--at") + 1].split(","):
+                if t not in missing:
+                    (out / f"zz-c-{t}.png").write_bytes(b"png")
+        return 0
+
+    def fake_ffmpeg(src, t, dest, width):
+        widths[Path(dest).name] = width
+        Path(dest).write_bytes(Path(src).read_bytes())
+
+    monkeypatch.setattr(run, "run_cmd", fake_cmd)
+    monkeypatch.setattr(critic, "_ffmpeg_frame", fake_ffmpeg)
+    monkeypatch.setattr(writer, "validate_show", OK)
+    return d, cmds, widths
+
+
+def tool(cmds):
+    """The node tool of each command, in order: still, validate, timeline."""
+    return [next(x.split("/")[-1][:-4] for x in c if x.endswith(".mjs")) for c in cmds]
+
+
+def test_the_preview_step_sits_between_timeline_and_render():
+    assert run.STEPS[run.STEPS.index("timeline") + 1: run.STEPS.index("render")] == ["preview"]
+
+
+def test_preview_draws_every_critic_frame_in_one_still_call_at_the_critic_widths(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    fake = Fake(preview=reply())
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: fake)
+    s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    assert s.step_preview() == "done"
+    assert tool(cmds) == ["still"]
+    at = cmds[0][cmds[0].index("--at") + 1].split(",")
+    assert len(at) == 5 and cmds[0][cmds[0].index("--size") + 1] == "1080x1920"    # 3 sentences + 2 shot starts
+    assert widths == {"s01.jpg": 540, "s02.jpg": 540, "s03.jpg": 540, "t01.jpg": 280, "t02.jpg": 280}
+    assert [c.purpose for c in fake.calls] == ["preview"] and fake.calls[0].images[0] == d / "out" / "preview" / "s01.jpg"
+    assert (d / "out" / "preview" / "preview.json").exists() and not (d / "out" / "critic").exists()
+    assert s.step_preview() == "skipped" and tool(cmds) == ["still"]        # rerun: nothing drawn or asked again
+
+
+def test_preview_never_sends_a_time_still_mjs_would_move(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    raw = 1.015       # the show's own duration; timeline.mjs rounds it to 1.02, and the last sentence's middle (0.975) is capped
+    (d / "out" / "timeline.json").write_text(json.dumps(dict(TIMELINE, duration=1.02)))
+    fake_cmd = run.run_cmd
+
+    def like_still_mjs(cmd, log, cwd=None):                           # still.mjs: Math.round(min(t, duration - 0.05) * 100) / 100
+        if "tools/still.mjs" in cmd:
+            i = cmd.index("--at") + 1
+            cmd = list(cmd)
+            cmd[i] = ",".join(f"{math.floor(min(float(t), raw - 0.05) * 100 + 0.5) / 100:.2f}" for t in cmd[i].split(","))
+        return fake_cmd(cmd, log, cwd)
+
+    monkeypatch.setattr(run, "run_cmd", like_still_mjs)
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: Fake(preview=reply()))
+    s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    assert s.step_preview() == "done"                                 # every still found under the name asked for
+    assert max(map(float, cmds[0][cmds[0].index("--at") + 1].split(","))) <= raw - 0.05
+
+
+def test_a_missing_still_stops_the_step_by_name(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch, missing=("0.15",))
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: Fake(preview=reply()))
+    with pytest.raises(run.StepFailed, match=r"no picture for 0.15 s"):
+        run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path).step_preview()
+
+
+def test_a_failed_scale_names_the_still_and_its_real_time(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+
+    def bad_scale(src, t, dest, width):
+        raise RuntimeError("could not grab a frame at 0.00 s: Invalid data")
+    monkeypatch.setattr(critic, "_ffmpeg_frame", bad_scale)
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: Fake(preview=reply()))
+    with pytest.raises(run.StepFailed) as e:
+        run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path).step_preview()
+    assert re.search(r"scale the still for \d+\.\d\d s \(zz-c-\d+\.\d\d\.png\): Invalid data", str(e.value))
+    assert "0.00 s" not in str(e.value)
+
+
+def test_a_preview_repair_is_validated_and_timed_before_new_stills_and_a_still_failing_show_stops(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    fake = Fake(preview=reply(2), **{"preview-repair": NEW_SHOW, "preview-after": reply(3)})
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: fake)
+    s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    with pytest.raises(run.PictureFailed) as e:
+        s.step_preview()
+    assert tool(cmds) == ["still", "validate", "timeline", "still"]
+    assert [c.purpose for c in fake.calls] == ["preview", "preview-repair", "preview-after"]
+    assert str(e.value) == ('the picture critic still fails the stills before render after 1 repair: '
+                            'sentence 3 ("Wow really!"): the iceberg is a sphere; shot change 2: old label left over')
+    assert json.loads((d / "show.json").read_text())["shots"] == ["new"]      # the kept (repaired) show
+    review = s.review.read_text(encoding="utf-8")
+    assert "Picture preview (stills before render): still failing after 1 repair, so nothing was rendered" in review
+    with pytest.raises(run.PictureFailed):     # a rerun with nothing changed still stops, with no new call
+        s.step_preview()
+    assert len(fake.calls) == 3
+
+
+def test_a_failing_preview_ends_the_run_with_exit_7_and_nothing_rendered(tmp_path, monkeypatch, capsys):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    (tmp_path / "settings.yaml").write_text('channel_id: "UCgood"\nllm_mode: files\ncritic: true\ncritic_repairs: 0\n')
+    (d / "writer.json").write_text(json.dumps({"status": "ok"}))
+    (d / "voice.mp3").write_text("x")
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: Fake(preview=reply(1)))
+    assert run.main(["--topic", "T", "--slug", "zz-c", "--no-upload"], root=tmp_path) == run.EXIT_PICTURE
+    assert "render" not in tool(cmds) and not (d / "out" / "zz-c.mp4").exists()
+    out = capsys.readouterr().out
+    assert "PICTURE FAILED, not finished" in out and 'sentence 1 ("Why ice?")' in out
+    assert not any(line.startswith("finished:") for line in out.splitlines())
+    # a --topic run is not queued: an explicit command that never rewrites the hand-fixed show.json
+    assert 'python -m pipeline.run --topic "T" --slug zz-c' in out and "same command" not in out
+    assert "without --from-step writer" in out
+
+
+def test_a_failing_preview_on_a_queued_topic_says_it_moved_and_gives_a_command_that_works(tmp_path, monkeypatch, capsys):
+    from pipeline.queue import Queue
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    (tmp_path / "settings.yaml").write_text('channel_id: "UCgood"\nllm_mode: files\ncritic: true\ncritic_repairs: 0\n')
+    (d / "writer.json").write_text(json.dumps({"status": "ok"}))
+    (d / "voice.mp3").write_text("x")
+    q = Queue(tmp_path / "queue")
+    q.add("zz c", today=__import__("datetime").date(2026, 1, 1))      # slug zz-c, the show folder make_show built
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: Fake(preview=reply(1)))
+    assert run.main(["--no-upload"], root=tmp_path) == run.EXIT_PICTURE
+    assert q.count("failed") == 1 and q.count("pending") == 0 and q.count("in-progress") == 0
+    out = capsys.readouterr().out
+    assert "moved to queue/failed/" in out and "same command" not in out and "--topic" not in out
+    cmd = 'python -m pipeline.run --slug zz-c --no-upload'     # the run's own --no-upload is kept
+    assert "move queue/failed/zz-c.json back to queue/pending/" in out and cmd in out and "--from-step" not in out
+    # the printed steps really re-run this show and put the topic back in the queue's own folders
+    (tmp_path / "queue" / "failed" / "zz-c.json").replace(tmp_path / "queue" / "pending" / "zz-c.json")
+    assert run.main(["--slug", "zz-c", "--no-upload"], root=tmp_path) == run.EXIT_PICTURE
+    assert q.count("failed") == 1 and q.count("pending") == 0 and q.count("in-progress") == 0
+    assert cmd in capsys.readouterr().out
+
+
+def test_files_mode_preview_waits_resumes_and_leaves_the_critic_its_own_numbers(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    with pytest.raises(run.WaitingForReply):        # main() turns this into EXIT_WAITING (4)
+        s.step_preview()
+    prompt = (d / "llm" / "01-preview.prompt.md").read_text(encoding="utf-8")
+    assert "preview" in prompt and "s01.jpg" in prompt
+    (d / "llm" / "01-preview.reply.md").write_text(reply(), encoding="utf-8")
+    assert s.step_preview() == "done"
+    with pytest.raises(run.WaitingForReply):        # same process: the critic still asks for its own call 01
+        s.step_critic()
+    assert (d / "llm" / "01-critic.prompt.md").exists()
+    assert "Picture preview (stills before render): passed" in s.review.read_text(encoding="utf-8")
+
+
+def test_a_hand_fixed_show_gets_a_new_preview_prompt_and_no_old_reply_overwrites_it(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+
+    def go():                       # a new process each time
+        return run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path).step_preview()
+
+    for name, text in (("01-preview", reply(1)), ("02-preview-repair", NEW_SHOW), ("03-preview-after", reply(1))):
+        with pytest.raises(run.WaitingForReply):
+            go()
+        (d / "llm" / f"{name}.reply.md").write_text(text, encoding="utf-8")
+    with pytest.raises(run.PictureFailed):
+        go()
+    (d / "show.json").write_text(json.dumps({"format": 1, "title": "T", "shots": ["hand"]}))   # the owner's fix
+    with pytest.raises(run.WaitingForReply):
+        go()
+    assert (d / "llm" / "04-preview.prompt.md").exists()                       # asked again, not replayed
+    assert json.loads((d / "show.json").read_text())["shots"] == ["hand"]
+
+
+def test_a_show_made_before_the_preview_step_gets_no_preview(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: pytest.fail("a judge call was made"))
+    new = lambda: run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+    (d / "out" / "critic").mkdir(parents=True, exist_ok=True)
+    (d / "out" / "critic" / "critic.json").write_text(json.dumps({"done": False}))   # part-way through the critic
+    assert new().step_preview().startswith("skipped") and tool(cmds) == []
+    (d / "out" / "critic" / "critic.json").unlink()
+    (d / "out" / "zz-c.mp4").write_text("x")                                          # rendered, critic not started
+    assert new().step_preview().startswith("skipped") and tool(cmds) == []
+    s = new()
+    s.forced = True                                                                   # --from-step still previews
+    monkeypatch.setattr(llm, "make_complete", lambda *a, **k: Fake(preview=reply()))
+    assert s.step_preview() == "done"
+
+
+def test_a_forced_rerun_does_not_restart_a_finished_preview_once_the_critic_began(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+
+    def new(forced):                # a new process; forced = --from-step preview (or timeline)
+        s = run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)
+        s.forced = forced
+        return s
+
+    with pytest.raises(run.WaitingForReply):
+        new(True).step_preview()
+    (d / "llm" / "01-preview.reply.md").write_text(reply(), encoding="utf-8")
+    assert new(True).step_preview() == "done"
+    with pytest.raises(run.WaitingForReply):
+        new(True).step_critic()
+    stills = tool(cmds).count("still")
+    assert new(True).step_preview() == "skipped"                     # the same command again, for the critic's reply
+    assert tool(cmds).count("still") == stills and not (d / "llm" / "02-preview.prompt.md").exists()
+
+
+def test_the_critics_own_repair_does_not_start_the_preview_again_on_resume(tmp_path, monkeypatch):
+    d, cmds, widths = still_env(tmp_path, monkeypatch)
+    for name in ("step_render", "step_mix", "step_qa"):
+        monkeypatch.setattr(run.Show, name, lambda self: "done")
+    new = lambda: run.Show("zz-c", "T", SimpleNamespace(llm=None), settings(), root=tmp_path)   # a new process
+
+    def answer(name, text):
+        (d / "llm" / f"{name}.reply.md").write_text(text, encoding="utf-8")
+
+    with pytest.raises(run.WaitingForReply):
+        new().step_preview()
+    answer("01-preview", reply())
+    assert new().step_preview() == "done"
+    for name, text in (("01-critic", reply(1)), ("02-critic-repair", NEW_SHOW)):
+        with pytest.raises(run.WaitingForReply):
+            new().step_critic()
+        answer(name, text)
+    with pytest.raises(run.WaitingForReply):        # repaired and rebuilt; waits for its second look
+        new().step_critic()
+    stills = tool(cmds).count("still")
+    s = new()
+    assert s.step_preview() == "skipped" and tool(cmds).count("still") == stills
+    answer("03-critic-after", reply())
+    assert s.step_critic() == "done"
+    assert json.loads((d / "show.json").read_text())["shots"] == ["new"]
+    assert (d / "show.json").read_text() == (d / "out" / "critic" / "show.repair1.json").read_text()
+
+
+def test_final_verdict_is_the_kept_show():
+    b, a1, a2 = {"x": 0}, {"x": 1}, {"x": 2}
+    assert critic.final_verdict({"before": b}) is b
+    assert critic.final_verdict({"before": b, "repaired": True, "after": a1}) is a1
+    assert critic.final_verdict({"before": b, "repaired": True, "after": a1, "repaired2": True, "after2": a2}) is a2
+    assert critic.final_verdict({"before": b, "repaired": True, "after": a1, "repaired2": True, "after2": a2, "kept": 1}) is a1
+    assert critic.final_verdict({"before": b, "repaired": True, "after": a1, "kept": 0}) is b
+    assert critic.final_verdict({"before": b, "repair_note": "rejected"}) is b
+    assert critic.final_verdict({}) is None
+
+
+def test_validator_crash_keeps_the_first_and_last_error_text(monkeypatch):
+    err = "TypeError: the cause\n" + "x" * 1000 + "\nat the end"
+    monkeypatch.setattr(writer, "node_json", lambda *a, **k: (1, None, err))
+    msg = writer.validate_show("shows/zz")["errors"][0]["message"]
+    assert "TypeError: the cause" in msg and msg.endswith("at the end") and len(msg) < 700
+    monkeypatch.setattr(writer, "node_json", lambda *a, **k: (1, None, "short"))
+    assert writer.validate_show("shows/zz")["errors"][0]["message"] == "validator did not run: short"
