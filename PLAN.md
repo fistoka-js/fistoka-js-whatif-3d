@@ -1,6 +1,6 @@
-# PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30; music, writing and voice added 2026-12-01)
+# PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30; music, writing and voice added 2026-12-01; updated 19 Dec)
 
-Read this first. Then `STATUS.md` (last updated 15 Dec 2026). The "Where things stand" section below was checked on 30 Nov and got an overnight block on 15 Dec; its "(1 Dec: ...)" notes say what changed by 1 Dec.
+Read this first. Then `STATUS.md` (its text says 15 Dec 2026; git shows its last commit on 17 Dec). The "Where things stand" section below starts with a 19 Dec block. Under it is the 30 Nov check, with an overnight block of 15 Dec; its "(1 Dec: ...)" notes say what changed by 1 Dec. Older lines that 19 Dec replaced are marked "superseded".
 
 ## The goal (from Jacob's decisions, not invented here)
 
@@ -9,11 +9,24 @@ Read this first. Then `STATUS.md` (last updated 15 Dec 2026). The "Where things 
 - **Quality bar:** chameleon-level videos, where one mechanism changes on the spoken words and is not a slideshow. Fully automatic runs only make topics the kit can really show. Other topics go to `queue/needs-props/`, and their props are built in regular Claude Code sessions (DECISIONS-FOR-JACOB.md item 7c).
 - **Later:** long-form videos from the same engine, once Shorts run with no one touching them. Long-form is where views pay meaningfully.
 
-## Where things stand (checked 2026-11-30 against the GitHub repo at commit `0084564`)
+## Where things stand
+
+**19 Dec 2026 (sources: `git log`, `git status -sb`, `kit/catalog.json`, `docs/PIPELINE.md`, `pytest`, `shows/`):**
+- **Commits:** 88 since 1 Dec (`git log --since=2026-12-01`). `main` is 19 commits ahead of `origin/main`; nothing has been pushed.
+- **Tests:** pytest `tests/py`: 576 passed on 19 Dec (supersedes 366 and 475 below). `npm test`: not run on 19 Dec.
+- **Props:** `kit/catalog.json` lists 175 props, 16 environments and 18 actions, counted 19 Dec (supersedes 74 and 156 below). Growth since 1 Dec: animals, body, kitchen, optics, ocean and salt props, with the ocean-salt batch (river_mouth, rain, sea_cutaway) in `55af8eb` and the calm-sea fixes in `72ceb59`.
+- **Checks before the render:** `tools/lib/prerender-rules.mjs` now names 8 story rules, among them `story.below-floor` (props sunk below the floor, `ec81a01`), `story.leftover`, `story.ground-layer`, `story.inside-ground` and `story.background-leftover`. The writer prompts and the critic notes mention them.
+- **Picture preview (new, `d1fc22e`, 18 Dec):** a step `preview` now runs between `timeline` and `render`. It runs the picture critic and its repairs on still pictures, so a bad show is caught before the long render. A show that still fails stops with exit 7 and names the failing sentences. The critic after the render now also fails closed: a failing video is never marked finished and never uploaded. Described in `docs/PIPELINE.md` and `docs/HOW-IT-WORKS.md`. **It has not yet run on a real show.** Each video now pays at least two judge calls (preview and critic) instead of one; the real cost is unknown.
+- **Music (Phase B1):** the mood-matched pick and per-track start point exist (`be3c780`, 1 Dec; `pipeline/music.py`, `pipeline/mix.py`). 15 tracks are in `assets/music/LEDGER.csv`; 5 are marked `unusable` in `assets/music/tracks.yaml`: 4 switched off by Jacob as too dark (1 and 2 Dec, commits `7a07a03`, `ecda1b0`), and 1 already off before that with no reason recorded. The ledger still says the Audio Library source is inferred and the owner has not confirmed it. The mp3 files are ignored by git, so GitHub runs have no music yet.
+- **Voice (uncommitted work, not by this session):** `git status` shows changes in `pipeline/voice.py`, `settings.yaml` and `tests/py/test_voice_align.py`, and new files `pipeline/kokoro_worker.py` and `tests/py/test_voice_kokoro.py`. By the files: a setting `tts_provider` (edge or kokoro; the file says edge) in a new `writer:` block; Kokoro would run on this computer under a separate Python 3.12 (`.venv312`) and the Edge voice is the fallback if it fails; an optional "polish" (pauses, equaliser, compression, loudness, room tone) that is off. The committed voice is still Edge TTS `en-US-AndrewNeural`. Whether this work is finished or reviewed is unknown. The Edge licence risk stays.
+- **Test videos (in `shows/`, not in git):** `notes-salt-orig` and `notes-ocean2`, each with known picture failures (below, Phase B3).
+- **Phases C, D, E, F and G:** not started. Nothing is pushed, no paid run, no workflow run, no channel, no upload (`git log` shows no commit that starts any of them; `channel_id` and the workflows were not checked again on 19 Dec).
+
+### Older status (30 Nov, with later notes; checked 2026-11-30 against the GitHub repo at commit `0084564`)
 
 **Built and working (checked in a fresh clone, 30 Nov):**
-- `npm test`: 387 of 387 passed. pytest: 365 passed, 1 deselected (network) on 30 Nov; on 1 Dec, 366 passed with nothing deselected (`.venv/Scripts/python.exe -m pytest tests/py -q`). The working tree stays clean after the tests (the catalogue regenerates the same).
-- Kit: 74 prop files and 14 environments (`kit/props/` held 74 prop files plus `index.js` on 30 Nov, so 75 was wrong). The 7 added on 29 Nov are desert, arctic, street, forest, beach, cave and mountains. The README still says 65 props and 7 environments. (1 Dec: README now says 74 and 14, `f671470`.)
+- (Superseded by the 19 Dec block: pytest is now 576.) `npm test`: 387 of 387 passed. pytest: 365 passed, 1 deselected (network) on 30 Nov; on 1 Dec, 366 passed with nothing deselected (`.venv/Scripts/python.exe -m pytest tests/py -q`). The working tree stays clean after the tests (the catalogue regenerates the same).
+- (Superseded: 175 props and 16 environments on 19 Dec.) Kit: 74 prop files and 14 environments (`kit/props/` held 74 prop files plus `index.js` on 30 Nov, so 75 was wrong). The 7 added on 29 Nov are desert, arctic, street, forest, beach, cave and mountains. The README still says 65 props and 7 environments. (1 Dec: README now says 74 and 14, `f671470`.)
 - Writer: script, then fact check, then voice, then **storyboard**, then **storyboard review**, then show file, with repair loops (added 18 Nov). As of 30 Nov, only blocking review problems fail the storyboard, and it gets 2 repair rounds.
 - **Picture critic** (27 to 30 Nov): it looks at one frame per sentence of the finished video and judges it against 6 rules plus Jacob's own notes (`pipeline/prompts/critic_rubric_notes.md`). Then it repairs and re-renders up to 2 times and keeps the best version. Repair calls now see the failing frames.
 - Runner (`pipeline.run`) with a queue, resume and private upload behind a wrong-channel guard. GitHub workflow `produce.yml` (manual trigger only).
@@ -35,7 +48,7 @@ Read this first. Then `STATUS.md` (last updated 15 Dec 2026). The "Where things 
 - No real cost per video exists yet, because no paid run has been made. The pipeline now records and shows the cost of every paid call (`Cost for this video` in `review.md`), so the first paid run, which needs Jacob's yes, gives the real number. Until then, the estimate in `docs/WRITER.md` (about $0.28 typical on Sonnet with the storyboard) now has a picture critic estimate too (`fa077bd`, ESTIMATE rows): about $0.35 typical and about $1.62 worst case, both with the storyboard. The critic adds a judge call with images and up to 2 repairs, each with another judge call, plus up to 2 extra renders.
 - Nothing posts to Instagram or Facebook.
 
-**Overnight 14-15 Dec 2026 (source: `git log`, `OVERNIGHT.md`; 10 local commits, none pushed):**
+**Overnight 14-15 Dec 2026 (source: `git log`, `OVERNIGHT.md`; 10 local commits, none pushed; on 19 Dec it is 19 commits ahead, still none pushed):**
 - Done: cut repairs per video (`d8bacb5`); category kits and richer menu lines (`32988c1`); missing-prop tool `tools/props_wanted.py` (`67c837c`, fix `7a3acdc`); out-of-frame arrow check in QA (`ede9497`); storyboard reviewer sees prop menu lines (`9dd3d27`); open reviewer problems no longer fail the run after the last repair (`c8ad144`); props `4e38481`, `0fde1f8`, `781fbd5` (catalogue now 156 props, counted 15 Dec, so the "74 prop files" line above is superseded); thermometer video remade (see STATUS.md).
 - Bubbles video remake made (see STATUS.md). The story.stillness and "sentence has no visible change" story-rule errors are the top remaining first-try error cause; left for Jacob. The stale "Picture check (QA): warn" loudness line in `review.md` (-20.1 LUFS shown, final file is -16 LUFS); both remake videos show the same stale loudness line (bubbles -20.3 shown, final -15.9). The real paid cost and time run needs Jacob (Phase C). The full `npm test` was not rerun clean overnight (low free memory); pytest 475 passed and node props/catalogue/bubble tests 375 passed on 15 Dec.
 
@@ -58,6 +71,8 @@ Each phase needs the one before it unless it says otherwise. Order agreed 1 Dec:
 - Done 1 Dec: step 1 is `3240efd`; step 2 is `f671470` (README and KNOWN-PROBLEMS; DECISIONS item 9 waits for Q1, which is still open); step 3 is `fa077bd`; step 4 is `22bfb3e` and `40117e8`.
 
 ### Phase B1: music (PRIORITY, Jacob 1 Dec; starts right after Phase A)
+**Status 19 Dec (from `git log` and the files):** steps 1 and 2 are done locally (`be3c780`, 1 Dec): 15 ledgered tracks, a mood-matched pick that avoids the last track, and a start point per track; 5 tracks are marked unusable: 4 were switched off by Jacob as too dark (1 and 2 Dec, `7a07a03`, `ecda1b0`), and 1 (`laniakea.mp3`) was already unusable at `be3c780` with no reason recorded. Still open: Jacob's confirmation of which files are Audio Library (the ledger says "inferred ... owner has not confirmed"), step 3 (GitHub route, Q7) and whether Jacob approved the level by ear (no file says so; unknown). The text below is the original 1 Dec plan; "Today" means 1 Dec.
+
 Today the 3D videos have sound effects only. `pipeline/mix.py` already mixes a music bed (19 dB under the voice, 1 s fade in, 2 s fade out) when the runner finds a track listed in `assets/music/LEDGER.csv`. What is missing:
 1. **Tracks.** Reuse the YouTube Audio Library tracks Jacob already downloaded for the Pexels repo (`music/` there, with measured `start_at`, `gain_db` and mood tags in `music/tracks.yaml`). Only Audio Library tracks, never the Pixabay-looking files (DECISIONS item 4). **Jacob confirms which files are Audio Library**, and each gets one ledger row. Leave out tracks that `tracks.yaml` marks `unusable`.
 2. **Pick by mood, not by name.** The runner now picks "by a fixed choice from the slug". Instead:
@@ -94,6 +109,11 @@ Needs B1 and B2.
 3. Write down the bar in this file. For example: "N fresh topics in a row that Jacob would publish as they are."
 - Done when: the bar is met. **This is the main gate.** Paying per video only makes sense after it.
 - Dependency: the critic's judgement has only been tested with Claude Code answering the files. Phase C checks it with the real API model.
+- **Status 19 Dec: this is the current phase.** The bar is set by Q2 (ideally 10 fresh publishable videos in a row, 5 at the least). Videos met so far: none are recorded as publishable in this file. Test videos now (in `shows/`, not in git), with the failures still open (from the critic, as given on 19 Dec):
+  - `notes-salt-orig`: the road floats like a slab in white fog on the arctic environment (sentences 1, 14 and 15); the ice cube stays whole and the scale hardly tips (sentence 10); two people overlap (sentence 11).
+  - `notes-ocean2`: in sentence 8 the pot and stove are tiny, the vapour is faint and no salt is left behind; transition 11 has smeared clouds and a blocky sea band.
+  - The new preview step (`d1fc22e`) has not yet run on a real show.
+  - Next steps, in order: (1) fix the floating road slab on arctic in the system, not by hand edits; (2) rerun salt and ocean through the preview step; (3) fresh topics toward the bar.
 
 ### Voice: later (Jacob 1 Dec)
 Not part of Phase B. Kept on the list:
@@ -101,14 +121,17 @@ Not part of Phase B. Kept on the list:
 - the words-per-second mismatch (KNOWN-PROBLEMS);
 - Edge TTS's missing commercial licence.
 Pick it up before monetisation matters, or earlier if Jacob hears a problem.
+- **Status 19 Dec:** the committed voice is Edge TTS `en-US-AndrewNeural` (`pipeline/voice.py` at HEAD; `4c63752`, 3 Dec, undid an earlier Kokoro switch). Another session has uncommitted Kokoro and "polish" work (see the 19 Dec block above); this file does not call it done. The Kokoro comparison sample is therefore partly addressed in code but nothing is decided. The Edge licence risk stays.
 
-### Phase C: one paid API run (Jacob runs it)
+### Phase C: one paid API run (Jacob runs it) — not started on 19 Dec
+(The cost estimate in step 1 does not yet include the preview step's extra judge calls, see Risks.)
 1. Prepare the single command and a cost estimate that includes the critic (DECISIONS items 7 and 7a, still to do). Jacob runs it at the `!` prompt. Still open on 15 Dec: the real cost and time run needs Jacob. Note: `c8ad144` changed the last storyboard repair. If the board passed the code check and has no central gap, the run carries on with the reviewer's open problems as notes instead of failing.
 2. Measure the real cost per call from `writer.json` and the critic's cost lines. Compare it with files mode on the same topic.
 3. Optional, prepared but not run: Haiku for the script and fact check with Sonnet for the show (7a option b), and Haiku for everything (7a option c).
 - Done when: there is a measured cost per video, and Jacob has chosen a model mix that fits the $30 budget (see "Money").
 
-### Phase D: first real GitHub run, with no upload (Jacob pushes and sets a secret)
+### Phase D: first real GitHub run, with no upload (Jacob pushes and sets a secret) — not started on 19 Dec
+(`d1fc22e` changed `.github/workflows/produce.yml` by one comment line only: it now says exit code 7 (a topic failed the picture critic, even if another video was made) turns the run red; no logic changed. The 60-minute timeout must now also cover the preview step.)
 1. Before the run, make the workflow changes:
    - Commit `shows/<slug>/` back to the repo (item 7b), but never `out/` or music.
    - Treat exit code 3 as a non-failure, or as a warning.
@@ -117,13 +140,13 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 3. Jacob pushes, adds the `ANTHROPIC_API_KEY` secret, and runs `produce.yml` with upload off. Look at the artifact: the video, `review.md`, the QA sheet and the log.
 - Done when: one green run, a video as good as a local one, and measured minutes. A public repo gets 4-vCPU runners with free, unlimited minutes. A private one gets 2 vCPU and about 2,000 minutes a month.
 
-### Phase E: the channel and the first upload (Jacob)
+### Phase E: the channel and the first upload (Jacob) — not started on 19 Dec
 1. Create the second channel and pick its name. The Pexels channel is also being renamed, so choose both names together.
 2. Follow `docs/CHANNEL_SETUP.md` steps 3 to 6: log in, set `channel_id`, check the guard, add the `YOUTUBE_TOKEN_B64` secret, and set the Google consent screen to "In production" so the login does not expire every 7 days.
 3. Run the workflow with upload on, then publish the private video by hand.
 - Done when: a video uploaded from GitHub sits privately on the right channel.
 
-### Phase F: hands-off running
+### Phase F: hands-off running — not started on 19 Dec
 1. **Schedule:** add a `cron` to `produce.yml` at the cadence Jacob chooses (Q4). Keep it away from the Pexels run times, and keep the no-push-on-run-morning rule.
 2. **Publishing:** keep private uploads with manual publishing, or switch to scheduled public publishing (Q3). Truly hands-off needs the second option. It is also the riskiest one, because nobody looks at a video before viewers do.
 3. **Topic supply:** port the Pexels repo's queue-low warning and its topic suggester (a GitHub issue with checkboxes, then an "add-to-queue" label). Ask it for topics the catalogue can show.
@@ -131,7 +154,7 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 5. **Safety nets:** an Anthropic spending limit, a GitHub issue when a run fails or every topic needs props, and a weekly look at `review.md` critic lines.
 - Done when: the channel posts on schedule for a few weeks, and Jacob's only jobs are ticking topics and the occasional prop session.
 
-### Phase G: growth (only after F is stable)
+### Phase G: growth (only after F is stable) — not started on 19 Dec
 1. Cross-post the same file to Instagram and Facebook Reels. Upload-Post costs about $16 to $24 a month in the 16 Nov analysis, so check the price again before buying. TikTok comes last.
 2. Compare the two channels (Pexels and 3D) on views and watch time, as the two-channel test intended.
 3. Long-form videos from the same engine.
@@ -152,16 +175,19 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 ## Risks
 
 - **No real cost number yet** (no paid run; the pipeline now records it, so the first paid run gives it), and the critic makes the cost bigger. If Sonnet with the critic ends up well above the estimate, the budget forces Haiku (weaker shows) or fewer critic repairs.
+- **Preview step cost (19 Dec):** every video now pays at least two judge calls (preview and critic); the preview alone can use up to 3 judge calls and 2 repair calls (`docs/PIPELINE.md`). The cost figures in `docs/WRITER.md` and this file were made before it, so they are too low by an amount that is unknown. The step has not run on a real show.
 - **GitHub time:** a critic repair re-renders the whole video, so the worst case is 3 renders in one job. It is untested against the 60-minute limit.
 - **The prompts are tuned on a few topics** (chameleon, volcano, battery, Earth, ice, desert). New topics may show new failures, and that is what Phase B is for.
 - **Platform policy:** YouTube's "inauthentic content" rules target repetitive, templated AI videos. Variety in props and environments and real explanations are the defence. Publishing on a schedule without anyone looking adds risk.
-- **Edge TTS has no commercial licence** (DECISIONS item 3). Kokoro is a sample still to be made, so it is not yet a ready fallback.
+- **Edge TTS has no commercial licence** (DECISIONS item 3). Kokoro is a sample still to be made, so it is not yet a ready fallback. (19 Dec: uncommitted Kokoro code exists in the working folder, not committed or confirmed.)
 - **Low memory on the PC** makes local QA and the browser tests skip or fail. GitHub runners avoid this.
 - **Music licensing:** only Audio Library tracks with a ledger line, and never in a public repo.
 
 ## Small leftovers (not blocking the path)
 
 - OPEN (15 Dec, from `OVERNIGHT.md`): decide what to do about story.stillness and "sentence has no visible change" errors (Jacob); fix the stale "Picture check (QA): warn" loudness line in `review.md`; check the bubbles "balance" shot arrow that runs off the right edge.
+- OPEN (19 Dec): `settings.yaml`, `README.md`, `docs/WRITER.md` and `docs/KNOWN-PROBLEMS.md` do not yet mention the preview step (a search for "preview" found nothing in them), nor the preview's extra judge-call cost.
+- RULE (HANDOFF, as given for this update; this sentence is not yet in `HANDOFF.md`): make no edits to `pipeline/`, `tools/lib/` or the prompts while a pipeline run is live.
 - POSTPONED (Jacob, 2 Dec; do not start until asked): fix the hail pictures, starting from `shows/hail-v2` (local only), which Jacob rated clearly better than version 3.
 
 - The -16 and -20 LUFS comparison files and the Kokoro sample (DECISIONS items 3 and 5).
@@ -211,7 +237,7 @@ A video is a `show.json`: a list of **shots**. Each shot picks an **environment*
 
 ## Tasks
 
-Status is tracked in STATUS.md (last updated 15 Dec 2026); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
+Status is tracked in STATUS.md (the live file; its text says 15 Dec 2026, last commit 17 Dec); the status column below is from 30 Nov. "Working" = the test named here passes and I have looked at real output.
 
 | # | Task | Who | Working means | Status (30 Nov) |
 |---|---|---|---|---|
