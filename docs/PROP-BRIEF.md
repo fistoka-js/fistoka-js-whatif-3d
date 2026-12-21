@@ -21,6 +21,6 @@ Read, in this order: `docs/HELPER-RULES.md` (safety, obey exactly), `docs/SPEC.m
 6. Check free RAM before each browser job (HELPER-RULES); other helpers are running browsers too. One browser job at a time; if RAM is under 2 GB, wait a minute and re-check.
 7. Do not commit.
 
-## Report (under 350 words)
+## Report (word limit in docs/HELPER-RULES.md)
 
 A table: prop, params, animatables, your honest look score 1-10, one-line note. Then: test result line, the path of your contact sheet, anything you dropped, any engine limits you hit.

@@ -35,7 +35,7 @@ Done means:
 - .\.venv\Scripts\python.exe -m pytest tests/py -q passes
 - npm test passes (never run node --test tests/)
 
-Report (under 350 words): files changed with line counts, the real final test lines, the path of any picture you made, and anything you could not check. Paste the output; do not say "works" without running it.
+Report (word limit in docs/HELPER-RULES.md): files changed with line counts, the real final test lines, the path of any picture you made, and anything you could not check. Paste the output; do not say "works" without running it.
 ```
 
 ## Prompt: build a missing prop from a NEEDS-PROPS file
@@ -53,7 +53,7 @@ Do: follow "Add a prop" in docs/AUTHORING.md exactly. Make a scratch show shows/
 
 Done means: the prop is registered in kit/props/index.js; docs/CATALOG.md and kit/catalog.json are regenerated; .\.venv\Scripts\python.exe -m pytest tests/py -q and npm test pass; node tools/validate.mjs zz-[name] passes; you looked at the sheet and say honestly how good it is (1 to 10).
 
-Report (under 350 words): files changed with line counts, the real final test lines, the path of your sheet, your look score, and anything you dropped or could not check.
+Report (word limit in docs/HELPER-RULES.md): files changed with line counts, the real final test lines, the path of your sheet, your look score, and anything you dropped or could not check.
 ```
 
 After the prop is built and reviewed, run the pipeline again (see `docs/HOW-IT-WORKS.md`, "The needs-props path"): in files mode (the default) first delete `shows/<slug>/llm/` (or at least the reply files from `01-script.reply.md` on), because earlier replies are replayed and the old "feasible: false" answer would stop the run again (api mode needs no deletion); for a one-off `--topic` run, then repeat the same command; for a queued topic, first move its file from `queue/needs-props/` back to `queue/pending/`. The writer reads `kit/catalog.json`, so it sees the new prop.
