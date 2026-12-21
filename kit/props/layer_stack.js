@@ -25,7 +25,11 @@ export const meta = {
   },
 };
 
-const W = 3.4, GAP = 0.19, SLIDE = 5;   // slab width/depth, space between slabs, how far slabs slide in from
+// RISE: slabs slide up from below (top slab first, so none passes through one already in place), not in from the
+// sides: the camera frames the settled stack only, and a portrait frame has spare height but no spare width, so a
+// sideways slide ran slabs and plates off the frame.
+const W = 3.4, GAP = 0.19, RISE = 1;   // slab width/depth, space between slabs, how far below its place a slab starts
+const PLATE_X = -0.2;   // plate centre, a little left of the middle of the front face: far enough in that the plate's end stays within the size box (see R) at every sway
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const hash = x => { const s = Math.sin(x * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
@@ -51,8 +55,8 @@ export function build(params, ctx) {
     mesh.add(edge);
     const tex = keep(plateTexture(params.names[i]));
     const plate = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })));
-    plate.scale.set(1.5, 1.5 * 88 / 512, 1); plate.renderOrder = 21; plate.position.set(-0.7, y, W / 2 + 0.25); root.add(plate);
-    layers.push({ i, h, y, base, mat, mesh, edge, plate, baseOp: op(i), edgeOp: 0.4, side: i % 2 ? -1 : 1 });
+    plate.scale.set(1.5, 1.5 * 88 / 512, 1); plate.renderOrder = 21; plate.position.set(PLATE_X, y, W / 2 + 0.25); root.add(plate);
+    layers.push({ i, h, y, base, mat, mesh, edge, plate, baseOp: op(i), edgeOp: 0.4 });
     y -= h / 2 + GAP;
   }
 
@@ -81,7 +85,11 @@ export function build(params, ctx) {
     }
   }
   const dark = new THREE.Color(0x10281a), tmp = new THREE.Color();
-  const bounds = new THREE.Box3(new THREE.Vector3(-W / 2, -total / 2, -W / 2), new THREE.Vector3(W / 2, total / 2, W / 2));
+  // Size box: as wide as the slab's diagonal, which is how wide the stack looks from a three-quarter view (and while it
+  // sways); a narrower box let the stack run off the frame. No wider: the stage scales a prop so its box's widest side
+  // is 1, so extra width only shrinks the stack on screen. The plates (PLATE_X) stay inside this width too.
+  const R = W / Math.SQRT2;
+  const bounds = new THREE.Box3(new THREE.Vector3(-R, -total / 2, -R), new THREE.Vector3(R, total / 2, R));
 
   return {
     object: group,
@@ -95,12 +103,13 @@ export function build(params, ctx) {
         const span = 1 / (1 + (n - 1) * 0.6), start = L.i * 0.6 * span;
         const u = clamp01((p.reveal - start) / span), e = u * u * (3 - 2 * u);
         L.mesh.visible = L.plate.visible = e > 0.001;
-        L.mesh.position.x = (1 - e) * SLIDE * L.side; L.plate.position.x = L.mesh.position.x - 0.7;
+        L.mesh.position.y = L.plate.position.y = L.y - (1 - e) * RISE;
         const w = clamp01(1 - Math.abs(p.focus - L.i)) * dim;   // how focused this layer is
         const k = e * state.opacity * (1 - 0.55 * dim * (1 - w));
         L.mat.opacity = L.baseOp * k; L.mat.transparent = L.baseOp < 1 || k < 0.999;
         L.edge.material.opacity = L.edgeOp * k;
-        L.plate.material.opacity = e * (1 - 0.5 * dim * (1 - w)) * state.opacity;
+        // Unfocused plates dim by colour, not opacity: a see-through plate lets the granule pads behind it show through.
+        L.plate.material.opacity = e * state.opacity; L.plate.material.color.setScalar(1 - 0.5 * dim * (1 - w));
         // Shade: the pigment and skin layers go darker; a focused layer glows in its own colour.
         const shadeAmt = L === pig ? 0.55 * p.shade : L.i === 0 ? 0.8 * p.shade : 0;
         tmp.copy(L.base).lerp(dark, shadeAmt); L.mat.color.copy(tmp);
