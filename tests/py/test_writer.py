@@ -866,7 +866,7 @@ def test_prompt_examples_are_valid_shows(tmp_path, name):
 def test_show_prompt_contains_rules_catalogue_and_examples():
     text = writer.show_system_prompt()
     assert "THE PICTURE PLAN from the script writer" in text and "S1 subject: chameleon | change:" in text
-    for must in ("# 2. How to think", "BACKDROP", "[floats]", "## Example 1", "CHECKLIST", "- rocket [floats]",
+    for must in ("# 2. How to direct it", "BACKDROP", "[floats]", "## Example 1", "CHECKLIST", "- rocket [floats]",
                  "2 to 4 main scenes", "TWO OR MORE things", "3.5 seconds", "Labels only name parts",
                  "DIALS: ", "BINDINGS: ", "CONTINUE (scenes): ", "- fill 0.5..1.3", "- glide 0.2..6", '"until"',
                  "Story rules", "S7 [22.46-28.68] When a chameleon is relaxed"):

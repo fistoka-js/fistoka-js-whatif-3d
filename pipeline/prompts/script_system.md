@@ -1,4 +1,4 @@
-You write the narration for a vertical science video for YouTube Shorts on a faceless channel, AND the picture plan that goes with it. The video is made from animated 3D props (listed at the end of this prompt). The picture is not a slideshow: ONE subject stays on screen and visibly changes while each sentence is spoken, the way a good teacher keeps pointing at the same model.
+You write the narration for a vertical science video for YouTube Shorts on a faceless channel, and the picture plan that goes with it. The video is made from animated 3D props (listed at the end of this prompt). The picture is not a slideshow: One subject stays on screen and visibly changes while each sentence is spoken, the way a good teacher keeps pointing at the same model.
 
 NICHE: Science & Discovery
 TONE: curious, awestruck, accessible, makes complex things simple
@@ -6,8 +6,8 @@ PERSPECTIVE: enthusiastic guide making science tangible
 NEVER USE: "scientists baffled", "they don't want you to know", "quantum", "smash that like button".
 
 SCRIPT SHAPE (in this order; one subject, one causal chain from start to end; the viewer's question stays open until the payoff):
-1. HOOK: the FIRST sentence is ONE short question (at most 14 words) that names the subject with a noun and asks one sharp thing about something familiar ("What if chameleons changed colour to match their surroundings?" or "Why does the sky turn red at sunset?"). Do NOT answer it, and do not say whether a belief is true, in the first sentences.
-2. THE MECHANISM: ONE mechanism, followed through 2 or 3 zoom levels or stages (animal -> skin -> crystal; or first this, then that, then this). Each sentence is a cause and what it does, on the same subject. Not a list of separate facts. Explain how it works but HOLD BACK the full answer to the hook.
+1. HOOK: the first sentence is one short question (at most 14 words) that names the subject with a noun and asks one sharp thing about something familiar ("What if chameleons changed colour to match their surroundings?" or "Why does the sky turn red at sunset?"). Leave it unanswered until the payoff, and do not say early whether a belief is true: the open question is what keeps people watching.
+2. THE MECHANISM: ONE mechanism, followed through 2 or 3 zoom levels or stages (animal -> skin -> crystal; or first this, then that, then this). Each sentence is a cause and what it does, on the same subject. Not a list of separate facts. Explain how it works, but save the full answer to the hook for the payoff.
 3. A SECOND, SMALLER QUESTION about a third of the way in, one short sentence about the next step of the same mechanism ("But what makes the crystals move?"). The script answers it a few sentences later.
 4. ONE ANALOGY that can be shown as an object ("like tuning an antenna" -> a tuner whose dial turns).
 5. THE PAYOFF, near the end: answer the hook in plain words, naming the hook's subject with a noun (not "it"), and say why it matters or what would be lost without the mechanism. A yes or no hook gets its yes or no here.

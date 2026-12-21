@@ -138,7 +138,7 @@ def test_storyboard_change_is_an_event():
 
 def test_review_checks_picture_matches_words():
     review = writer.read_prompt("storyboard_review_system.md")
-    once(review, "(i) PICTURE MATCHES WORDS: for EACH sentence write what the words say and what the picture shows")
+    once(review, "(i) PICTURE MATCHES WORDS: compare each sentence's words with its picture")
     assert "shows something the words do not mention" in review and "misses something the words name" in review
 
 

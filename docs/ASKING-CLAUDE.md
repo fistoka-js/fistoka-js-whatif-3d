@@ -49,7 +49,7 @@ Task: build the prop described in shows/[slug]/NEEDS-PROPS.md. Read that file fi
 
 Read, in this order: docs/AUTHORING.md (the add-a-prop steps), docs/PROP-BRIEF.md (what a good prop is), kit/props/ball.js and one prop close to the topic.
 
-Do: follow "Add a prop" in docs/AUTHORING.md exactly. Make a scratch show shows/zz-[name]/ and look at stills of the prop at the low and the high value of every animatable param. Be a harsh art director: fix it until it is recognisable at phone size. Run node tools/catalog.mjs after the prop is registered.
+Do: follow "Add a prop" in docs/AUTHORING.md exactly. Make a scratch show shows/zz-[name]/ and look at stills of the prop at the low and the high value of every animatable param. Fix it until someone who has not seen the brief could name the object at phone size. Run node tools/catalog.mjs after the prop is registered.
 
 Done means: the prop is registered in kit/props/index.js; docs/CATALOG.md and kit/catalog.json are regenerated; .\.venv\Scripts\python.exe -m pytest tests/py -q and npm test pass; node tools/validate.mjs zz-[name] passes; you looked at the sheet and say honestly how good it is (1 to 10).
 
