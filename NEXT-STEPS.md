@@ -23,6 +23,9 @@ Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene 
 - [x] Automatic checks: labels that never show, are too short or blink; arrows over captions or labels. Shrinking is caught only where a scene has a `grows` line
 - [x] Reusable pieces saved in `shows/_parts/`: eye, chameleon, volcano, rock and lava, bubbles, cloud, hailstone, light ray, DNA, sea, arm
 - [x] Script rules: `tools/custom/script-rules.md`
+- [x] One command that runs the whole process: `pipeline/engine.py` (how to use it: `docs/CUSTOM-SCENES.md`, "One command"). Tested with a stand-in for Claude only
+- [ ] Jacob: run `claude auth login` once in a terminal, so the engine can start Claude
+- [ ] Make the first real video with the engine, start to finish, and fix what goes wrong
 
 ## 3. Get ready to publish
 - [ ] Jacob: create the second YouTube channel (name, picture, description) and give Claude its channel ID

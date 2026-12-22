@@ -61,6 +61,10 @@ Overused so far:
 ## Length
 The ten scripts run 191 to 208 words. The last word ends between 50.1 and 58.4 seconds (from each `words.json`).
 
+The last word plus 2.5 seconds must stay under 60 seconds, so the last word must end before 57.4 seconds.
+The picture runs on for 2.5 seconds after the voice. The sun video's last word ends at 58.4 seconds, and
+that video came out at 60.9 seconds: too long.
+
 ## No disclaimer labels
 Nothing like "not to scale" or "greatly enlarged" goes on screen. If something is not to scale, the script
 must not depend on its size or distance. Rewrite the line so it is true without a label.

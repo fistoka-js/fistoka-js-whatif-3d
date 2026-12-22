@@ -7,9 +7,33 @@ In the commands, `<slug>` is the show's folder name under `shows/`. Run them fro
 in a row. This shorter one (one full review, one last check) was used on the night of 22 Dec 2026.
 Jacob has not yet approved it as permanent.
 
+## One command
+
+**The engine has not yet made a real video.** So far it was only tested with a stand-in for Claude.
+It runs steps 1 to 12 below by itself. Claude does the writing, building and reviewing on the Max plan:
+
+`.\.venv\Scripts\python.exe -m pipeline.engine "<topic>"`
+
+- It stops with a plain message when something is wrong. Run the same command again to go on.
+- `--status <slug>` says how far a show is. `--dry-run` shows the steps and prompts and starts nothing.
+- **Make one topic at a time**, and change nothing else in the project folder meanwhile. While Claude works, the engine
+  watches the whole project. If a file of another show changes, it cannot tell who did it and stops (exit code 6).
+- `--from-step <name>` does that step and everything after it again. Every step before it must have finished, otherwise
+  the engine says which one is missing and does nothing. If that run stops, the message says whether to leave
+  `--from-step` out the next time or to keep it.
+- Before every review, the sound mix and the word DONE, it checks that the video was made from the scene and words as
+  they are now. If not, or if the video is gone, it renders again. If only a finished video is gone, it mixes again.
+- If you change the script, sources, direction, voice files or scene by hand, the same command names the file and
+  goes back to the first step that relied on it. A changed script gets a new fact check and a new voice.
+- If a file changed that a Claude step may not touch, the engine stops until you have looked at it. When it is
+  right as it is, add `--accept-changes` once.
+- The video ends up in the show's `out` folder as `<slug>-final.mp4` and `<slug>-final-phone.mp4`. When something is
+  done again, the old ones are kept as `<slug>-old-1.mp4` and `<slug>-old-1-phone.mp4` (then 2, 3 and so on).
+- Afterwards, add the video's row to the table in `tools/custom/script-rules.md`. The engine prints the two types.
+
 ## Steps
 
-1. **Topic and script.** About 200 words, 50 to 58 seconds. Save it as `shows/<slug>/script.txt`.
+1. **Topic and script.** About 200 words, 50 to 57 seconds. Save it as `shows/<slug>/script.txt`.
    List where the facts come from in `shows/<slug>/SOURCES.md`.
    Follow the writing rules in `tools/custom/script-rules.md`.
 2. **Fact check, before any voice is made.** A separate helper checks every claim and gives a source
