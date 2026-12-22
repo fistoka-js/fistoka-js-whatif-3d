@@ -927,7 +927,7 @@ Animatable with `set` (also usable as a starting value):
 
 ### layer_stack
 
-Stacked see-through slabs with name plates; they slide in, granules spread, layers shade and glow. Skin, rock layers.
+Stacked see-through slabs with name plates; they rise in, granules spread, layers shade and glow. Skin, rock layers.
 
 Floats: yes
 
@@ -940,7 +940,7 @@ Floats: yes
 
 Animatable with `set` (also usable as a starting value):
 
-- `reveal` 0..1, default 1: slabs slide in one by one (0 = none, 1 = all)
+- `reveal` 0..1, default 1: slabs rise in one by one (0 = none, 1 = all)
 - `granules` 0..1, default 0.3: granules: 0 = together, 1 = spread
 - `shade` 0..1, default 0: pigment and top layers: 0 = light, 1 = dark
 - `focus` -1..4, default -1: layer (0 = top) that brightens while others dim; -1 = none

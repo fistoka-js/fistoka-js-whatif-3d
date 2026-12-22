@@ -8,7 +8,7 @@ import { plateTexture } from './lib/bitmapText.js';
 
 export const meta = {
   name: 'layer_stack',
-  summary: 'Stacked see-through slabs with name plates; they slide in, granules spread, layers shade and glow. Skin, rock layers.',
+  summary: 'Stacked see-through slabs with name plates; they rise in, granules spread, layers shade and glow. Skin, rock layers.',
   tags: ['science', 'mechanism'],
   floats: true,
   params: {
@@ -18,7 +18,7 @@ export const meta = {
     crystal_layer: { type: 'int', min: -1, max: 4, default: 2, doc: 'layer with glowing crystal blocks (-1 = none)' },
   },
   animatable: {
-    reveal: { min: 0, max: 1, default: 1, doc: 'slabs slide in one by one (0 = none, 1 = all)' },
+    reveal: { min: 0, max: 1, default: 1, doc: 'slabs rise in one by one (0 = none, 1 = all)' },
     granules: { min: 0, max: 1, default: 0.3, doc: 'granules: 0 = together, 1 = spread' },
     shade: { min: 0, max: 1, default: 0, doc: 'pigment and top layers: 0 = light, 1 = dark' },
     focus: { min: -1, max: 4, default: -1, doc: 'layer (0 = top) that brightens while others dim; -1 = none' },
