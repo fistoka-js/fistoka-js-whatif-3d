@@ -71,12 +71,13 @@ const note = (kind, s, x, y, w, h) => { const m = g.getTransform(), xs = [], ys 
 const ink = (s, x, y, px, col, al, a) => { g.globalAlpha = clamp(a); g.font = FONT(px); g.textAlign = al; g.lineJoin = 'round'; g.lineWidth = px * .2; g.strokeStyle = 'rgba(0,10,30,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.globalAlpha = 1;
   const m = g.measureText(s), sw = px * .1; return [x - m.actualBoundingBoxLeft - sw, y - m.actualBoundingBoxAscent - sw, m.actualBoundingBoxLeft + m.actualBoundingBoxRight + 2 * sw, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + 2 * sw]; };
 const seen = a => a >= .1;   // near-invisible items (fading in/out) are not checked
+let asked = {}; const ask = (s, a) => { asked[s] = Math.max(asked[s] ?? 0, clamp(a)); };   // every text/label this frame wanted, with its opacity (0 too)
 // a drawn line, noted as small boxes along it (one big box would flag everything inside a ring or beside a diagonal); r = half width
 const trace = (kind, s, pts, r) => { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.ceil(Math.hypot(bx - ax, by - ay) / 16) || 1;
   for (let j = 0; j <= n; j++) note(kind, s, mix(ax, bx, j / n) - r, mix(ay, by, j / n) - r, 2 * r, 2 * r); } };
-export const text = (s, x, y, px, col = '#ffffff', al = 'center', a = 1) => { if (a <= 0) return; const b = ink(s, x, y, px, col, al, a); if (seen(a)) note('text', s, ...b); };
+export const text = (s, x, y, px, col = '#ffffff', al = 'center', a = 1) => { ask(s, a); if (a <= 0) return; const b = ink(s, x, y, px, col, al, a); if (seen(a)) note('text', s, ...b); };
 // anchor: [x, y] in pixels or [x, y, z] in the 3D world; a dot is drawn at the anchor end of the leader line
-export function label(s, tx, ty, al = 'center', anchor = null, col = '#ffffff', a = 1) { if (a <= 0) return; g.globalAlpha = clamp(a);
+export function label(s, tx, ty, al = 'center', anchor = null, col = '#ffffff', a = 1) { ask(s, a); if (a <= 0) return; g.globalAlpha = clamp(a);
   if (anchor) { const [x, y] = anchor.length === 3 ? proj(...anchor) : anchor; g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.moveTo(tx + (al === 'left' ? 10 : -10), ty + 14); g.lineTo(x, y); g.stroke(); g.fillStyle = col; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); }
   g.font = FONT(50); const tw = g.measureText(s).width, x0 = al === 'left' ? tx : al === 'right' ? tx - tw : tx - tw / 2;
   g.fillStyle = 'rgba(4,10,26,.82)'; g.beginPath(); g.roundRect(x0 - 18, ty - 50, tw + 36, 68, 16); g.fill(); g.strokeStyle = col; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; ink(s, tx, ty, 50, col, al, a);
@@ -84,7 +85,7 @@ export function label(s, tx, ty, al = 'center', anchor = null, col = '#ffffff', 
 export function circle(x, y, r, col = '#ffffff', a = 1, w = 4, dash = []) { if (a <= 0) return; g.save(); g.globalAlpha = clamp(a); g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = 6; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
   const id = mark(x, y); if (seen(a)) trace('circle', id,Array.from({ length: 49 }, (_, i) => [x + r * Math.cos(i / 48 * TAU), y + r * Math.sin(i / 48 * TAU)]), w / 2); g.restore(); }
 // bar from x0 to x1 at height y that grows in over the first 60% of a, with its text above
-export function measure(x0, x1, y, s, a = 1) { if (a <= 0) return; const w = (x1 - x0) * ss(0, .6, a), xm = (x0 + x1) / 2; g.save();
+export function measure(x0, x1, y, s, a = 1) { ask(s, a); if (a <= 0) return;const w = (x1 - x0) * ss(0, .6, a), xm = (x0 + x1) / 2; g.save();
   g.globalAlpha = clamp(a); g.strokeStyle = '#fff'; g.lineWidth = 6; g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 8;
   g.beginPath(); g.moveTo(xm - w / 2, y); g.lineTo(xm + w / 2, y); for (const x of [xm - w / 2, xm + w / 2]) { g.moveTo(x, y - 26); g.lineTo(x, y + 26); } g.stroke(); g.restore();
   if (seen(a)) note('measure', s, xm - w / 2 - 3, y - 26, w + 6, 52);
@@ -119,6 +120,9 @@ export function run({ duration, shots = [], events = [], draw3D, overlay = () =>
     window.__alive(t);
     g.drawImage(renderer.domElement, 0, 0, W, H);
     g.save(); overlay(t); g.restore(); captions(t); window.__rects = rects; };
+  // the words of one frame { text: opacity }, with every 3D render (also the scene's own) skipped; matrices are updated because overlays may place words by them
+  window.__words = t => { asked = {}; const r = renderer.render; renderer.render = () => {};
+    try { draw3D(t).updateMatrixWorld(); cam.updateMatrixWorld(); g.save(); overlay(t); g.restore(); } finally { renderer.render = r; } return asked; };
   window.__grab = (t, q = .93) => { window.__draw(t); const s = out.toDataURL('image/jpeg', q).slice(23); window.__alive(t); return s; };
   window.__meta = { duration, shots: shots.map(([id, start], i, a) => ({ id, start, end: a[i + 1]?.[1] ?? duration })), events: events.map(([t, sfx, why]) => ({ t, sfx, why })) };
   try { window.__selfCheck = [].concat(selfCheck() || []).flat().map(String); } catch (e) { window.__selfCheck = ['selfCheck threw: ' + e.message]; }

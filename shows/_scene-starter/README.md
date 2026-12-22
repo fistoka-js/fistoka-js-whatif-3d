@@ -23,6 +23,19 @@ captions unchanged for over 0.8 s; first and last frame clearly different; page 
 event sound with no file in assets/sfx; a missed `expect`. Arrows, circles and the measure bar drawn with the helpers
 count too (against text, labels, captions and the safe area, not against each other).
 
+Every video frame (30 a second) of every `text` and `label` is also checked, so each word must be readable. "Fully visible" is opacity 0.9 or more:
+- Never readable: opacity stays under 0.5 for the whole video (also 0 all the time). Check fails.
+- Too short: fully visible for under 0.8 s in one appearance. `WARNING`, check does not fail.
+- Blinks: gone, then back within 2 s. `WARNING`, check does not fail.
+
+Look at a still for each `WARNING`: the times are measured, whether it hurts is your call. The same text drawn twice at once counts as one.
+Every other text is checked on its own, except a counter: texts that differ only in their numbers count as one when one replaces the other
+on the very next frame and the two are never asked for in the same frame (a `text`, `label` or `measure` call at opacity 0 still asks).
+A leading minus ("-5", "−5") is part of the number. A label your scene skips with an `if` is seen only by `expect`.
+Accepted limit: if an `if` swaps STEP 1 for STEP 2 with no gap, they count as one counter. Fade with opacity instead.
+Accepted limit: two counters with the same unit on screen at once count as one, so a faint second one is missed.
+This word check runs `draw3D` and `overlay` for every frame but skips every `renderer.render` call, so words must not depend on what is drawn.
+
 ## Word times, expect, grows
 Times come from the spoken words, so a scene survives re-voicing. They work at the top of scene.js. Case and punctuation
 are ignored; an unknown word or phrase is an error.
@@ -33,6 +46,8 @@ const height = t => ss(rise, done, t);                              // may only 
 run({ duration: DUR, draw3D, expect: [['HEART', at('heart') + .5]], // the label (or text) HEART must be on screen then
   selfCheck: () => grows('height', height, rise, DUR) });           // several: [...grows(a), ...grows(b)]
 ```
+Check cannot notice by itself that something shrinks: each thing that may only grow needs its own `grows` line, over all the time it is
+on screen, given the size that is really drawn (after every factor), not only the curve behind it. It tests 30 times a second.
 
 ## Example scene: shows/<slug>/scene/scene.js
 ```js

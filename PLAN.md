@@ -1,12 +1,21 @@
 # PLAN (written 2026-11-11 by Fable; path to the automated channel added 2026-11-30; music, writing and voice added 2026-12-01; updated 19 Dec)
 
+## Main route from 22 Dec 2026 (read this before anything below)
+
+- Jacob approved a new style on 22 Dec: **one custom 3D scene per topic**, made in Claude Code on this PC, with no paid API. The to-do list is [NEXT-STEPS.md](NEXT-STEPS.md). The recipe is [docs/CUSTOM-SCENES.md](docs/CUSTOM-SCENES.md). Tools are in `tools/custom/`, the shared starter in `shows/_scene-starter/`, reusable pieces in `shows/_parts/`.
+- **The old prop pipeline is retired as the main route.** The rest of this file is kept as history. "Retired route" marks what no longer applies.
+- **Still used from the old pipeline:** the voice step (`pipeline/voice.py`, run by `tools/custom/revoice.py`) with its word timings, and the sound mix of voice, music and sound effects (`pipeline/mix.py`, run by `tools/custom/mix.sh`).
+- **Captions:** the new route draws its own (`shows/_scene-starter/stage.js`), timed by those word timings.
+- **Upload:** `pipeline/upload.py` is kept for later. Nothing in `tools/custom/` calls it.
+- **Changed since the 19 Dec block below:** `main` was pushed on 22 Dec (NEXT-STEPS.md), and the Kokoro voice and polish work is committed, both off by default (`d95dd52`).
+
 Read this first. Then `STATUS.md` (its text says 15 Dec 2026; git shows its last commit on 17 Dec). The "Where things stand" section below starts with a 19 Dec block. Under it is the 30 Nov check, with an overnight block of 15 Dec; its "(1 Dec: ...)" notes say what changed by 1 Dec. Older lines that 19 Dec replaced are marked "superseded".
 
 ## The goal (from Jacob's decisions, not invented here)
 
 - **3D Shorts are the main video type** (29 Oct). They are tested on **their own second YouTube channel**, next to the Pexels channel "Curious Cortex", as a two-channel test (30 Oct).
 - **The channel runs by itself.** It should script, make and post faceless videos automatically and earn from views. The budget is about **US$30 a month** in total (16 Nov). YouTube comes first. Instagram and Facebook Reels come later and get the same file. TikTok pays nothing in Canada, so it is for audience only and comes last (`claude/alternatives-analysis-2026-11-16.md` in the Claude Project).
-- **Quality bar:** chameleon-level videos, where one mechanism changes on the spoken words and is not a slideshow. Fully automatic runs only make topics the kit can really show. Other topics go to `queue/needs-props/`, and their props are built in regular Claude Code sessions (DECISIONS-FOR-JACOB.md item 7c).
+- **Quality bar:** chameleon-level videos, where one mechanism changes on the spoken words and is not a slideshow. Fully automatic runs only make topics the kit can really show. Other topics go to `queue/needs-props/`, and their props are built in regular Claude Code sessions (DECISIONS-FOR-JACOB.md item 7c). (Retired route: the kit-only topics, `queue/needs-props/` and prop sessions.)
 - **Later:** long-form videos from the same engine, once Shorts run with no one touching them. Long-form is where views pay meaningfully.
 
 ## Where things stand
@@ -60,7 +69,7 @@ Read this first. Then `STATUS.md` (its text says 15 Dec 2026; git shows its last
 
 ## Path to the automated channel (in order)
 
-Each phase needs the one before it unless it says otherwise. Order agreed 1 Dec: A, then B1 (music), then B2 (writing), then B3 (sign-off). Voice is later. "Jacob" means only Jacob can do it: pushes, paid calls, accounts, secrets and uploads.
+Each phase needs the one before it unless it says otherwise. Order agreed 1 Dec: A, then B1 (music), then B2 (writing), then B3 (sign-off). Voice is later. "Jacob" means only Jacob can do it: pushes, paid calls, accounts, secrets and uploads. (22 Dec: this phase order is replaced by [NEXT-STEPS.md](NEXT-STEPS.md).)
 
 ### Phase A: tidy up (free, Claude Code, about one session), DONE 1 Dec
 1. Bring `STATUS.md` up to date with 18 to 30 Nov: storyboard, critic, new environments and props, the restored round 3 samples, and the ice and desert runs.
@@ -73,6 +82,8 @@ Each phase needs the one before it unless it says otherwise. Order agreed 1 Dec:
 ### Phase B1: music (PRIORITY, Jacob 1 Dec; starts right after Phase A)
 **Status 19 Dec (from `git log` and the files):** steps 1 and 2 are done locally (`be3c780`, 1 Dec): 15 ledgered tracks, a mood-matched pick that avoids the last track, and a start point per track; 5 tracks are marked unusable: 4 were switched off by Jacob as too dark (1 and 2 Dec, `7a07a03`, `ecda1b0`), and 1 (`laniakea.mp3`) was already unusable at `be3c780` with no reason recorded. Still open: Jacob's confirmation of which files are Audio Library (the ledger says "inferred ... owner has not confirmed"), step 3 (GitHub route, Q7) and whether Jacob approved the level by ear (no file says so; unknown). The text below is the original 1 Dec plan; "Today" means 1 Dec.
 
+**22 Dec:** the music files and the mix are still used (`tools/custom/mix.sh`), and confirming the Audio Library source is still open (NEXT-STEPS.md, section 3). The pick by the runner and the GitHub route are retired route.
+
 Today the 3D videos have sound effects only. `pipeline/mix.py` already mixes a music bed (19 dB under the voice, 1 s fade in, 2 s fade out) when the runner finds a track listed in `assets/music/LEDGER.csv`. What is missing:
 1. **Tracks.** Reuse the YouTube Audio Library tracks Jacob already downloaded for the Pexels repo (`music/` there, with measured `start_at`, `gain_db` and mood tags in `music/tracks.yaml`). Only Audio Library tracks, never the Pixabay-looking files (DECISIONS item 4). **Jacob confirms which files are Audio Library**, and each gets one ledger row. Leave out tracks that `tracks.yaml` marks `unusable`.
 2. **Pick by mood, not by name.** The runner now picks "by a fixed choice from the slug". Instead:
@@ -84,7 +95,7 @@ Today the 3D videos have sound effects only. `pipeline/mix.py` already mixes a m
 4. **Listen.** Remix the three round 3 samples (volcano, earth, battery) with music and no other changes. Jacob listens for track choice, level under the voice and a clean start and end. A track shorter than the video loops with a hard cut (KNOWN-PROBLEMS), so check the track lengths too.
 - Done when: every new video gets a mood-matched, ledgered track locally, Jacob approves the level by ear, and the GitHub route is decided. The route is built in Phase D.
 
-### Phase B2: better writing (hooks and endings; Jacob 1 Dec)
+### Phase B2: better writing (hooks and endings; Jacob 1 Dec) — retired route (done 2 Dec; new scripts follow `tools/custom/script-rules.md`)
 The script prompt (`pipeline/prompts/script_system.md`) came from the Pexels pipeline. All later tuning went into the pictures. Two concrete weaknesses compared with the research below:
 - **The hook is answered too early.** The prompt's own example settles the belief in sentence 2 ("That's the thing, they actually don't."), and step 2 ("Here is what really happens") follows right after. That closes the viewer's question in the first seconds.
 - **The ending is a new question,** not the payoff of the first one.
@@ -102,7 +113,7 @@ Steps:
 - DONE 2 Dec (e21b7f6; Jacob compared the three scripts and prefers the new ones).
 - Done when: Jacob prefers the new scripts. Real proof comes later, from YouTube's "viewed vs. swiped away" and retention numbers once the channel is live (Phase F).
 
-### Phase B3: quality sign-off in free files mode (Jacob watches)
+### Phase B3: quality sign-off in free files mode (Jacob watches) — retired route
 Needs B1 and B2.
 1. Run 3 to 5 new topics end to end (`pipeline.run --llm files --no-upload`) with music, the new script rules, the storyboard and the critic on, and with no hand edits. **This is a proposal; Jacob sets the number.**
 2. Jacob watches each one and adds standing notes to `critic_rubric_notes.md` (pictures) or `script_notes.md` (words). Fix the prompts or props only for problems that come up more than once.
@@ -122,15 +133,16 @@ Not part of Phase B. Kept on the list:
 - Edge TTS's missing commercial licence.
 Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 - **Status 19 Dec:** the committed voice is Edge TTS `en-US-AndrewNeural` (`pipeline/voice.py` at HEAD; `4c63752`, 3 Dec, undid an earlier Kokoro switch). Another session has uncommitted Kokoro and "polish" work (see the 19 Dec block above); this file does not call it done. The Kokoro comparison sample is therefore partly addressed in code but nothing is decided. The Edge licence risk stays.
+- **22 Dec:** still applies. The next step is testing Azure's Andrew voice with a paid-tier account (NEXT-STEPS.md, section 3).
 
-### Phase C: one paid API run (Jacob runs it) — not started on 19 Dec
+### Phase C: one paid API run (Jacob runs it) — not started on 19 Dec — retired route
 (The cost estimate in step 1 does not yet include the preview step's extra judge calls, see Risks.)
 1. Prepare the single command and a cost estimate that includes the critic (DECISIONS items 7 and 7a, still to do). Jacob runs it at the `!` prompt. Still open on 15 Dec: the real cost and time run needs Jacob. Note: `c8ad144` changed the last storyboard repair. If the board passed the code check and has no central gap, the run carries on with the reviewer's open problems as notes instead of failing.
 2. Measure the real cost per call from `writer.json` and the critic's cost lines. Compare it with files mode on the same topic.
 3. Optional, prepared but not run: Haiku for the script and fact check with Sonnet for the show (7a option b), and Haiku for everything (7a option c).
 - Done when: there is a measured cost per video, and Jacob has chosen a model mix that fits the $30 budget (see "Money").
 
-### Phase D: first real GitHub run, with no upload (Jacob pushes and sets a secret) — not started on 19 Dec
+### Phase D: first real GitHub run, with no upload (Jacob pushes and sets a secret) — not started on 19 Dec — retired route
 (`d1fc22e` changed `.github/workflows/produce.yml` by one comment line only: it now says exit code 7 (a topic failed the picture critic, even if another video was made) turns the run red; no logic changed. The 60-minute timeout must now also cover the preview step.)
 1. Before the run, make the workflow changes:
    - Commit `shows/<slug>/` back to the repo (item 7b), but never `out/` or music.
@@ -141,12 +153,14 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 - Done when: one green run, a video as good as a local one, and measured minutes. A public repo gets 4-vCPU runners with free, unlimited minutes. A private one gets 2 vCPU and about 2,000 minutes a month.
 
 ### Phase E: the channel and the first upload (Jacob) — not started on 19 Dec
+**22 Dec:** still applies: create the channel, set `channel_id`, check the guard, upload privately. The GitHub workflow parts (the `YOUTUBE_TOKEN_B64` secret, "Run the workflow", "uploaded from GitHub") are retired route.
 1. Create the second channel and pick its name. The Pexels channel is also being renamed, so choose both names together.
 2. Follow `docs/CHANNEL_SETUP.md` steps 3 to 6: log in, set `channel_id`, check the guard, add the `YOUTUBE_TOKEN_B64` secret, and set the Google consent screen to "In production" so the login does not expire every 7 days.
 3. Run the workflow with upload on, then publish the private video by hand.
 - Done when: a video uploaded from GitHub sits privately on the right channel.
 
 ### Phase F: hands-off running — not started on 19 Dec
+**22 Dec:** the goal still applies in a new form: Claude starts videos on a schedule on this PC, and Jacob approves before anything goes public (NEXT-STEPS.md, section 5). The GitHub `cron`, the topic suggester for the catalogue, the missing props and the critic checks below are retired route.
 1. **Schedule:** add a `cron` to `produce.yml` at the cadence Jacob chooses (Q4). Keep it away from the Pexels run times, and keep the no-push-on-run-morning rule.
 2. **Publishing:** keep private uploads with manual publishing, or switch to scheduled public publishing (Q3). Truly hands-off needs the second option. It is also the riskiest one, because nobody looks at a video before viewers do.
 3. **Topic supply:** port the Pexels repo's queue-low warning and its topic suggester (a GitHub issue with checkboxes, then an "add-to-queue" label). Ask it for topics the catalogue can show.
@@ -161,6 +175,8 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 
 ## Open questions for Jacob
 
+**22 Dec:** Q1, Q4, Q5 and Q6 are still open (in Q6, paid writer calls are retired route). Q2 was the bar for Phase B (retired route). Q3: NEXT-STEPS.md has Jacob approving before anything goes public. Q7: the GitHub music route is retired route; which tracks are Audio Library is still open.
+
 - **Q1.** The repo is public, but your 13 Nov answer was "stay private". Was that on purpose? Public means free 4-vCPU runners, but music and secrets must never be committed. If it should be private, switch it back in Settings.
   - Answer (Jacob, 2 Dec): prefers private; public is acceptable. Not changed yet: Jacob switches it. Claude works on the local folder, so privacy does not limit it.
 - **Q2.** What is the quality bar for Phase B (how many fresh topics in a row, publishable as they are)?
@@ -174,6 +190,8 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 
 ## Risks
 
+**22 Dec:** the cost, preview step, GitHub time and prompt tuning risks are retired route. Platform policy, the Edge licence, low memory and music licensing still apply.
+
 - **No real cost number yet** (no paid run; the pipeline now records it, so the first paid run gives it), and the critic makes the cost bigger. If Sonnet with the critic ends up well above the estimate, the budget forces Haiku (weaker shows) or fewer critic repairs.
 - **Preview step cost (19 Dec):** every video now pays at least two judge calls (preview and critic); the preview alone can use up to 3 judge calls and 2 repair calls (`docs/PIPELINE.md`). The cost figures in `docs/WRITER.md` and this file were made before it, so they are too low by an amount that is unknown. The step has not run on a real show.
 - **GitHub time:** a critic repair re-renders the whole video, so the worst case is 3 renders in one job. It is untested against the 60-minute limit.
@@ -184,6 +202,8 @@ Pick it up before monetisation matters, or earlier if Jacob hears a problem.
 - **Music licensing:** only Audio Library tracks with a ledger line, and never in a public repo.
 
 ## Small leftovers (not blocking the path)
+
+**22 Dec:** items about the critic, story rules, preview step, prop-made shows (hail, chameleon rebuild) and task 9 docs are retired route. The rest stay listed.
 
 - OPEN (15 Dec, from `OVERNIGHT.md`): decide what to do about story.stillness and "sentence has no visible change" errors (Jacob); fix the stale "Picture check (QA): warn" loudness line in `review.md`; check the bubbles "balance" shot arrow that runs off the right edge.
 - OPEN (19 Dec): `settings.yaml`, `README.md`, `docs/WRITER.md` and `docs/KNOWN-PROBLEMS.md` do not yet mention the preview step (a search for "preview" found nothing in them), nor the preview's extra judge-call cost.

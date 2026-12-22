@@ -11,6 +11,7 @@ Jacob has not yet approved it as permanent.
 
 1. **Topic and script.** About 200 words, 50 to 58 seconds. Save it as `shows/<slug>/script.txt`.
    List where the facts come from in `shows/<slug>/SOURCES.md`.
+   Follow the writing rules in `tools/custom/script-rules.md`.
 2. **Fact check, before any voice is made.** A separate helper checks every claim and gives a source
    for each. On 22 Dec it changed all six scripts it checked. Two examples:
    - Sun: "18 million km off its path" was really the distance flown.
@@ -18,6 +19,7 @@ Jacob has not yet approved it as permanent.
 3. **Voice.** Free Edge voice. If it returns no audio, run it again.
    `.\.venv\Scripts\python.exe tools/custom/revoice.py <slug>`
 4. **Build the scene.** Give the builder `tools/custom/build-brief.md` plus a short direction for the topic.
+   Ready-made pieces (eye, volcano, cloud, sea, arm and more) are in `shows/_parts/`; see its README.
 5. **Check, render, pull frames** (see `shows/_scene-starter/README.md`):
    `node shows/_scene-starter/render.mjs <slug> check`
    `node shows/_scene-starter/render.mjs <slug> video`

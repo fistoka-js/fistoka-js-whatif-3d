@@ -1,8 +1,14 @@
 # STATUS
 
-Last updated: 2026-12-15 (overnight work of 14-15 Dec, up to commit `781fbd5`; the sections below the first block still describe 1-2 Dec unless marked). Task numbers match PLAN.md. The master plan is PLAN.md, section "Path to the automated channel".
+## Main route from 22 Dec 2026 (read this first)
 
-## Where work stopped (read this first)
+- Jacob approved a new style on 22 Dec: **one custom 3D scene per topic**, made in Claude Code on this PC, with no paid API. **What to do next: [NEXT-STEPS.md](NEXT-STEPS.md).** How to make a video: [docs/CUSTOM-SCENES.md](docs/CUSTOM-SCENES.md).
+- **The old prop pipeline is retired as the main route.** Its voice step (with word timings) and sound mix are still used (`tools/custom/revoice.py`, `tools/custom/mix.sh`). Captions are now drawn by `shows/_scene-starter/stage.js`. The upload code (`pipeline/upload.py`) is kept for later and nothing in `tools/custom/` calls it.
+- Everything below is older history. "Retired route" marks what no longer applies.
+
+Older update: 2026-12-15 (overnight work of 14-15 Dec, up to commit `781fbd5`; the sections below the first block still describe 1-2 Dec unless marked). Task numbers match PLAN.md. The master plan is PLAN.md, section "Path to the automated channel".
+
+## Where work stopped on 15 Dec (retired route)
 Sources for this block: `git log`, `git status -sb`, `OVERNIGHT.md` (the night's log), `kit/catalog.json` (counts), and Jacob's chat message for the to-do list. Checked 15 Dec 2026.
 
 ### Repairs and cost work (15 Dec, daytime; newer than the overnight block below)
@@ -37,7 +43,7 @@ Decisions taken overnight without Jacob (he can overturn any of them):
 Fixed (cause):
 - The stale "Picture check (QA): warn" line with -20.1 LUFS in `review.md` came from the writer's picture check measuring an old video on disk. The writer now passes `--no-video` (`pipeline/writer.py` run_qa), so new `review.md` files show the right result. Old `review.md` files (e.g. the thermometer remake) still show the stale line.
 
-Still open:
+Still open (retired route):
 - story.stillness (13 shows) and "sentence has no visible change" (12) are now the top remaining first-try error cause (33 errors counted over 22 non-copy shows after the fix). Left for Jacob to decide.
 - A repair can undo an earlier round's fix (thermometer S17). Repair prompts now list earlier fixes (`c8ad144`), but this is not proven fixed.
 - The bubbles "balance" shot has an orange arrow head off the right edge (x 575 of 540): a real cut-off arrow that the new QA check found (OVERNIGHT.md).
@@ -54,7 +60,7 @@ Measured numbers:
 - Untracked or changed but not ours to commit (`git status -s`, 15 Dec, before this edit): `HANDOFF.md`, `OVERNIGHT.md`, `shows/hail-v2/`, `shows/how-can-hail-form-on-a-warm-day/` (Jacob's), a changed `queue/music-last.json`, and the test videos `shows/how-does-a-thermometer-know-the/` and `shows/why-are-bubbles-round/` (left uncommitted on purpose). STATUS.md and PLAN.md show as changed too (this edit).
 
 ### Older notes (1-2 Dec), partly superseded
-- Phase B2 is done (2 Dec: Jacob prefers the new scripts). **Next is PLAN.md Phase B3.** Phase B is the quality sign-off in free files mode: new topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
+- Phase B2 is done (2 Dec: Jacob prefers the new scripts). **Next is PLAN.md Phase B3.** (Retired route: see NEXT-STEPS.md.) Phase B is the quality sign-off in free files mode: new topics run end to end with the storyboard and critic on, Jacob watches, and his notes go into `pipeline/prompts/critic_rubric_notes.md`.
 - **B3 was paused (2 Dec, Jacob); whether it is still paused is unknown (Jacob's 14-15 Dec to-do list did not mention it).** One topic tried (hail), three versions. Jacob: version 2 (`shows/hail-v2`, local only) is clearly better than version 3, including the first 15 seconds and the hair dryer's placement and background (the new `hair_dryer` prop itself is good). Version 3 got no accepted critic repair. No more videos for now (weekly usage limit).
 - Phase A is done (step 1: this file; step 2: README counts, KNOWN-PROBLEMS, the note under DECISIONS item 9; step 3: the critic cost estimate in `docs/WRITER.md`; step 4, the pending-topic swap: five old topics moved to `queue/samples/`, and Jacob picked five new ones, now in `queue/pending/` with the Sun topic, 6 pending). Steps come as separate commits. Check `git log` for them.
 - The writer now has a storyboard step and a picture critic (sections below). Neither has been tried with a real paid model. Only files mode (a Claude Code session answers the prompts) has been used.
@@ -62,7 +68,7 @@ Measured numbers:
 - SUPERSEDED (see the 15 Dec "Not pushed" line above; `git status -sb` is the source): pushed: `origin/main` is at `0084564`. `1e6cf21` (critic notes, second desert run), `8e25ec8` (PLAN.md) and the later Phase A commits are local only; check `git status -sb`. GitHub repo: `fistoka-js/fistoka-js-whatif-3d`. Every push needs a new yes from Jacob.
 - The approved chameleon video for side-by-side comparison: `E:\Youtube Project\youtube-3d-pipeline\kit\render\chameleon-1080-stage2-final.mp4` (61 s, 1080x1920, Andrew +12% voice at about -32 LUFS). Read only; never write in that folder.
 
-## Jacob's priority order (13 Nov)
+## Jacob's priority order (13 Nov; items 2-5 are retired route)
 1. Keep this file up to date.
 2. Finish round 2 until the chameleon rebuilt in the new kit is about as good as the approved video (stills and frame grids side by side, and measure voice and loudness). This comes before extra props.
 3. DONE 17 Nov: three new sample videos on different topics, each made by the pipeline from a one-line topic. They were redone later (see "Sample videos").
@@ -154,6 +160,9 @@ In `E:\Youtube Project\whatif-3d\shows\`.
 - Wire prop (`39b78fe`, 17 Nov): `kit/props/wire.js`, a cable between two points with a `lift` bend, a floor clamp, end caps, an animatable `current` that sends charge dots along it, recolouring and labels at the middle. Auto-framing includes the lift. The circuit facts (battery 0.79 x its size tall to the cap top, bulb exactly its size, filament 0.65 x) live in the per-prop `notes` (for example `kit/props/battery.js`). `tests/part3b.test.mjs` checks them against the real props and `tests/py/test_prompt_rules.py` checks the prompt side. Leftovers are in `docs/KNOWN-PROBLEMS.md`.
 
 ## Not done
+
+**22 Dec:** still open: the public or private question; no second channel, no `channel_id`, no upload, nothing on Instagram or Facebook; scheduling (now on this PC, with Jacob approving); confirming the music source. Retired route: Phases B to D, the paid API run, everything about GitHub workflow runs, and the prop-pipeline leftovers below.
+
 - The repo public or private question (PLAN.md Q1) is still open: Jacob has not answered.
 - Phase B onward (PLAN.md): the quality sign-off, one paid API run, scheduling, publishing, and the rest of Phases C to G.
 - Never run for real (details in PLAN.md, "Never run for real"): no paid API call, `produce.yml` and `render-test.yml` have never run on GitHub, no upload (the second channel does not exist and `channel_id` is empty), nobody has listened to the sound effects.
@@ -171,6 +180,9 @@ The list lives in `docs/KNOWN-PROBLEMS.md` (grouped: writer, engine and props, p
 - Removed from `docs/KNOWN-PROBLEMS.md` on 1 Dec as fixed: both repos only on this PC (pushed 13 Nov, `DECISIONS-FOR-JACOB.md` items 1 and 2; `git remote -v` shows the `origin` for this repo); the `qa.mjs` crash counted as a normal step (`44dfb5d`: `run.py` now fails the step when no new `qa.json` is written); floating props sinking into the ground (`061d965`, 12 Nov: `show_system.md` tells the writer to lift `[floats]` props); plain rocks (`318f01b`, new rock prop). Reworded: the picture-check wait on low memory (retry added in `44dfb5d`). The old 2-chunk render test line was a duplicate marked superseded, so it was dropped with no fix commit.
 
 ## How to continue
+
+Now: read [NEXT-STEPS.md](NEXT-STEPS.md) and [docs/CUSTOM-SCENES.md](docs/CUSTOM-SCENES.md). The paragraph below is the 15 Dec instruction (retired route).
+
 First read the "Overnight 14-15 Dec 2026" block at the top and `OVERNIGHT.md` (check whether the bubbles remake finished). Then say: "Read STATUS.md and PLAN.md. Phase B of PLAN.md is next: quality sign-off in free files mode. Phase A is done: `queue/pending/` holds 6 topics (the Sun one and five that Jacob picked). Jacob sets the number of topics and watches each one. Do not run anything paid. Pushes need a new yes from Jacob each time."
 
 ## History

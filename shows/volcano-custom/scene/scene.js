@@ -326,7 +326,7 @@ function overlay(t) {
   const id = shotAt(t);
   if (id === 'melt') { label('MAGMA', 540, 330, 'center', null, HOT, f(t, 9.2, 9.95, .15)); }
   if (id === 'rise') { label('SOLID ROCK', 90, 330, 'left', null, '#ffffff', f(t, 10.7, 12.3)); label('MAGMA CHAMBER', 540, 330, 'center', [.0, -4.4, 0], HOT, f(t, 13.55, 14.25, .15)); }
-  if (id === 'gas') { label('GAS', 540, 330, 'center', null, GAS, f(t, 15.25, 17.2)); const a = f(t, 15.95, 17.3), k = 60 * (1 - ss(15.95, 16.9, t)); if (a > 0) { arrow(60 - k, 800, 235 - k, 800, GAS, a); arrow(1020 + k, 800, 845 + k, 800, GAS, a); arrow(540, 390 - k, 540, 560 - k, GAS, a); arrow(540, 1330 + k, 540, 1160 + k, GAS, a); } label('NO BUBBLES', 540, 330, 'center', null, '#ffffff', f(t, 17.4, 18.7)); }
+  if (id === 'gas') { label('GAS', 540, 330, 'center', null, GAS, f(t, 15.25, 17.2)); const a = f(t, 15.95, 17.3), k = 60 * (1 - ss(15.95, 16.9, t)); if (a > 0) { arrow(60, 800, 235 - k, 800, GAS, a); arrow(1020, 800, 845 + k, 800, GAS, a); arrow(540, 390, 540, 560 - k, GAS, a); arrow(540, 1330, 540, 1160 + k, GAS, a); /* tails stay put, clear of edges, GAS and captions; tips push in */ } label('NO BUBBLES', 540, 330, 'center', null, '#ffffff', f(t, 17.4, 18.7)); }
   if (id === 'wide' && t > 20) { const y = curve(FRONT, t), [x, py] = proj(0, y, 0), k = 1 - ss(20.6, 22.35, t), L = 105 + 230 * k, a = f(t, 20.0, 22.72, .25); for (const s of [-1, 0, 1]) arrow(x + s * 105, py - 40 - L, x + s * 105, py - 40, '#ffffff', a); label('WEIGHT ABOVE', 540, 330, 'center', null, '#ffffff', a); }
   if (id === 'free') label('GAS BREAKS FREE', 540, 330, 'center', null, GAS, f(t, 23.4, 24.28, .15));
   if (id === 'fizz') label('SODA', 540, 330, 'center', null, HOT, f(t, 24.4, 25.7, .15));

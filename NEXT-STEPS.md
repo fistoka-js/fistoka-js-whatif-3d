@@ -1,6 +1,6 @@
 # Next steps for the new style
 
-Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene per topic, made in Claude Code on this PC, with no paid API. This list comes before the older phase order in PLAN.md until PLAN.md is updated (step 5).
+Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene per topic, made in Claude Code on this PC, with no paid API. This list replaces the older phase order in PLAN.md.
 "Jacob" marks what only Jacob can do. Everything else is Claude's.
 
 ## 1. Finish and save (now)
@@ -9,28 +9,30 @@ Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene 
 - [x] Shared starter (`shows/_scene-starter/`): faults fixed and starter extended
 - [x] Six scripts fact-checked and corrected
 - [x] dna, ocean, octopus, tan, sun and roman videos finished, with sound
-- [ ] Volcano: two arrows touch the screen edges, and one touches the GAS label for half a second at 16 s
+- [x] Volcano: arrows at 16 s moved clear of the screen edges and the GAS label
+- [ ] Labels fully visible for under half a second: chameleon ORANGE and RED, dna NEW, octopus IRON, BRAIN, DELIVER and BIG HEART, roman NEW CRYSTAL. Fix together with what Jacob notes when watching
+- [ ] Sun runs 60.9 s. Shorten it to under 60 s: a Short over one minute with an active music claim is blocked (`docs/YOUTUBE-RULES.md`)
 - [ ] Jacob: watch pupils, volcano, hail, chameleon, dna, ocean, octopus, tan, sun and roman with sound on, and note anything to change
-- [ ] Sort out the older uncommitted changes in the project (writer, voice, prompts) without losing any
-- [x] New style committed on this PC only: starter, scenes, scripts, sources, recipe, tools. No videos, voices or music
-- [ ] Jacob: yes or no to pushing it to GitHub. The repository is public, so everyone could see the scripts and scenes
+- [x] Older uncommitted changes (writer, voice, prompts) reviewed, tested and committed. Eleven old test shows, notes and scratch files stay on this PC only
+- [x] New style committed: starter, scenes, scripts, sources, recipe, tools. No videos, voices or music
+- [x] Pushed to GitHub with Jacob's yes (22 Dec 2026)
 
 ## 2. Make it repeatable
 - [x] Write one "make a video" recipe: `docs/CUSTOM-SCENES.md`
 - [ ] Jacob: approve the shorter review rule for videos (one full review and one last check, instead of two clean reviews in a row), then put it in the rules
-- [ ] Add automatic checks for mistakes reviewers kept finding: a label that vanished, things that shrink when they should grow, arrows over captions
-- [ ] Save reusable pieces from the four videos: eye, chameleon, volcano rock and lava, cloud, ice, bubbles, light rays
-- [ ] Script rules: every claim has a source, no absolute claims, a different opening and ending each time
+- [x] Automatic checks: labels that never show, are too short or blink; arrows over captions or labels. Shrinking is caught only where a scene has a `grows` line
+- [x] Reusable pieces saved in `shows/_parts/`: eye, chameleon, volcano, rock and lava, bubbles, cloud, hailstone, light ray, DNA, sea, arm
+- [x] Script rules: `tools/custom/script-rules.md`
 
 ## 3. Get ready to publish
 - [ ] Jacob: create the second YouTube channel (name, picture, description) and give Claude its channel ID
 - [ ] Jacob: open a paid-tier Azure account for the voice (about $0.50 a month for 30 videos)
 - [ ] Test Azure's Andrew: does it sound the same, and does it give word timings for the captions? Jacob approves it by ear
-- [ ] Switch on the "computer-generated voice" line in video descriptions (Microsoft requires telling viewers)
+- [x] "Computer-generated voice" line is in all ten descriptions (Microsoft requires telling viewers). `pipeline/upload.py` can add its own line: use only one of the two
 - [ ] Jacob: confirm the music files came from the YouTube Audio Library
-- [ ] Check YouTube's current rules on AI-made and mass-produced videos before the first upload
+- [x] YouTube's current rules checked: `docs/YOUTUBE-RULES.md`. From 1 Feb 2027 new channels need 1,000 subscribers and 20 million Shorts views in 90 days for ad money (10 million until then)
 - [ ] Re-voice the finished videos with the licensed voice
-- [ ] Write titles, descriptions and tags; pick the opening frame of each
+- [x] Titles, descriptions, tags and cover moments written: `docs/VIDEO-DETAILS.md` (each description says the voice is computer-generated)
 
 ## 4. First batch
 - [x] Six more topics, giving 10 videos with the first four
@@ -41,6 +43,6 @@ Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene 
 ## 5. Learn, then automate
 - [ ] After about 10 videos, look at where viewers swipe away and what they finish, and change the recipe to match
 - [ ] Compare with the Pexels channel
-- [ ] Update PLAN.md and STATUS.md: retire the old prop pipeline as the main route, keep its voice, sound mix, captions and upload parts
+- [x] Update PLAN.md and STATUS.md: retire the old prop pipeline as the main route, keep its voice, sound mix, captions and upload parts
 - [ ] Have Claude start videos on a schedule on this PC, with Jacob approving before anything goes public
 - [ ] Later: Instagram and Facebook Reels, then long videos

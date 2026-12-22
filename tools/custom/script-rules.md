@@ -1,0 +1,66 @@
+# Script rules for one custom-scene Short
+
+For whoever writes or fact-checks a script.
+
+## 1. Every claim has a source
+- Record each one in `shows/<slug>/SOURCES.md`: a heading such as
+  `# Fact sources (read through search results, 22 Dec 2026)`, then one line per claim:
+  `- Stronger updrafts hold bigger stones: Penn State METEO 3, https://courses.ems.psu.edu/meteo3/node/2029`
+- Say how you read it (opened the page, or only search results) and the date.
+- Own sums are marked `Own arithmetic:` with the numbers used.
+- Source will not open, or nothing found: write that it is not checked, or drop the claim. Never guess.
+  (chameleon records a page that "could not be opened"; hail records "Not found in a source yet".)
+- The fact check happens BEFORE any voice is made. A separate helper does it and adds what it changed.
+
+## 2. No absolute claims
+Avoid "every", "all", "never", "always", "nobody", "only" unless a source supports it and SOURCES.md says why.
+The SOURCES.md files do not keep earlier drafts, so this shows the wording used and the reason.
+
+| Show | Wording in the script | Reason recorded in SOURCES.md |
+|---|---|---|
+| ocean | "Rivers all over the Earth" | not "every river": some never reach the sea |
+| ocean | "helps keep the sea salty" | the early sea may already have been as salty |
+| dna | "At first" | the error rate is the one before checking |
+| octopus | "main job" | the gill hearts do another job too |
+| octopus | "may be why" | the reason for crawling stays a maybe |
+| tan | "most of the tan" | some darkening happens at once |
+| tan | "being dealt with" | do not strengthen it to "repaired" |
+| roman | "within weeks" | two sources give different healing times |
+| roman | "may still be helping" | nobody was found to have measured growth today |
+
+Some absolutes remain in the ten scripts, for example "the pairs never change partners" (dna, explained in its
+SOURCES.md) and "nobody on Earth has any idea" (sun). Do not take them as permission.
+
+## 3. A different opening and ending each time
+Do not reuse the opening type, or the ending type, of any of the last three videos. "Last three" means the
+bottom three rows. Add a row for each new video. (The first ten were not written to this rule.)
+Rows follow writing order by batch; the order inside a batch was not recorded.
+
+Opening types: try this, sudden event, watch this, surprising fact, question, challenge.
+Ending types: flip ("not this, but that"), summing up, challenge, story finishes, open thought, question.
+
+| Show | Opening | Type | Ending | Type |
+|---|---|---|---|---|
+| pupils | "Walk from sunshine into a dark room, and a hole in your eye quietly grows." | try this | "Find a mirror, flick the light, and watch them fight." | challenge |
+| volcano | "Shake a bottle of soda, pull off the cap, and you have made a tiny volcano." | try this | "So a volcano does not erupt because it is full. It erupts because something took off the cap." | flip |
+| hail | "A lump of ice just fell out of a hot summer sky." | sudden event | "So summer heat does not stop hail. It powers the storm that makes it." | flip |
+| chameleon | "This chameleon is calm, and it looks green. Now watch what happens when a rival walks in." | watch this | "So a chameleon is not just copying the leaf behind it. It changes the spacing in its skin, mostly to show others how it feels." | flip |
+| dna | "Before one of your cells can become two, it has to copy a book written in only four letters." | surprising fact | "So both new cells get a full copy, and half of each is the original book." | summing up |
+| ocean | "Rivers all over the Earth are carrying salt to the sea right now." | surprising fact | "So a river is only passing through. The ocean is where the salt gets left." | summing up |
+| octopus | "Three hearts are beating inside this octopus, and its blood is blue." | surprising fact | "So next time you see one creeping over the rocks, it is not being lazy. It is saving its breath." | flip |
+| tan | "You leave the beach, and the damage is already done." | sudden event | "A tan is not a sign of healthy skin. It is your skin putting up umbrellas after the storm." | flip |
+| sun | "The Sun just vanished." | sudden event | "The light comes on, and eight minutes later, daylight is back." | story finishes |
+| roman | "Waves have been hitting this Roman harbour wall for two thousand years." | surprising fact | "And after two thousand years of storms, the sea may still be helping to build it." | open thought |
+
+Overused so far:
+- Flip endings: 5 of 10.
+- Surprising-fact openings: 4 of 10. Sudden-event openings: 3 of 10.
+- A closing part that starts with "So": 6 of 10 as quoted above (pupils also has "So" just before its last line).
+- No script has opened or ended with a question.
+
+## Length
+The ten scripts run 191 to 208 words. The last word ends between 50.1 and 58.4 seconds (from each `words.json`).
+
+## No disclaimer labels
+Nothing like "not to scale" or "greatly enlarged" goes on screen. If something is not to scale, the script
+must not depend on its size or distance. Rewrite the line so it is true without a label.

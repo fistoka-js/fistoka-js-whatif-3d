@@ -11,6 +11,7 @@ The owner saw shows/pupils-custom/out/pupils-custom-final.mp4 and called its qua
 Rules
 - Repo: E:\Youtube Project\whatif-3d . Work ONLY in your show folder. script.txt, voice.mp3, words.json, timing.txt and SOURCES.md are fixed. Do not change shows/_scene-starter/, another show or anything else: other helpers are building other shows right now. If the starter has a fault, work around it in your scene and report it.
 - No downloads, paid calls, uploads or commits. Never read keys or tokens. Everything is made in code (three.js 0.160 and its add-ons in node_modules).
+- Look in shows/_parts/README.md first: ready-made pieces (eye, chameleon, volcano, lava, bubbles, cloud, hailstone, light ray, DNA, sea, arm) to copy into your scene folder.
 - Start with shows/_scene-starter/README.md, and run everything through shows/_scene-starter/render.mjs. Your code is shows/<slug>/scene/scene.js. You may read parts of shows/pupils-custom/scene/scene.js, shows/hail-custom/scene/scene.js and shows/chameleon-custom/scene/scene.js for techniques (skin, light, liquid, crystals); do not read them whole.
 - Take every time from the words: at('word'), end('word'), atPhrase('...'), END. No typed-in seconds for anything tied to speech, so the scene survives a new voice recording. A change starts ON the word that names it, not before and not after.
 - The renderer stops under 2 GB of free memory. Several helpers share this computer: wait 30 to 60 s and retry, never lower the limit, never close anyone's programs. One Chrome of yours at a time.

@@ -87,12 +87,36 @@ try {
     const absent = await pg.evaluate(DUR => (window.__expect || []).map(([s, t]) => { if (!(Number.isFinite(t) && t >= 0 && t <= DUR)) return { s, t: String(t), bad: true }; window.__draw(t); if (window.__rects.some(r => (r.kind === 'label' || r.kind === 'text') && r.s === String(s))) return null; return { s, t }; }).filter(Boolean), DUR);
     const missing = absent.map(({ s, t, bad }) => ({ msg: bad ? `expect: "${s}" has time ${t}, which is not inside the video (0 to ${DUR} s)` : S.some(x => x.rects.some(r => r.s === String(s) && r.kind !== 'caption')) ? `expect: "${s}" is not visible at ${t} s` : `expect: "${s}" never appears (wanted at ${t} s)` }));
     const silent = meta.events.filter(e => !fs.existsSync(path.join(REPO, 'assets/sfx', `${e.sfx}.wav`))).map(e => ({ msg: `sound "${e.sfx}" at ${e.t} s has no file in assets/sfx` }));
-    const problems = checkSamples(S, DUR).concat(missing, silent, errors.map(e => ({ msg: 'page error: ' + e })), (await pg.evaluate('window.__selfCheck')).map(m => ({ msg: 'self-check: ' + m })));
-    for (const p of problems) console.log(p.a === undefined ? '        ' : `${p.a.toFixed(2)}-${p.b.toFixed(2)}s`.padEnd(14), p.msg);
+    const words = checkWords(await pg.evaluate(n => Array.from({ length: n }, (_, i) => window.__words(i / 30)), Math.round(DUR * 30))), warnings = words.filter(p => p.warn);
+    const self = await pg.evaluate('window.__selfCheck');   // errors is read after both evaluates, which can add to it
+    const problems = checkSamples(S, DUR).concat(missing, silent, [...new Set(errors)].map(e => ({ msg: 'page error: ' + e })), self.map(m => ({ msg: 'self-check: ' + m })), words.filter(p => !p.warn));
+    const show = (p, tag) => console.log(p.a === undefined ? '        ' : `${p.a.toFixed(2)}-${p.b.toFixed(2)}s`.padEnd(14), tag + p.msg);
+    for (const p of problems) show(p, ''); for (const p of warnings) show(p, 'WARNING: ');
     console.log(problems.length ? `CHECK FAILED: ${problems.length} problem(s)` : 'CHECK OK'); if (problems.length) process.exitCode = 1;
   }
 } catch (e) { console.error('FAILED:', e.message); process.exitCode = 1; }
 finally { over = true; await b.close(); srv.close(); console.log('page errors:', errors.length); }
+
+// F[i]: { text: opacity } at i / 30 s. Each text stands alone, except texts that differ only in digits join as one (a counter) when one
+// replaces the other on the very next frame and the two are never asked for in the same frame (opacity 0 counts as asked).
+// Returns [{a, b, msg, warn}]; a warning does not fail check.
+function checkWords(F) {
+  // a minus directly before a digit is part of the number, unless a letter or digit precedes it (COVID-19, 3-5)
+  const T = new Map(), out = [], on = (s, i) => T.get(s)[i] >= 0, key = s => s.replace(/(?:(?<![\p{L}\p{N}%°])[-−](?=\d))?[\d.,]+/gu, '#');
+  F.forEach((f, i) => { for (const [s, a] of Object.entries(f)) if (s.trim()) (T.get(s) ?? T.set(s, new Float64Array(F.length).fill(-1)).get(s))[i] = a; });   // -1: not asked. 64-bit: 0.9 stays 0.9
+  const up = new Map([...T.keys()].map(s => [s, s])), root = s => up.get(s) === s ? s : root(up.get(s)), apart = (x, y) => !T.get(x).some((a, i) => a >= 0 && on(y, i));
+  for (let i = 0; i + 1 < F.length; i++) for (const x of T.keys()) if (on(x, i) && !on(x, i + 1))
+    for (const y of T.keys()) if (y !== x && key(y) === key(x) && on(y, i + 1) && !on(y, i) && apart(x, y)) up.set(root(y), root(x));
+  const G = new Map(); for (const s of T.keys()) (G.get(root(s)) ?? G.set(root(s), []).get(root(s))).push(s);
+  for (const m of G.values()) { const o = F.map((_, i) => Math.max(...m.map(s => T.get(s)[i]))), top = Math.max(...o), runs = [];
+    const name = i => m.reduce((p, s) => T.get(s)[i] > T.get(p)[i] ? s : p);   // the counter's text shown at frame i
+    for (let i = 0; i < o.length; i++) if (o[i] >= .1) { const a = i; let full = 0; for (; i < o.length && o[i] >= .1; i++) if (o[i] >= .9) full++; runs.push({ a: a / 30, b: i / 30, full: full / 30, s: name(a), e: name(i - 1) }); }
+    if (top < .5) { out.push({ a: runs[0]?.a, b: runs.at(-1)?.b, msg: `"${name(o.indexOf(top))}" is never readable (highest opacity ${top.toFixed(2)})` }); continue; }
+    runs.forEach((r, i) => { const n = runs[i + 1];
+      if (r.full < .8) out.push({ ...r, warn: true, msg: `"${r.s}" is fully visible for only ${r.full.toFixed(2)} s (want 0.8)` });
+      if (n && n.a - r.b < 2) out.push({ a: r.b, b: n.a, warn: true, msg: `"${r.e}" disappears and is back ${(n.a - r.b).toFixed(2)} s later` }); }); }
+  return out.sort((p, q) => (p.a ?? 0) - (q.a ?? 0));
+}
 
 // samples: [{t, px: 135x240 grey values, rects: [{kind, s, x, y, w, h}]}] (rects in 1080x1920 pixels). Returns [{a, b, msg}].
 function checkSamples(S, DUR) {
