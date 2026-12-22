@@ -6,7 +6,7 @@ r = subprocess.run([sys.executable, '-m', 'pipeline.voice', str(s)], capture_out
 if r.returncode: sys.exit(r.stdout + r.stderr)
 w = json.loads((s / 'words.json').read_text(encoding='utf8')); w = w if isinstance(w, list) else w['words']
 norm = lambda x: re.sub(r'[^a-z0-9]', '', x.lower())
-sents = re.split(r'(?<=[.?!])\s+', (s / 'script.txt').read_text(encoding='utf8').strip()); i = 0; out = []
+sents = re.split(r'(?<=[.?!])\s+', ' '.join((s / 'script.txt').read_text(encoding='utf8').split())); i = 0; out = []
 for q in sents:
     want, a, got = norm(q), i, ''
     while got != want:
