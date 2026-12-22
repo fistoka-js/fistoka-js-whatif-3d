@@ -1,0 +1,18 @@
+0.10-4.15 Before one of your cells can become two, it has to copy a book written in only four letters.
+4.47-7.34 The book is your DNA, and it is shaped like a twisted ladder.
+7.66-10.91 Each rung is a pair of letters, and the pairs never change partners.
+11.23-12.08 A goes with T.
+12.47-13.24 C goes with G.
+13.57-14.82 That rule is the whole trick.
+15.14-19.03 First, a tiny machine clamps on, and unzips the ladder down the middle.
+19.36-21.62 Now each half has a row of letters with no partners.
+21.95-23.51 Loose letters are drifting all around.
+23.83-28.90 Behind it, more machines slide along and fit the right one to each gap: T to A, G to C.
+29.22-31.02 One side is copied in a smooth run.
+31.34-36.51 The other side runs the opposite way, so it is copied in short pieces, and those are joined up afterwards.
+36.84-39.82 At first, about one letter in every hundred thousand goes in wrong.
+40.14-41.81 So each machine checks its own work.
+42.14-45.66 If a letter does not fit, it backs up, cuts it out, and tries again.
+45.99-47.05 And look at what you end up with.
+47.37-50.04 Two ladders, and each one is half old, half new.
+50.36-53.87 So both new cells get a full copy, and half of each is the original book.

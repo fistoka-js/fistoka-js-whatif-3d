@@ -1,0 +1,1037 @@
+[
+ {
+  "text": "A",
+  "start": 0.1,
+  "end": 0.234
+ },
+ {
+  "text": "lump",
+  "start": 0.245,
+  "end": 0.435
+ },
+ {
+  "text": "of",
+  "start": 0.446,
+  "end": 0.524
+ },
+ {
+  "text": "ice",
+  "start": 0.535,
+  "end": 0.803
+ },
+ {
+  "text": "just",
+  "start": 0.814,
+  "end": 1.015
+ },
+ {
+  "text": "fell",
+  "start": 1.026,
+  "end": 1.238
+ },
+ {
+  "text": "out",
+  "start": 1.25,
+  "end": 1.361
+ },
+ {
+  "text": "of",
+  "start": 1.372,
+  "end": 1.428
+ },
+ {
+  "text": "a",
+  "start": 1.439,
+  "end": 1.473
+ },
+ {
+  "text": "hot",
+  "start": 1.484,
+  "end": 1.729
+ },
+ {
+  "text": "summer",
+  "start": 1.741,
+  "end": 2.02
+ },
+ {
+  "text": "sky.",
+  "start": 2.031,
+  "end": 2.366
+ },
+ {
+  "text": "To",
+  "start": 2.684,
+  "end": 2.829
+ },
+ {
+  "text": "find",
+  "start": 2.84,
+  "end": 3.063
+ },
+ {
+  "text": "out",
+  "start": 3.075,
+  "end": 3.175
+ },
+ {
+  "text": "where",
+  "start": 3.186,
+  "end": 3.298
+ },
+ {
+  "text": "it",
+  "start": 3.309,
+  "end": 3.387
+ },
+ {
+  "text": "came",
+  "start": 3.398,
+  "end": 3.633
+ },
+ {
+  "text": "from,",
+  "start": 3.644,
+  "end": 3.889
+ },
+ {
+  "text": "follow",
+  "start": 4.046,
+  "end": 4.302
+ },
+ {
+  "text": "the",
+  "start": 4.313,
+  "end": 4.391
+ },
+ {
+  "text": "warm",
+  "start": 4.403,
+  "end": 4.648
+ },
+ {
+  "text": "air",
+  "start": 4.659,
+  "end": 4.771
+ },
+ {
+  "text": "up.",
+  "start": 4.782,
+  "end": 4.961
+ },
+ {
+  "text": "It",
+  "start": 5.284,
+  "end": 5.463
+ },
+ {
+  "text": "rushes",
+  "start": 5.474,
+  "end": 5.742
+ },
+ {
+  "text": "off",
+  "start": 5.753,
+  "end": 5.854
+ },
+ {
+  "text": "the",
+  "start": 5.865,
+  "end": 5.932
+ },
+ {
+  "text": "ground,",
+  "start": 5.943,
+  "end": 6.3
+ },
+ {
+  "text": "damp",
+  "start": 6.635,
+  "end": 6.892
+ },
+ {
+  "text": "and",
+  "start": 6.914,
+  "end": 7.037
+ },
+ {
+  "text": "light,",
+  "start": 7.048,
+  "end": 7.304
+ },
+ {
+  "text": "and",
+  "start": 7.595,
+  "end": 7.662
+ },
+ {
+  "text": "climbs",
+  "start": 7.673,
+  "end": 7.974
+ },
+ {
+  "text": "for",
+  "start": 7.985,
+  "end": 8.086
+ },
+ {
+  "text": "miles.",
+  "start": 8.097,
+  "end": 8.543
+ },
+ {
+  "text": "As",
+  "start": 8.867,
+  "end": 9.068
+ },
+ {
+  "text": "it",
+  "start": 9.079,
+  "end": 9.179
+ },
+ {
+  "text": "rises",
+  "start": 9.191,
+  "end": 9.514
+ },
+ {
+  "text": "it",
+  "start": 9.525,
+  "end": 9.604
+ },
+ {
+  "text": "cools,",
+  "start": 9.615,
+  "end": 10.072
+ },
+ {
+  "text": "and",
+  "start": 10.262,
+  "end": 10.374
+ },
+ {
+  "text": "a",
+  "start": 10.385,
+  "end": 10.429
+ },
+ {
+  "text": "storm",
+  "start": 10.441,
+  "end": 10.787
+ },
+ {
+  "text": "cloud",
+  "start": 10.798,
+  "end": 11.144
+ },
+ {
+  "text": "towers",
+  "start": 11.155,
+  "end": 11.546
+ },
+ {
+  "text": "over",
+  "start": 11.557,
+  "end": 11.713
+ },
+ {
+  "text": "the",
+  "start": 11.724,
+  "end": 11.791
+ },
+ {
+  "text": "fields.",
+  "start": 11.802,
+  "end": 12.316
+ },
+ {
+  "text": "Near",
+  "start": 12.639,
+  "end": 12.862
+ },
+ {
+  "text": "the",
+  "start": 12.874,
+  "end": 12.941
+ },
+ {
+  "text": "top,",
+  "start": 12.952,
+  "end": 13.264
+ },
+ {
+  "text": "it",
+  "start": 13.499,
+  "end": 13.566
+ },
+ {
+  "text": "is",
+  "start": 13.577,
+  "end": 13.666
+ },
+ {
+  "text": "far",
+  "start": 13.677,
+  "end": 13.945
+ },
+ {
+  "text": "below",
+  "start": 13.956,
+  "end": 14.179
+ },
+ {
+  "text": "freezing.",
+  "start": 14.191,
+  "end": 14.604
+ },
+ {
+  "text": "Yet",
+  "start": 14.927,
+  "end": 15.128
+ },
+ {
+  "text": "the",
+  "start": 15.139,
+  "end": 15.217
+ },
+ {
+  "text": "cloud",
+  "start": 15.229,
+  "end": 15.563
+ },
+ {
+  "text": "is",
+  "start": 15.575,
+  "end": 15.697
+ },
+ {
+  "text": "full",
+  "start": 15.709,
+  "end": 15.898
+ },
+ {
+  "text": "of",
+  "start": 15.909,
+  "end": 15.988
+ },
+ {
+  "text": "water",
+  "start": 15.999,
+  "end": 16.278
+ },
+ {
+  "text": "drops",
+  "start": 16.289,
+  "end": 16.59
+ },
+ {
+  "text": "that",
+  "start": 16.601,
+  "end": 16.691
+ },
+ {
+  "text": "are",
+  "start": 16.702,
+  "end": 16.769
+ },
+ {
+  "text": "still",
+  "start": 16.78,
+  "end": 17.048
+ },
+ {
+  "text": "liquid.",
+  "start": 17.059,
+  "end": 17.36
+ },
+ {
+  "text": "They",
+  "start": 17.684,
+  "end": 17.862
+ },
+ {
+  "text": "only",
+  "start": 17.874,
+  "end": 18.063
+ },
+ {
+  "text": "need",
+  "start": 18.075,
+  "end": 18.264
+ },
+ {
+  "text": "something",
+  "start": 18.275,
+  "end": 18.554
+ },
+ {
+  "text": "icy",
+  "start": 18.566,
+  "end": 18.8
+ },
+ {
+  "text": "to",
+  "start": 18.811,
+  "end": 18.856
+ },
+ {
+  "text": "touch.",
+  "start": 18.867,
+  "end": 19.258
+ },
+ {
+  "text": "Along",
+  "start": 19.581,
+  "end": 19.927
+ },
+ {
+  "text": "comes",
+  "start": 19.938,
+  "end": 20.106
+ },
+ {
+  "text": "a",
+  "start": 20.117,
+  "end": 20.173
+ },
+ {
+  "text": "tiny",
+  "start": 20.184,
+  "end": 20.485
+ },
+ {
+  "text": "ball",
+  "start": 20.496,
+  "end": 20.686
+ },
+ {
+  "text": "of",
+  "start": 20.697,
+  "end": 20.787
+ },
+ {
+  "text": "ice.",
+  "start": 20.798,
+  "end": 21.155
+ },
+ {
+  "text": "Every",
+  "start": 21.479,
+  "end": 21.758
+ },
+ {
+  "text": "drop",
+  "start": 21.769,
+  "end": 22.07
+ },
+ {
+  "text": "that",
+  "start": 22.081,
+  "end": 22.182
+ },
+ {
+  "text": "hits",
+  "start": 22.193,
+  "end": 22.371
+ },
+ {
+  "text": "it",
+  "start": 22.383,
+  "end": 22.461
+ },
+ {
+  "text": "freezes",
+  "start": 22.472,
+  "end": 22.885
+ },
+ {
+  "text": "on,",
+  "start": 22.896,
+  "end": 23.164
+ },
+ {
+  "text": "and",
+  "start": 23.488,
+  "end": 23.532
+ },
+ {
+  "text": "the",
+  "start": 23.543,
+  "end": 23.61
+ },
+ {
+  "text": "ball",
+  "start": 23.621,
+  "end": 23.833
+ },
+ {
+  "text": "grows.",
+  "start": 23.845,
+  "end": 24.235
+ },
+ {
+  "text": "But",
+  "start": 24.559,
+  "end": 24.715
+ },
+ {
+  "text": "ice",
+  "start": 24.726,
+  "end": 24.905
+ },
+ {
+  "text": "is",
+  "start": 24.916,
+  "end": 25.017
+ },
+ {
+  "text": "heavy,",
+  "start": 25.028,
+  "end": 25.351
+ },
+ {
+  "text": "so",
+  "start": 25.63,
+  "end": 25.742
+ },
+ {
+  "text": "why",
+  "start": 25.753,
+  "end": 25.876
+ },
+ {
+  "text": "does",
+  "start": 25.887,
+  "end": 26.01
+ },
+ {
+  "text": "it",
+  "start": 26.021,
+  "end": 26.077
+ },
+ {
+  "text": "not",
+  "start": 26.088,
+  "end": 26.233
+ },
+ {
+  "text": "just",
+  "start": 26.244,
+  "end": 26.423
+ },
+ {
+  "text": "fall?",
+  "start": 26.434,
+  "end": 26.735
+ },
+ {
+  "text": "Because",
+  "start": 27.059,
+  "end": 27.349
+ },
+ {
+  "text": "the",
+  "start": 27.36,
+  "end": 27.438
+ },
+ {
+  "text": "wind",
+  "start": 27.45,
+  "end": 27.673
+ },
+ {
+  "text": "inside",
+  "start": 27.684,
+  "end": 28.075
+ },
+ {
+  "text": "the",
+  "start": 28.086,
+  "end": 28.141
+ },
+ {
+  "text": "storm",
+  "start": 28.153,
+  "end": 28.465
+ },
+ {
+  "text": "is",
+  "start": 28.488,
+  "end": 28.599
+ },
+ {
+  "text": "blowing",
+  "start": 28.61,
+  "end": 28.945
+ },
+ {
+  "text": "straight",
+  "start": 28.956,
+  "end": 29.224
+ },
+ {
+  "text": "up.",
+  "start": 29.235,
+  "end": 29.436
+ },
+ {
+  "text": "It",
+  "start": 29.76,
+  "end": 29.916
+ },
+ {
+  "text": "holds",
+  "start": 29.927,
+  "end": 30.162
+ },
+ {
+  "text": "the",
+  "start": 30.173,
+  "end": 30.229
+ },
+ {
+  "text": "stone",
+  "start": 30.24,
+  "end": 30.53
+ },
+ {
+  "text": "in",
+  "start": 30.541,
+  "end": 30.597
+ },
+ {
+  "text": "the",
+  "start": 30.608,
+  "end": 30.686
+ },
+ {
+  "text": "air,",
+  "start": 30.697,
+  "end": 30.954
+ },
+ {
+  "text": "like",
+  "start": 31.177,
+  "end": 31.278
+ },
+ {
+  "text": "a",
+  "start": 31.289,
+  "end": 31.322
+ },
+ {
+  "text": "hair",
+  "start": 31.334,
+  "end": 31.59
+ },
+ {
+  "text": "dryer",
+  "start": 31.601,
+  "end": 31.903
+ },
+ {
+  "text": "floating",
+  "start": 31.914,
+  "end": 32.271
+ },
+ {
+  "text": "a",
+  "start": 32.282,
+  "end": 32.327
+ },
+ {
+  "text": "ping",
+  "start": 32.338,
+  "end": 32.561
+ },
+ {
+  "text": "pong",
+  "start": 32.572,
+  "end": 32.829
+ },
+ {
+  "text": "ball.",
+  "start": 32.84,
+  "end": 33.119
+ },
+ {
+  "text": "Cut",
+  "start": 33.443,
+  "end": 33.61
+ },
+ {
+  "text": "a",
+  "start": 33.621,
+  "end": 33.644
+ },
+ {
+  "text": "hailstone",
+  "start": 33.655,
+  "end": 34.068
+ },
+ {
+  "text": "open,",
+  "start": 34.079,
+  "end": 34.358
+ },
+ {
+  "text": "and",
+  "start": 34.671,
+  "end": 34.749
+ },
+ {
+  "text": "you",
+  "start": 34.76,
+  "end": 34.838
+ },
+ {
+  "text": "may",
+  "start": 34.849,
+  "end": 34.983
+ },
+ {
+  "text": "see",
+  "start": 34.994,
+  "end": 35.217
+ },
+ {
+  "text": "rings.",
+  "start": 35.229,
+  "end": 35.653
+ },
+ {
+  "text": "The",
+  "start": 35.976,
+  "end": 36.133
+ },
+ {
+  "text": "cloudy",
+  "start": 36.144,
+  "end": 36.456
+ },
+ {
+  "text": "rings",
+  "start": 36.467,
+  "end": 36.691
+ },
+ {
+  "text": "froze",
+  "start": 36.702,
+  "end": 36.958
+ },
+ {
+  "text": "fast,",
+  "start": 36.97,
+  "end": 37.371
+ },
+ {
+  "text": "and",
+  "start": 37.539,
+  "end": 37.583
+ },
+ {
+  "text": "trapped",
+  "start": 37.595,
+  "end": 37.896
+ },
+ {
+  "text": "tiny",
+  "start": 37.907,
+  "end": 38.22
+ },
+ {
+  "text": "air",
+  "start": 38.231,
+  "end": 38.365
+ },
+ {
+  "text": "bubbles.",
+  "start": 38.376,
+  "end": 38.767
+ },
+ {
+  "text": "The",
+  "start": 39.09,
+  "end": 39.235
+ },
+ {
+  "text": "clear",
+  "start": 39.246,
+  "end": 39.503
+ },
+ {
+  "text": "rings",
+  "start": 39.514,
+  "end": 39.737
+ },
+ {
+  "text": "froze",
+  "start": 39.749,
+  "end": 40.005
+ },
+ {
+  "text": "slowly,",
+  "start": 40.017,
+  "end": 40.463
+ },
+ {
+  "text": "and",
+  "start": 40.686,
+  "end": 40.787
+ },
+ {
+  "text": "the",
+  "start": 40.798,
+  "end": 40.865
+ },
+ {
+  "text": "bubbles",
+  "start": 40.876,
+  "end": 41.177
+ },
+ {
+  "text": "got",
+  "start": 41.188,
+  "end": 41.389
+ },
+ {
+  "text": "out.",
+  "start": 41.4,
+  "end": 41.635
+ },
+ {
+  "text": "The",
+  "start": 41.959,
+  "end": 42.104
+ },
+ {
+  "text": "stronger",
+  "start": 42.115,
+  "end": 42.472
+ },
+ {
+  "text": "the",
+  "start": 42.483,
+  "end": 42.572
+ },
+ {
+  "text": "wind,",
+  "start": 42.584,
+  "end": 42.863
+ },
+ {
+  "text": "the",
+  "start": 43.075,
+  "end": 43.153
+ },
+ {
+  "text": "bigger",
+  "start": 43.164,
+  "end": 43.421
+ },
+ {
+  "text": "the",
+  "start": 43.432,
+  "end": 43.487
+ },
+ {
+  "text": "stone",
+  "start": 43.499,
+  "end": 43.8
+ },
+ {
+  "text": "it",
+  "start": 43.811,
+  "end": 43.878
+ },
+ {
+  "text": "can",
+  "start": 43.889,
+  "end": 44.001
+ },
+ {
+  "text": "hold.",
+  "start": 44.012,
+  "end": 44.358
+ },
+ {
+  "text": "At",
+  "start": 44.682,
+  "end": 44.849
+ },
+ {
+  "text": "last",
+  "start": 44.86,
+  "end": 45.095
+ },
+ {
+  "text": "the",
+  "start": 45.106,
+  "end": 45.162
+ },
+ {
+  "text": "stone",
+  "start": 45.173,
+  "end": 45.496
+ },
+ {
+  "text": "gets",
+  "start": 45.508,
+  "end": 45.697
+ },
+ {
+  "text": "too",
+  "start": 45.709,
+  "end": 45.854
+ },
+ {
+  "text": "heavy,",
+  "start": 45.865,
+  "end": 46.255
+ },
+ {
+  "text": "and",
+  "start": 46.467,
+  "end": 46.557
+ },
+ {
+  "text": "down",
+  "start": 46.568,
+  "end": 46.746
+ },
+ {
+  "text": "it",
+  "start": 46.758,
+  "end": 46.825
+ },
+ {
+  "text": "comes.",
+  "start": 46.836,
+  "end": 47.271
+ },
+ {
+  "text": "A",
+  "start": 47.595,
+  "end": 47.74
+ },
+ {
+  "text": "big",
+  "start": 47.751,
+  "end": 47.929
+ },
+ {
+  "text": "one",
+  "start": 47.941,
+  "end": 48.108
+ },
+ {
+  "text": "falls",
+  "start": 48.119,
+  "end": 48.398
+ },
+ {
+  "text": "too",
+  "start": 48.409,
+  "end": 48.599
+ },
+ {
+  "text": "fast",
+  "start": 48.61,
+  "end": 48.967
+ },
+ {
+  "text": "to",
+  "start": 48.979,
+  "end": 49.057
+ },
+ {
+  "text": "melt",
+  "start": 49.068,
+  "end": 49.28
+ },
+ {
+  "text": "on",
+  "start": 49.291,
+  "end": 49.347
+ },
+ {
+  "text": "the",
+  "start": 49.358,
+  "end": 49.436
+ },
+ {
+  "text": "way.",
+  "start": 49.447,
+  "end": 49.671
+ },
+ {
+  "text": "So",
+  "start": 49.994,
+  "end": 50.217
+ },
+ {
+  "text": "summer",
+  "start": 50.229,
+  "end": 50.541
+ },
+ {
+  "text": "heat",
+  "start": 50.552,
+  "end": 50.753
+ },
+ {
+  "text": "does",
+  "start": 50.764,
+  "end": 50.887
+ },
+ {
+  "text": "not",
+  "start": 50.898,
+  "end": 51.077
+ },
+ {
+  "text": "stop",
+  "start": 51.088,
+  "end": 51.3
+ },
+ {
+  "text": "hail.",
+  "start": 51.311,
+  "end": 51.624
+ },
+ {
+  "text": "It",
+  "start": 51.947,
+  "end": 52.126
+ },
+ {
+  "text": "powers",
+  "start": 52.137,
+  "end": 52.494
+ },
+ {
+  "text": "the",
+  "start": 52.505,
+  "end": 52.572
+ },
+ {
+  "text": "storm",
+  "start": 52.584,
+  "end": 52.896
+ },
+ {
+  "text": "that",
+  "start": 52.907,
+  "end": 52.996
+ },
+ {
+  "text": "makes",
+  "start": 53.008,
+  "end": 53.253
+ },
+ {
+  "text": "it.",
+  "start": 53.264,
+  "end": 53.387
+ }
+]

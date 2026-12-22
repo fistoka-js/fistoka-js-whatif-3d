@@ -1,0 +1,1027 @@
+[
+ {
+  "text": "Before",
+  "start": 0.1,
+  "end": 0.457
+ },
+ {
+  "text": "one",
+  "start": 0.468,
+  "end": 0.569
+ },
+ {
+  "text": "of",
+  "start": 0.58,
+  "end": 0.636
+ },
+ {
+  "text": "your",
+  "start": 0.647,
+  "end": 0.747
+ },
+ {
+  "text": "cells",
+  "start": 0.758,
+  "end": 1.06
+ },
+ {
+  "text": "can",
+  "start": 1.071,
+  "end": 1.183
+ },
+ {
+  "text": "become",
+  "start": 1.194,
+  "end": 1.495
+ },
+ {
+  "text": "two,",
+  "start": 1.506,
+  "end": 1.819
+ },
+ {
+  "text": "it",
+  "start": 1.93,
+  "end": 1.997
+ },
+ {
+  "text": "has",
+  "start": 2.009,
+  "end": 2.187
+ },
+ {
+  "text": "to",
+  "start": 2.198,
+  "end": 2.287
+ },
+ {
+  "text": "copy",
+  "start": 2.299,
+  "end": 2.611
+ },
+ {
+  "text": "a",
+  "start": 2.622,
+  "end": 2.678
+ },
+ {
+  "text": "book",
+  "start": 2.689,
+  "end": 2.868
+ },
+ {
+  "text": "written",
+  "start": 2.879,
+  "end": 3.08
+ },
+ {
+  "text": "in",
+  "start": 3.091,
+  "end": 3.203
+ },
+ {
+  "text": "only",
+  "start": 3.214,
+  "end": 3.415
+ },
+ {
+  "text": "four",
+  "start": 3.426,
+  "end": 3.716
+ },
+ {
+  "text": "letters.",
+  "start": 3.727,
+  "end": 4.151
+ },
+ {
+  "text": "The",
+  "start": 4.47,
+  "end": 4.626
+ },
+ {
+  "text": "book",
+  "start": 4.637,
+  "end": 4.838
+ },
+ {
+  "text": "is",
+  "start": 4.849,
+  "end": 4.938
+ },
+ {
+  "text": "your",
+  "start": 4.95,
+  "end": 5.039
+ },
+ {
+  "text": "DNA,",
+  "start": 5.05,
+  "end": 5.53
+ },
+ {
+  "text": "and",
+  "start": 5.764,
+  "end": 5.865
+ },
+ {
+  "text": "it",
+  "start": 5.876,
+  "end": 5.943
+ },
+ {
+  "text": "is",
+  "start": 5.954,
+  "end": 6.021
+ },
+ {
+  "text": "shaped",
+  "start": 6.032,
+  "end": 6.356
+ },
+ {
+  "text": "like",
+  "start": 6.367,
+  "end": 6.456
+ },
+ {
+  "text": "a",
+  "start": 6.467,
+  "end": 6.523
+ },
+ {
+  "text": "twisted",
+  "start": 6.534,
+  "end": 6.958
+ },
+ {
+  "text": "ladder.",
+  "start": 6.97,
+  "end": 7.338
+ },
+ {
+  "text": "Each",
+  "start": 7.662,
+  "end": 7.929
+ },
+ {
+  "text": "rung",
+  "start": 7.941,
+  "end": 8.197
+ },
+ {
+  "text": "is",
+  "start": 8.209,
+  "end": 8.309
+ },
+ {
+  "text": "a",
+  "start": 8.32,
+  "end": 8.376
+ },
+ {
+  "text": "pair",
+  "start": 8.387,
+  "end": 8.599
+ },
+ {
+  "text": "of",
+  "start": 8.61,
+  "end": 8.7
+ },
+ {
+  "text": "letters,",
+  "start": 8.711,
+  "end": 9.146
+ },
+ {
+  "text": "and",
+  "start": 9.291,
+  "end": 9.38
+ },
+ {
+  "text": "the",
+  "start": 9.392,
+  "end": 9.458
+ },
+ {
+  "text": "pairs",
+  "start": 9.47,
+  "end": 9.771
+ },
+ {
+  "text": "never",
+  "start": 9.782,
+  "end": 10.072
+ },
+ {
+  "text": "change",
+  "start": 10.084,
+  "end": 10.374
+ },
+ {
+  "text": "partners.",
+  "start": 10.385,
+  "end": 10.909
+ },
+ {
+  "text": "A",
+  "start": 11.233,
+  "end": 11.412
+ },
+ {
+  "text": "goes",
+  "start": 11.423,
+  "end": 11.646
+ },
+ {
+  "text": "with",
+  "start": 11.657,
+  "end": 11.78
+ },
+ {
+  "text": "T.",
+  "start": 11.791,
+  "end": 12.081
+ },
+ {
+  "text": "C",
+  "start": 12.472,
+  "end": 12.628
+ },
+ {
+  "text": "goes",
+  "start": 12.639,
+  "end": 12.818
+ },
+ {
+  "text": "with",
+  "start": 12.829,
+  "end": 12.952
+ },
+ {
+  "text": "G.",
+  "start": 12.963,
+  "end": 13.242
+ },
+ {
+  "text": "That",
+  "start": 13.566,
+  "end": 13.778
+ },
+ {
+  "text": "rule",
+  "start": 13.789,
+  "end": 14.012
+ },
+ {
+  "text": "is",
+  "start": 14.023,
+  "end": 14.112
+ },
+ {
+  "text": "the",
+  "start": 14.124,
+  "end": 14.191
+ },
+ {
+  "text": "whole",
+  "start": 14.202,
+  "end": 14.458
+ },
+ {
+  "text": "trick.",
+  "start": 14.47,
+  "end": 14.816
+ },
+ {
+  "text": "First,",
+  "start": 15.139,
+  "end": 15.608
+ },
+ {
+  "text": "a",
+  "start": 15.943,
+  "end": 15.976
+ },
+ {
+  "text": "tiny",
+  "start": 15.988,
+  "end": 16.289
+ },
+ {
+  "text": "machine",
+  "start": 16.3,
+  "end": 16.613
+ },
+ {
+  "text": "clamps",
+  "start": 16.624,
+  "end": 16.97
+ },
+ {
+  "text": "on,",
+  "start": 16.981,
+  "end": 17.237
+ },
+ {
+  "text": "and",
+  "start": 17.617,
+  "end": 17.695
+ },
+ {
+  "text": "unzips",
+  "start": 17.706,
+  "end": 18.03
+ },
+ {
+  "text": "the",
+  "start": 18.041,
+  "end": 18.119
+ },
+ {
+  "text": "ladder",
+  "start": 18.13,
+  "end": 18.454
+ },
+ {
+  "text": "down",
+  "start": 18.465,
+  "end": 18.677
+ },
+ {
+  "text": "the",
+  "start": 18.688,
+  "end": 18.744
+ },
+ {
+  "text": "middle.",
+  "start": 18.755,
+  "end": 19.034
+ },
+ {
+  "text": "Now",
+  "start": 19.358,
+  "end": 19.615
+ },
+ {
+  "text": "each",
+  "start": 19.626,
+  "end": 19.738
+ },
+ {
+  "text": "half",
+  "start": 19.749,
+  "end": 19.972
+ },
+ {
+  "text": "has",
+  "start": 19.983,
+  "end": 20.117
+ },
+ {
+  "text": "a",
+  "start": 20.128,
+  "end": 20.173
+ },
+ {
+  "text": "row",
+  "start": 20.184,
+  "end": 20.441
+ },
+ {
+  "text": "of",
+  "start": 20.452,
+  "end": 20.541
+ },
+ {
+  "text": "letters",
+  "start": 20.552,
+  "end": 20.842
+ },
+ {
+  "text": "with",
+  "start": 20.854,
+  "end": 20.965
+ },
+ {
+  "text": "no",
+  "start": 20.976,
+  "end": 21.099
+ },
+ {
+  "text": "partners.",
+  "start": 21.11,
+  "end": 21.624
+ },
+ {
+  "text": "Loose",
+  "start": 21.947,
+  "end": 22.282
+ },
+ {
+  "text": "letters",
+  "start": 22.293,
+  "end": 22.572
+ },
+ {
+  "text": "are",
+  "start": 22.584,
+  "end": 22.65
+ },
+ {
+  "text": "drifting",
+  "start": 22.662,
+  "end": 23.008
+ },
+ {
+  "text": "all",
+  "start": 23.019,
+  "end": 23.13
+ },
+ {
+  "text": "around.",
+  "start": 23.142,
+  "end": 23.51
+ },
+ {
+  "text": "Behind",
+  "start": 23.834,
+  "end": 24.258
+ },
+ {
+  "text": "it,",
+  "start": 24.269,
+  "end": 24.369
+ },
+ {
+  "text": "more",
+  "start": 24.682,
+  "end": 24.827
+ },
+ {
+  "text": "machines",
+  "start": 24.838,
+  "end": 25.162
+ },
+ {
+  "text": "slide",
+  "start": 25.173,
+  "end": 25.563
+ },
+ {
+  "text": "along",
+  "start": 25.575,
+  "end": 25.987
+ },
+ {
+  "text": "and",
+  "start": 26.01,
+  "end": 26.077
+ },
+ {
+  "text": "fit",
+  "start": 26.088,
+  "end": 26.289
+ },
+ {
+  "text": "the",
+  "start": 26.3,
+  "end": 26.378
+ },
+ {
+  "text": "right",
+  "start": 26.389,
+  "end": 26.59
+ },
+ {
+  "text": "one",
+  "start": 26.601,
+  "end": 26.713
+ },
+ {
+  "text": "to",
+  "start": 26.724,
+  "end": 26.78
+ },
+ {
+  "text": "each",
+  "start": 26.791,
+  "end": 26.97
+ },
+ {
+  "text": "gap:",
+  "start": 26.981,
+  "end": 27.293
+ },
+ {
+  "text": "T",
+  "start": 27.617,
+  "end": 27.751
+ },
+ {
+  "text": "to",
+  "start": 27.762,
+  "end": 27.829
+ },
+ {
+  "text": "A,",
+  "start": 27.851,
+  "end": 28.063
+ },
+ {
+  "text": "G",
+  "start": 28.365,
+  "end": 28.488
+ },
+ {
+  "text": "to",
+  "start": 28.499,
+  "end": 28.554
+ },
+ {
+  "text": "C.",
+  "start": 28.566,
+  "end": 28.9
+ },
+ {
+  "text": "One",
+  "start": 29.224,
+  "end": 29.47
+ },
+ {
+  "text": "side",
+  "start": 29.481,
+  "end": 29.782
+ },
+ {
+  "text": "is",
+  "start": 29.793,
+  "end": 29.894
+ },
+ {
+  "text": "copied",
+  "start": 29.905,
+  "end": 30.284
+ },
+ {
+  "text": "in",
+  "start": 30.296,
+  "end": 30.362
+ },
+ {
+  "text": "a",
+  "start": 30.374,
+  "end": 30.418
+ },
+ {
+  "text": "smooth",
+  "start": 30.429,
+  "end": 30.753
+ },
+ {
+  "text": "run.",
+  "start": 30.764,
+  "end": 31.021
+ },
+ {
+  "text": "The",
+  "start": 31.345,
+  "end": 31.512
+ },
+ {
+  "text": "other",
+  "start": 31.523,
+  "end": 31.713
+ },
+ {
+  "text": "side",
+  "start": 31.724,
+  "end": 31.992
+ },
+ {
+  "text": "runs",
+  "start": 32.003,
+  "end": 32.204
+ },
+ {
+  "text": "the",
+  "start": 32.215,
+  "end": 32.316
+ },
+ {
+  "text": "opposite",
+  "start": 32.327,
+  "end": 32.729
+ },
+ {
+  "text": "way,",
+  "start": 32.74,
+  "end": 32.985
+ },
+ {
+  "text": "so",
+  "start": 33.242,
+  "end": 33.365
+ },
+ {
+  "text": "it",
+  "start": 33.376,
+  "end": 33.443
+ },
+ {
+  "text": "is",
+  "start": 33.454,
+  "end": 33.543
+ },
+ {
+  "text": "copied",
+  "start": 33.554,
+  "end": 33.956
+ },
+ {
+  "text": "in",
+  "start": 33.967,
+  "end": 34.034
+ },
+ {
+  "text": "short",
+  "start": 34.046,
+  "end": 34.336
+ },
+ {
+  "text": "pieces,",
+  "start": 34.347,
+  "end": 34.86
+ },
+ {
+  "text": "and",
+  "start": 35.039,
+  "end": 35.139
+ },
+ {
+  "text": "those",
+  "start": 35.15,
+  "end": 35.329
+ },
+ {
+  "text": "are",
+  "start": 35.34,
+  "end": 35.407
+ },
+ {
+  "text": "joined",
+  "start": 35.418,
+  "end": 35.753
+ },
+ {
+  "text": "up",
+  "start": 35.764,
+  "end": 35.876
+ },
+ {
+  "text": "afterwards.",
+  "start": 35.887,
+  "end": 36.512
+ },
+ {
+  "text": "At",
+  "start": 36.836,
+  "end": 37.003
+ },
+ {
+  "text": "first,",
+  "start": 37.014,
+  "end": 37.427
+ },
+ {
+  "text": "about",
+  "start": 37.517,
+  "end": 37.751
+ },
+ {
+  "text": "one",
+  "start": 37.762,
+  "end": 37.929
+ },
+ {
+  "text": "letter",
+  "start": 37.941,
+  "end": 38.164
+ },
+ {
+  "text": "in",
+  "start": 38.175,
+  "end": 38.309
+ },
+ {
+  "text": "every",
+  "start": 38.354,
+  "end": 38.532
+ },
+ {
+  "text": "hundred",
+  "start": 38.543,
+  "end": 38.833
+ },
+ {
+  "text": "thousand",
+  "start": 38.845,
+  "end": 39.191
+ },
+ {
+  "text": "goes",
+  "start": 39.202,
+  "end": 39.403
+ },
+ {
+  "text": "in",
+  "start": 39.414,
+  "end": 39.514
+ },
+ {
+  "text": "wrong.",
+  "start": 39.525,
+  "end": 39.816
+ },
+ {
+  "text": "So",
+  "start": 40.139,
+  "end": 40.418
+ },
+ {
+  "text": "each",
+  "start": 40.429,
+  "end": 40.53
+ },
+ {
+  "text": "machine",
+  "start": 40.541,
+  "end": 40.887
+ },
+ {
+  "text": "checks",
+  "start": 40.898,
+  "end": 41.155
+ },
+ {
+  "text": "its",
+  "start": 41.166,
+  "end": 41.289
+ },
+ {
+  "text": "own",
+  "start": 41.3,
+  "end": 41.479
+ },
+ {
+  "text": "work.",
+  "start": 41.49,
+  "end": 41.813
+ },
+ {
+  "text": "If",
+  "start": 42.137,
+  "end": 42.293
+ },
+ {
+  "text": "a",
+  "start": 42.304,
+  "end": 42.338
+ },
+ {
+  "text": "letter",
+  "start": 42.349,
+  "end": 42.561
+ },
+ {
+  "text": "does",
+  "start": 42.572,
+  "end": 42.695
+ },
+ {
+  "text": "not",
+  "start": 42.706,
+  "end": 42.896
+ },
+ {
+  "text": "fit,",
+  "start": 42.907,
+  "end": 43.197
+ },
+ {
+  "text": "it",
+  "start": 43.499,
+  "end": 43.566
+ },
+ {
+  "text": "backs",
+  "start": 43.577,
+  "end": 43.867
+ },
+ {
+  "text": "up,",
+  "start": 43.878,
+  "end": 44.046
+ },
+ {
+  "text": "cuts",
+  "start": 44.291,
+  "end": 44.47
+ },
+ {
+  "text": "it",
+  "start": 44.481,
+  "end": 44.559
+ },
+ {
+  "text": "out,",
+  "start": 44.57,
+  "end": 44.749
+ },
+ {
+  "text": "and",
+  "start": 45.005,
+  "end": 45.039
+ },
+ {
+  "text": "tries",
+  "start": 45.05,
+  "end": 45.34
+ },
+ {
+  "text": "again.",
+  "start": 45.351,
+  "end": 45.664
+ },
+ {
+  "text": "And",
+  "start": 45.987,
+  "end": 46.166
+ },
+ {
+  "text": "look",
+  "start": 46.177,
+  "end": 46.311
+ },
+ {
+  "text": "at",
+  "start": 46.322,
+  "end": 46.389
+ },
+ {
+  "text": "what",
+  "start": 46.4,
+  "end": 46.49
+ },
+ {
+  "text": "you",
+  "start": 46.501,
+  "end": 46.579
+ },
+ {
+  "text": "end",
+  "start": 46.59,
+  "end": 46.702
+ },
+ {
+  "text": "up",
+  "start": 46.713,
+  "end": 46.825
+ },
+ {
+  "text": "with.",
+  "start": 46.836,
+  "end": 47.048
+ },
+ {
+  "text": "Two",
+  "start": 47.371,
+  "end": 47.595
+ },
+ {
+  "text": "ladders,",
+  "start": 47.606,
+  "end": 48.108
+ },
+ {
+  "text": "and",
+  "start": 48.287,
+  "end": 48.398
+ },
+ {
+  "text": "each",
+  "start": 48.409,
+  "end": 48.543
+ },
+ {
+  "text": "one",
+  "start": 48.554,
+  "end": 48.666
+ },
+ {
+  "text": "is",
+  "start": 48.677,
+  "end": 48.755
+ },
+ {
+  "text": "half",
+  "start": 48.767,
+  "end": 49.001
+ },
+ {
+  "text": "old,",
+  "start": 49.012,
+  "end": 49.246
+ },
+ {
+  "text": "half",
+  "start": 49.581,
+  "end": 49.793
+ },
+ {
+  "text": "new.",
+  "start": 49.804,
+  "end": 50.039
+ },
+ {
+  "text": "So",
+  "start": 50.362,
+  "end": 50.575
+ },
+ {
+  "text": "both",
+  "start": 50.586,
+  "end": 50.842
+ },
+ {
+  "text": "new",
+  "start": 50.854,
+  "end": 50.987
+ },
+ {
+  "text": "cells",
+  "start": 50.999,
+  "end": 51.311
+ },
+ {
+  "text": "get",
+  "start": 51.322,
+  "end": 51.445
+ },
+ {
+  "text": "a",
+  "start": 51.456,
+  "end": 51.49
+ },
+ {
+  "text": "full",
+  "start": 51.501,
+  "end": 51.758
+ },
+ {
+  "text": "copy,",
+  "start": 51.769,
+  "end": 52.171
+ },
+ {
+  "text": "and",
+  "start": 52.327,
+  "end": 52.438
+ },
+ {
+  "text": "half",
+  "start": 52.45,
+  "end": 52.662
+ },
+ {
+  "text": "of",
+  "start": 52.673,
+  "end": 52.74
+ },
+ {
+  "text": "each",
+  "start": 52.751,
+  "end": 52.952
+ },
+ {
+  "text": "is",
+  "start": 52.963,
+  "end": 53.041
+ },
+ {
+  "text": "the",
+  "start": 53.052,
+  "end": 53.13
+ },
+ {
+  "text": "original",
+  "start": 53.142,
+  "end": 53.554
+ },
+ {
+  "text": "book.",
+  "start": 53.566,
+  "end": 53.867
+ }
+]

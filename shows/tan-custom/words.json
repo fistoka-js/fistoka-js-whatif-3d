@@ -1,0 +1,982 @@
+[
+ {
+  "text": "You",
+  "start": 0.1,
+  "end": 0.29
+ },
+ {
+  "text": "leave",
+  "start": 0.301,
+  "end": 0.457
+ },
+ {
+  "text": "the",
+  "start": 0.468,
+  "end": 0.535
+ },
+ {
+  "text": "beach,",
+  "start": 0.546,
+  "end": 0.904
+ },
+ {
+  "text": "and",
+  "start": 1.183,
+  "end": 1.227
+ },
+ {
+  "text": "the",
+  "start": 1.238,
+  "end": 1.317
+ },
+ {
+  "text": "damage",
+  "start": 1.328,
+  "end": 1.662
+ },
+ {
+  "text": "is",
+  "start": 1.674,
+  "end": 1.763
+ },
+ {
+  "text": "already",
+  "start": 1.774,
+  "end": 2.098
+ },
+ {
+  "text": "done.",
+  "start": 2.109,
+  "end": 2.433
+ },
+ {
+  "text": "But",
+  "start": 2.751,
+  "end": 2.918
+ },
+ {
+  "text": "most",
+  "start": 2.929,
+  "end": 3.175
+ },
+ {
+  "text": "of",
+  "start": 3.186,
+  "end": 3.242
+ },
+ {
+  "text": "the",
+  "start": 3.253,
+  "end": 3.32
+ },
+ {
+  "text": "tan",
+  "start": 3.331,
+  "end": 3.566
+ },
+ {
+  "text": "shows",
+  "start": 3.577,
+  "end": 3.867
+ },
+ {
+  "text": "up",
+  "start": 3.878,
+  "end": 3.99
+ },
+ {
+  "text": "days",
+  "start": 4.001,
+  "end": 4.224
+ },
+ {
+  "text": "later.",
+  "start": 4.235,
+  "end": 4.57
+ },
+ {
+  "text": "That",
+  "start": 4.894,
+  "end": 5.072
+ },
+ {
+  "text": "delay",
+  "start": 5.083,
+  "end": 5.385
+ },
+ {
+  "text": "is",
+  "start": 5.396,
+  "end": 5.53
+ },
+ {
+  "text": "a",
+  "start": 5.541,
+  "end": 5.597
+ },
+ {
+  "text": "clue",
+  "start": 5.608,
+  "end": 5.82
+ },
+ {
+  "text": "to",
+  "start": 5.831,
+  "end": 5.887
+ },
+ {
+  "text": "what",
+  "start": 5.898,
+  "end": 6.01
+ },
+ {
+  "text": "a",
+  "start": 6.021,
+  "end": 6.054
+ },
+ {
+  "text": "tan",
+  "start": 6.066,
+  "end": 6.389
+ },
+ {
+  "text": "really",
+  "start": 6.4,
+  "end": 6.702
+ },
+ {
+  "text": "is.",
+  "start": 6.713,
+  "end": 6.992
+ },
+ {
+  "text": "Zoom",
+  "start": 7.316,
+  "end": 7.628
+ },
+ {
+  "text": "into",
+  "start": 7.639,
+  "end": 7.773
+ },
+ {
+  "text": "your",
+  "start": 7.784,
+  "end": 7.885
+ },
+ {
+  "text": "skin",
+  "start": 7.896,
+  "end": 8.231
+ },
+ {
+  "text": "while",
+  "start": 8.253,
+  "end": 8.354
+ },
+ {
+  "text": "the",
+  "start": 8.365,
+  "end": 8.432
+ },
+ {
+  "text": "sun",
+  "start": 8.443,
+  "end": 8.655
+ },
+ {
+  "text": "is",
+  "start": 8.666,
+  "end": 8.789
+ },
+ {
+  "text": "on",
+  "start": 8.8,
+  "end": 8.99
+ },
+ {
+  "text": "it.",
+  "start": 9.012,
+  "end": 9.124
+ },
+ {
+  "text": "Ultraviolet",
+  "start": 9.447,
+  "end": 10.117
+ },
+ {
+  "text": "light",
+  "start": 10.128,
+  "end": 10.329
+ },
+ {
+  "text": "slips",
+  "start": 10.34,
+  "end": 10.653
+ },
+ {
+  "text": "into",
+  "start": 10.664,
+  "end": 10.798
+ },
+ {
+  "text": "the",
+  "start": 10.809,
+  "end": 10.898
+ },
+ {
+  "text": "cells",
+  "start": 10.909,
+  "end": 11.3
+ },
+ {
+  "text": "and",
+  "start": 11.311,
+  "end": 11.4
+ },
+ {
+  "text": "damages",
+  "start": 11.412,
+  "end": 11.858
+ },
+ {
+  "text": "their",
+  "start": 11.869,
+  "end": 12.037
+ },
+ {
+  "text": "DNA,",
+  "start": 12.048,
+  "end": 12.539
+ },
+ {
+  "text": "the",
+  "start": 12.773,
+  "end": 12.851
+ },
+ {
+  "text": "instructions",
+  "start": 12.863,
+  "end": 13.443
+ },
+ {
+  "text": "that",
+  "start": 13.454,
+  "end": 13.554
+ },
+ {
+  "text": "keep",
+  "start": 13.566,
+  "end": 13.744
+ },
+ {
+  "text": "them",
+  "start": 13.755,
+  "end": 13.878
+ },
+ {
+  "text": "running.",
+  "start": 13.889,
+  "end": 14.168
+ },
+ {
+  "text": "The",
+  "start": 14.492,
+  "end": 14.648
+ },
+ {
+  "text": "cell",
+  "start": 14.659,
+  "end": 14.871
+ },
+ {
+  "text": "notices,",
+  "start": 14.883,
+  "end": 15.407
+ },
+ {
+  "text": "and",
+  "start": 15.53,
+  "end": 15.653
+ },
+ {
+  "text": "raises",
+  "start": 15.664,
+  "end": 16.021
+ },
+ {
+  "text": "an",
+  "start": 16.032,
+  "end": 16.088
+ },
+ {
+  "text": "alarm.",
+  "start": 16.099,
+  "end": 16.512
+ },
+ {
+  "text": "A",
+  "start": 16.836,
+  "end": 17.003
+ },
+ {
+  "text": "chemical",
+  "start": 17.014,
+  "end": 17.327
+ },
+ {
+  "text": "message",
+  "start": 17.338,
+  "end": 17.673
+ },
+ {
+  "text": "drifts",
+  "start": 17.684,
+  "end": 17.963
+ },
+ {
+  "text": "down",
+  "start": 17.974,
+  "end": 18.197
+ },
+ {
+  "text": "to",
+  "start": 18.209,
+  "end": 18.309
+ },
+ {
+  "text": "a",
+  "start": 18.32,
+  "end": 18.398
+ },
+ {
+  "text": "different",
+  "start": 18.409,
+  "end": 18.7
+ },
+ {
+  "text": "kind",
+  "start": 18.711,
+  "end": 18.934
+ },
+ {
+  "text": "of",
+  "start": 18.945,
+  "end": 19.023
+ },
+ {
+  "text": "cell,",
+  "start": 19.034,
+  "end": 19.347
+ },
+ {
+  "text": "one",
+  "start": 19.637,
+  "end": 19.726
+ },
+ {
+  "text": "with",
+  "start": 19.738,
+  "end": 19.849
+ },
+ {
+  "text": "long",
+  "start": 19.86,
+  "end": 20.15
+ },
+ {
+  "text": "branching",
+  "start": 20.162,
+  "end": 20.552
+ },
+ {
+  "text": "arms.",
+  "start": 20.563,
+  "end": 20.921
+ },
+ {
+  "text": "Its",
+  "start": 21.244,
+  "end": 21.456
+ },
+ {
+  "text": "job",
+  "start": 21.467,
+  "end": 21.758
+ },
+ {
+  "text": "is",
+  "start": 21.769,
+  "end": 21.836
+ },
+ {
+  "text": "to",
+  "start": 21.847,
+  "end": 21.914
+ },
+ {
+  "text": "make",
+  "start": 21.925,
+  "end": 22.07
+ },
+ {
+  "text": "a",
+  "start": 22.081,
+  "end": 22.137
+ },
+ {
+  "text": "dark",
+  "start": 22.148,
+  "end": 22.405
+ },
+ {
+  "text": "pigment",
+  "start": 22.416,
+  "end": 22.695
+ },
+ {
+  "text": "called",
+  "start": 22.706,
+  "end": 22.963
+ },
+ {
+  "text": "melanin.",
+  "start": 22.974,
+  "end": 23.342
+ },
+ {
+  "text": "But",
+  "start": 23.666,
+  "end": 23.833
+ },
+ {
+  "text": "first,",
+  "start": 23.845,
+  "end": 24.325
+ },
+ {
+  "text": "the",
+  "start": 24.447,
+  "end": 24.514
+ },
+ {
+  "text": "repairs.",
+  "start": 24.525,
+  "end": 25.05
+ },
+ {
+  "text": "Only",
+  "start": 25.374,
+  "end": 25.675
+ },
+ {
+  "text": "when",
+  "start": 25.686,
+  "end": 25.809
+ },
+ {
+  "text": "the",
+  "start": 25.82,
+  "end": 25.921
+ },
+ {
+  "text": "damage",
+  "start": 25.932,
+  "end": 26.267
+ },
+ {
+  "text": "is",
+  "start": 26.278,
+  "end": 26.356
+ },
+ {
+  "text": "being",
+  "start": 26.367,
+  "end": 26.635
+ },
+ {
+  "text": "dealt",
+  "start": 26.646,
+  "end": 26.869
+ },
+ {
+  "text": "with",
+  "start": 26.88,
+  "end": 26.992
+ },
+ {
+  "text": "does",
+  "start": 27.003,
+  "end": 27.137
+ },
+ {
+  "text": "the",
+  "start": 27.148,
+  "end": 27.226
+ },
+ {
+  "text": "colour",
+  "start": 27.238,
+  "end": 27.584
+ },
+ {
+  "text": "really",
+  "start": 27.595,
+  "end": 27.851
+ },
+ {
+  "text": "get",
+  "start": 27.863,
+  "end": 28.041
+ },
+ {
+  "text": "going.",
+  "start": 28.052,
+  "end": 28.387
+ },
+ {
+  "text": "The",
+  "start": 28.711,
+  "end": 28.856
+ },
+ {
+  "text": "pigment",
+  "start": 28.867,
+  "end": 29.191
+ },
+ {
+  "text": "is",
+  "start": 29.202,
+  "end": 29.291
+ },
+ {
+  "text": "packed",
+  "start": 29.302,
+  "end": 29.615
+ },
+ {
+  "text": "into",
+  "start": 29.626,
+  "end": 29.749
+ },
+ {
+  "text": "tiny",
+  "start": 29.76,
+  "end": 30.039
+ },
+ {
+  "text": "parcels,",
+  "start": 30.05,
+  "end": 30.653
+ },
+ {
+  "text": "and",
+  "start": 30.842,
+  "end": 30.943
+ },
+ {
+  "text": "handed",
+  "start": 30.954,
+  "end": 31.244
+ },
+ {
+  "text": "out",
+  "start": 31.255,
+  "end": 31.378
+ },
+ {
+  "text": "along",
+  "start": 31.389,
+  "end": 31.713
+ },
+ {
+  "text": "those",
+  "start": 31.724,
+  "end": 31.914
+ },
+ {
+  "text": "arms",
+  "start": 31.925,
+  "end": 32.204
+ },
+ {
+  "text": "to",
+  "start": 32.215,
+  "end": 32.304
+ },
+ {
+  "text": "the",
+  "start": 32.316,
+  "end": 32.383
+ },
+ {
+  "text": "cells",
+  "start": 32.394,
+  "end": 32.673
+ },
+ {
+  "text": "around",
+  "start": 32.684,
+  "end": 32.963
+ },
+ {
+  "text": "it.",
+  "start": 32.974,
+  "end": 33.097
+ },
+ {
+  "text": "Then",
+  "start": 33.421,
+  "end": 33.7
+ },
+ {
+  "text": "comes",
+  "start": 33.711,
+  "end": 33.923
+ },
+ {
+  "text": "the",
+  "start": 33.934,
+  "end": 34.012
+ },
+ {
+  "text": "clever",
+  "start": 34.023,
+  "end": 34.291
+ },
+ {
+  "text": "part.",
+  "start": 34.302,
+  "end": 34.57
+ },
+ {
+  "text": "Inside",
+  "start": 34.894,
+  "end": 35.34
+ },
+ {
+  "text": "each",
+  "start": 35.351,
+  "end": 35.485
+ },
+ {
+  "text": "cell,",
+  "start": 35.496,
+  "end": 35.831
+ },
+ {
+  "text": "the",
+  "start": 35.987,
+  "end": 36.066
+ },
+ {
+  "text": "parcels",
+  "start": 36.077,
+  "end": 36.501
+ },
+ {
+  "text": "gather",
+  "start": 36.512,
+  "end": 36.869
+ },
+ {
+  "text": "over",
+  "start": 36.88,
+  "end": 37.048
+ },
+ {
+  "text": "the",
+  "start": 37.059,
+  "end": 37.137
+ },
+ {
+  "text": "top",
+  "start": 37.148,
+  "end": 37.383
+ },
+ {
+  "text": "of",
+  "start": 37.394,
+  "end": 37.45
+ },
+ {
+  "text": "the",
+  "start": 37.461,
+  "end": 37.539
+ },
+ {
+  "text": "DNA,",
+  "start": 37.55,
+  "end": 38.019
+ },
+ {
+  "text": "like",
+  "start": 38.209,
+  "end": 38.32
+ },
+ {
+  "text": "a",
+  "start": 38.331,
+  "end": 38.376
+ },
+ {
+  "text": "tiny",
+  "start": 38.387,
+  "end": 38.7
+ },
+ {
+  "text": "parasol.",
+  "start": 38.711,
+  "end": 39.269
+ },
+ {
+  "text": "When",
+  "start": 39.592,
+  "end": 39.782
+ },
+ {
+  "text": "more",
+  "start": 39.793,
+  "end": 39.972
+ },
+ {
+  "text": "ultraviolet",
+  "start": 39.983,
+  "end": 40.519
+ },
+ {
+  "text": "arrives,",
+  "start": 40.53,
+  "end": 40.976
+ },
+ {
+  "text": "some",
+  "start": 41.155,
+  "end": 41.289
+ },
+ {
+  "text": "of",
+  "start": 41.3,
+  "end": 41.367
+ },
+ {
+  "text": "it",
+  "start": 41.378,
+  "end": 41.434
+ },
+ {
+  "text": "hits",
+  "start": 41.445,
+  "end": 41.635
+ },
+ {
+  "text": "the",
+  "start": 41.646,
+  "end": 41.724
+ },
+ {
+  "text": "parasol",
+  "start": 41.735,
+  "end": 42.226
+ },
+ {
+  "text": "instead.",
+  "start": 42.237,
+  "end": 42.684
+ },
+ {
+  "text": "Millions",
+  "start": 43.008,
+  "end": 43.476
+ },
+ {
+  "text": "of",
+  "start": 43.487,
+  "end": 43.566
+ },
+ {
+  "text": "little",
+  "start": 43.577,
+  "end": 43.778
+ },
+ {
+  "text": "parasols,",
+  "start": 43.789,
+  "end": 44.47
+ },
+ {
+  "text": "and",
+  "start": 44.637,
+  "end": 44.749
+ },
+ {
+  "text": "your",
+  "start": 44.76,
+  "end": 44.849
+ },
+ {
+  "text": "skin",
+  "start": 44.86,
+  "end": 45.128
+ },
+ {
+  "text": "looks",
+  "start": 45.139,
+  "end": 45.284
+ },
+ {
+  "text": "darker.",
+  "start": 45.296,
+  "end": 45.697
+ },
+ {
+  "text": "But",
+  "start": 46.021,
+  "end": 46.166
+ },
+ {
+  "text": "it",
+  "start": 46.177,
+  "end": 46.255
+ },
+ {
+  "text": "is",
+  "start": 46.267,
+  "end": 46.356
+ },
+ {
+  "text": "very",
+  "start": 46.367,
+  "end": 46.624
+ },
+ {
+  "text": "weak",
+  "start": 46.635,
+  "end": 46.825
+ },
+ {
+  "text": "shade,",
+  "start": 46.836,
+  "end": 47.159
+ },
+ {
+  "text": "so",
+  "start": 47.483,
+  "end": 47.583
+ },
+ {
+  "text": "you",
+  "start": 47.595,
+  "end": 47.673
+ },
+ {
+  "text": "still",
+  "start": 47.684,
+  "end": 47.918
+ },
+ {
+  "text": "need",
+  "start": 47.929,
+  "end": 48.086
+ },
+ {
+  "text": "sunscreen.",
+  "start": 48.097,
+  "end": 48.599
+ },
+ {
+  "text": "A",
+  "start": 48.923,
+  "end": 49.068
+ },
+ {
+  "text": "tan",
+  "start": 49.079,
+  "end": 49.302
+ },
+ {
+  "text": "is",
+  "start": 49.313,
+  "end": 49.392
+ },
+ {
+  "text": "not",
+  "start": 49.403,
+  "end": 49.592
+ },
+ {
+  "text": "a",
+  "start": 49.604,
+  "end": 49.637
+ },
+ {
+  "text": "sign",
+  "start": 49.648,
+  "end": 49.938
+ },
+ {
+  "text": "of",
+  "start": 49.95,
+  "end": 50.016
+ },
+ {
+  "text": "healthy",
+  "start": 50.028,
+  "end": 50.251
+ },
+ {
+  "text": "skin.",
+  "start": 50.262,
+  "end": 50.619
+ },
+ {
+  "text": "It",
+  "start": 50.943,
+  "end": 51.099
+ },
+ {
+  "text": "is",
+  "start": 51.11,
+  "end": 51.177
+ },
+ {
+  "text": "your",
+  "start": 51.188,
+  "end": 51.267
+ },
+ {
+  "text": "skin",
+  "start": 51.278,
+  "end": 51.568
+ },
+ {
+  "text": "putting",
+  "start": 51.579,
+  "end": 51.825
+ },
+ {
+  "text": "up",
+  "start": 51.836,
+  "end": 51.947
+ },
+ {
+  "text": "umbrellas",
+  "start": 51.959,
+  "end": 52.427
+ },
+ {
+  "text": "after",
+  "start": 52.438,
+  "end": 52.639
+ },
+ {
+  "text": "the",
+  "start": 52.65,
+  "end": 52.706
+ },
+ {
+  "text": "storm.",
+  "start": 52.717,
+  "end": 53.03
+ }
+]

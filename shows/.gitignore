@@ -1,0 +1,6 @@
+# custom-scene shows: old versions, voices and videos stay on this PC
+*-custom/v[0-9]*/
+*-custom/voice2/
+*-custom/tmp/
+*-custom/*.mp3
+*-custom/**/*.mp4
