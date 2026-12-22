@@ -21,3 +21,57 @@ max_topics_per_run: 3
 # critic: false turns it off; critic_repairs: 0 judges without repairing; 1 allows one round.
 critic: true
 critic_repairs: 2
+
+# Settings for the writer (pipeline/writer.py) and the voice (pipeline/voice.py). One "key: value" per line.
+writer:
+  # Which voice engine reads the script: edge (online, the default) or kokoro (runs on this computer).
+  # If Kokoro fails, the Edge voice is used instead and review.md says so.
+  tts_provider: edge
+  # The Kokoro voice: bm_fable (British). am_michael (American) reads slower (about 2.8 words per second at
+  # speed 1.0, measured 18 Dec 2026), so a normal-length script gets "the voice is too long": the writer accepts
+  # at most 62 s and never shortens below 180 words, which am_michael reads in about 63 to 64 s. Keep bm_fable.
+  kokoro_voice: bm_fable
+  # Kokoro reading speed: 1.0 is normal, 1.1 is 10% faster.
+  kokoro_speed: 1.0
+  # The Python that runs Kokoro (it needs Python 3.12), relative to this folder.
+  kokoro_python: .venv312/Scripts/python.exe
+  # Polish the voice after it is made: pauses, a gain to the loudness below, EQ, compression, loudness, room tone. false = off.
+  polish: false
+  # Extra silence added at the end of each sentence, in seconds: a random length between these two.
+  pause_min: 0.15
+  pause_max: 0.45
+  # EQ: remove rumble below this many Hz.
+  eq_highpass_hz: 80.0
+  # EQ: a gentle cut of the boxy low-mid sound (centre Hz, change in dB, width).
+  eq_cut_hz: 300.0
+  eq_cut_db: -2.0
+  eq_cut_q: 1.0
+  # EQ: a gentle lift for clarity (centre Hz, change in dB, width).
+  eq_presence_hz: 4000.0
+  eq_presence_db: 2.0
+  eq_presence_q: 1.0
+  # Compressor: parts louder than the threshold (dB) are turned down by the ratio; attack and release in ms;
+  # makeup (dB) turns the whole voice back up a little. The voice reaches it already at polish_lufs (below).
+  # Light: at -16 LUFS only the loudest syllables go over -10 dB, so most of the voice is not turned down at all.
+  comp_threshold_db: -10.0
+  comp_ratio: 2.0
+  comp_attack_ms: 3.0
+  comp_release_ms: 60.0
+  comp_makeup_db: 2.0
+  # Room tone: a very quiet soft noise, added last under the finished voice, so it is the same whatever the engine.
+  # room_tone_db is the room tone's RMS level in dBFS before the mp3 encode. The encode makes it quieter:
+  # pauses in finished voices measured about 1 to 4 dB lower (-65.9 to -68.8 with -65 here).
+  # Only sound between the EQ highpass Hz (above) and the lowpass Hz is kept: no rumble, no hiss.
+  room_tone_db: -65.0
+  room_tone_lowpass_hz: 1000.0
+  # Loudness of the polished voice (LUFS) and its peak ceiling (dBTP). The voice is also brought to this
+  # loudness before the EQ and compressor, so the compressor works the same on every engine.
+  polish_lufs: -16.0
+  polish_true_peak: -1.5
+  # Limiter: the loudest moments are held at or under this level (dB), a little under the peak ceiling,
+  # so the voice can reach the loudness above without its peaks going over the ceiling. If the finished mp3's
+  # peaks still go over, the code lowers this ceiling by that much and makes the mp3 again.
+  polish_limit_db: -2.0
+  # Limiter attack and release (ms): fast, so it only touches the short peaks and lets go at once.
+  polish_limit_attack_ms: 0.5
+  polish_limit_release_ms: 3.0

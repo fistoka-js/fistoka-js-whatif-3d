@@ -8,6 +8,7 @@ __pycache__/
 shows/*/out/
 out/
 tmp/
+render_test/
 # local-only and secrets: never commit
 CLAUDE.md
 .claude/

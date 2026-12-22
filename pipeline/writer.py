@@ -10,7 +10,7 @@ Steps (docs/WRITER.md explains each in plain words):
      runs on a redraft and on a shortened script; one rewrite per run in total.
   2. Fact check (pipeline/fact_check.py): flagged claims -> one redraft (it may also answer
      not feasible) -> anything still flagged is listed under NEEDS FACT CHECK in review.md.
-  3. Voice (pipeline.voice.make_voice, free Edge TTS). Longer than the limit -> one "shorten" call
+  3. Voice (pipeline.voice.make_voice, free Edge TTS, or Kokoro if tts_provider says so). Longer than the limit -> one "shorten" call
      (its script is beat-checked and fact-audited, "audit-shorten", before it is voiced), then voice again.
   4. Storyboard (setting "storyboard", on by default): a "storyboard" call plans every sentence's picture
      (storyboard.json, storyboard.md), a code check and a separate "storyboard-review" call judge it, and
@@ -45,7 +45,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from . import catalog_text, fact_check, fallback, llm
+from . import catalog_text, fact_check, fallback, llm, voice
 from .music import clean_mood
 
 REPO = Path(__file__).resolve().parents[1]
@@ -71,6 +71,7 @@ DEFAULTS = {
     "fallback_seed": 0,
     "storyboard": True,           # plan and review every sentence's picture before the show call
     "storyboard_repairs": 1,      # storyboard repair rounds after a failed review (no saved run needed a second review repair; code-check repairs have their own budget)
+    **voice.SETTINGS,             # tts_provider (edge or kokoro), kokoro_*, polish and its settings; see pipeline/voice.py
 }
 TAIL_SECONDS = fallback.TAIL      # quiet seconds after the last word (same default as kit/engine/show.js)
 WORD_FLOOR = 180                   # the script prompt asks for 180 to 195 words; a shorten never goes below this
@@ -187,24 +188,10 @@ def fill(template, **values):
     return template
 
 
-# Common abbreviations end in "." but do not end a sentence ("U.S. scientists", "Dr. Lee"). The script
-# prompt asks for none ("US", "Doctor"); a real sentence that ends in one joins the next sentence.
-ABBREVIATIONS = {"u.s.", "u.k.", "dr.", "mr.", "mrs.", "ms.", "st.", "prof.", "e.g.", "i.e.", "etc.", "vs."}
-
-
-def sentences(words):
-    """Group words.json entries into sentences (lists of words)."""
-    out, cur = [], []
-    for w in words:
-        cur.append(w)
-        if w["text"].lower() in ABBREVIATIONS or re.fullmatch(r"(?:[A-Za-z]\.){2,}", w["text"]):
-            continue
-        if re.search(r"[.!?…][\"')\]}”’»]*$", w["text"]):
-            out.append(cur)
-            cur = []
-    if cur:
-        out.append(cur)
-    return out
+# The sentence splitter lives in voice.py (voice is imported here, so writer cannot be imported there):
+# captions, storyboard and the polish pauses all split sentences the same way.
+ABBREVIATIONS = voice.ABBREVIATIONS
+sentences = voice.sentences
 
 
 def words_block(words):
@@ -765,8 +752,7 @@ def run_qa(slug):
 
 
 def default_voice(script, folder, settings):
-    from . import voice
-    return voice.make_voice(script, folder, voice=settings["voice"], rate=settings["rate"])
+    return voice.make_voice(script, folder, voice=settings["voice"], rate=settings["rate"], settings=settings)
 
 
 # ---------------------------------------------------------------- the run
@@ -1051,7 +1037,7 @@ def voice_step(run, complete, voice_fn, cat):
                 # earlier does not matter any more: only a flag on these words needs a check.
                 run.fact["needs_fact_check"] = not run.fact["final_audit"]["ok"]
                 stats = _voice_if_needed(folder, run.draft["script"], voice_fn, run.settings,
-                                         shortened_from={"sha256": _fingerprint(script), "stats": stats})
+                                         shortened_from={"sha256": _fingerprint(script, run.settings), "stats": stats})
                 n_short = len(run.draft["script"].split())     # the script actually voiced (a beat rewrite may differ)
                 run.voice_note = f"shortened once ({cut} words asked)" + (
                     f"; the shortened script had {n_short} words, over the {target}-word target"
@@ -1080,8 +1066,17 @@ def voice_step(run, complete, voice_fn, cat):
     return stats
 
 
-def _fingerprint(script):
-    return hashlib.sha256(script.encode("utf-8")).hexdigest()
+def _fingerprint(script, settings=None):
+    """The script's hash. Kokoro or polish settings join the key only when switched on, so every show voiced
+    with the defaults (Edge, no polish) keeps its old hash, and switching either on voices it again."""
+    s = settings or {}
+    extra = []
+    if s.get("tts_provider", "edge") != "edge":
+        extra += [f"{k}={s.get(k)}" for k in ("tts_provider", "kokoro_voice", "kokoro_speed")]
+    if s.get("polish"):
+        extra += [f"{k}={s.get(k)}" for k in voice.POLISH_KEYS]
+    key = "\n".join(extra + [script])
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
 def _voice_if_needed(folder, script, voice_fn, settings, shortened_from=None, exact=False):
@@ -1090,7 +1085,7 @@ def _voice_if_needed(folder, script, voice_fn, settings, shortened_from=None, ex
     script and, after a shorten, the long script it replaced (that one is not voiced again while the
     shorten step replays). exact: only the script whose voice is on disk counts, so the long script is
     voiced again when the shortened one is not used after all."""
-    digest = _fingerprint(script)
+    digest = _fingerprint(script, settings)
     marker = folder / "voice.stats.json"
     (folder / "script.txt").write_text(script + "\n", encoding="utf-8")
     if marker.exists() and (folder / "words.json").exists():
@@ -2232,7 +2227,15 @@ def review_text(run):
                "- Voice: none used (the run stopped for props before a show was made; see NEEDS-PROPS.md)")
               if stopped else
               f"- Voice: {run.voice_stats['duration']:.2f} s, {run.voice_stats['word_count']} words"
-              + (f" ({run.voice_note})" if run.voice_note else "") if run.voice_stats else "- Voice: not made",
+              + (f" ({run.voice_note})" if run.voice_note else "")
+              + (f". WARNING: Kokoro failed, so the Edge voice was used ({run.voice_stats['fallback_reason']}). "
+                 "This show keeps the Edge voice on later runs. To get Kokoro for it, delete this show's "
+                 "voice.stats.json and run: python -m pipeline.run --topic \"<this topic>\" --slug <this slug> "
+                 "--from-step writer --no-upload (a plain run skips the writer, so it would not voice it again). "
+                 "Best do it before the storyboard and show exist: in files mode, the saved storyboard and show "
+                 "replies are replayed and will not match the new voice; in api mode they are made again (and "
+                 "paid for again)."
+                 if run.voice_stats.get("fallback_reason") else "") if run.voice_stats else "- Voice: not made",
               f"- Mode: {run.mode}; model priced as {run.price_model()}",
               f"- Written: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}", ""]
     if run.error:
@@ -2361,6 +2364,7 @@ def write(topic, slug, *, mode=None, settings=None, complete=None, voice_fn=None
           qa_fn=None, shows_dir=None, sleep_fn=time.sleep):
     """Run the whole writer. Returns the exit code. Every collaborator can be replaced (tests)."""
     settings = dict(settings or load_settings())
+    voice.check_provider(settings)      # before any model call: a typo found at the voice step wastes them
     mode = mode or settings["mode"]
     folder = Path(shows_dir or REPO / "shows") / slug
     folder.mkdir(parents=True, exist_ok=True)

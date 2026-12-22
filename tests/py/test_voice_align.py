@@ -91,7 +91,7 @@ def test_mismatch_raises_with_both_sequences():
     with pytest.raises(AlignmentError) as e:
         align_words("The moon is big", fake("The", "mune", "is", "big"))
     msg = str(e.value)
-    assert "[[moon]]" in msg and "[[mune]]" in msg and "script:" in msg and "edge" in msg
+    assert "[[moon]]" in msg and "[[mune]]" in msg and "script:" in msg and "voice :" in msg and "Edge" not in msg
 
 
 def test_extra_and_missing_words_raise():

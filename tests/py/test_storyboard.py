@@ -91,7 +91,9 @@ def test_planning_facts_are_the_same_in_the_storyboard_and_show_prompts():
     for fact in ('+x is right, +y is up, +z is toward the viewer.',
                  'A wire\'s charge dots run from its "from" end to its "to" end; an arrow points at its "to".',
                  '"planet" turns by itself (its "turn" param, default 0.02 turns/s, clouds faster); to show it '
-                 'stopping or starting, place it with "turn": 0 and drive all turning with "spin" (speed 0 stops it).'):
+                 'stopping or starting, place it with "turn": 0 and drive all turning with "spin" (speed 0 stops it).',
+                 'Put the cause and its effect in the same frame where possible (the crystals spreading on top, '
+                 'the reflected colour below; the chameleon\'s skin turning the same colour)'):
         assert fact in board and fact in show, fact
 
 

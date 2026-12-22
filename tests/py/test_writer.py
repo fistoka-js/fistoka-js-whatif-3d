@@ -172,6 +172,21 @@ def test_happy_path_writes_every_file(tmp_path):
     assert r["title"] == "What if the Moon vanished?" and r["tags"] == ["moon", "space"]
     assert r["tokens"]["input_tokens"] == 3000 and r["tokens"]["output_tokens"] == 600
     assert r["cost_usd"] == pytest.approx(3 * (1000 * 2 + 200 * 10) / 1e6, abs=1e-4)
+    assert "Kokoro failed" not in review
+
+
+def test_a_kokoro_fallback_is_written_in_review_md(tmp_path):
+    def fell_back(script, folder, settings):
+        return dict(fake_voice(script, folder, settings), provider_used="edge",
+                    fallback_reason="RuntimeError: Kokoro worker failed (1): no torch")
+    folder = tmp_path / "moon"
+    fake = FakeLLM(folder, {"script": [script_reply()], "audit": [audit_reply(GOOD_CLAIM)], "show": [good_show]})
+    assert writer.write("What if the Moon vanished?", "moon", mode="api", settings=dict(OLD_DEFAULTS),
+                        complete=fake, voice_fn=fell_back, qa_fn=QA_PASS, shows_dir=tmp_path) == 0
+    review = (folder / "review.md").read_text(encoding="utf-8")
+    assert "WARNING: Kokoro failed, so the Edge voice was used (RuntimeError: Kokoro worker failed (1): no torch)" in review
+    assert "This show keeps the Edge voice on later runs. To get Kokoro for it, delete this show's voice.stats.json" in review
+    assert json.loads((folder / "voice.stats.json").read_text(encoding="utf-8"))["stats"]["provider_used"] == "edge"
 
 
 def test_one_repair_round_sends_the_validator_messages(tmp_path):

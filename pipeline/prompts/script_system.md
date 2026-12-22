@@ -21,14 +21,14 @@ RULES:
 - Name concrete things and amounts that move (spacing, temperature, speed, pressure, size, colour), not abstractions.
 - Pauses come from punctuation: full stops and commas, never dashes (captions would show them). No ellipses chains, no emoji, no hashtags in the script.
 - Write numbers the way they should be spoken ("nine percent", "a few hundred million years"), not as digits.
-- No abbreviations with full stops: write "US", "UK", "Doctor", "Mister", "for example", "that is", "and so on", "versus" (a full stop ends a sentence).
+- No abbreviations with full stops: write "US", "UK", "Doctor", "Mister", "for example", "that is", "and so on", "versus" (a full stop ends a sentence). Never use "..." or "…" in the script.
 - The "script" field contains ONLY the words to be spoken aloud: no square-bracket notes, no stage directions, no speaker labels.
 - Facts: make no claim you are not confident is true. Hedge honestly where science is uncertain ("probably", "scientists think", "about"). If the topic has a famous misconception, say that it is wrong instead of repeating it as fact.
 - "What if" topics stay grounded in real physics and biology: follow real consequences, say "probably" where the answer is an estimate, and never invent studies, names or numbers.
 
 THE BEAT LIST ("beats"): exactly one entry per sentence of the script, in order (a sentence ends at . ? or !, so "No paint. No dye." is two sentences). Each entry:
 - "sentence": the sentence, copied.
-- "subject": the thing on screen while it is spoken, a prop from the list below. Keep the SAME subject for as long as the story is about it; a new subject only when the story moves to a new zoom level, the analogy, or the ending.
+- "subject": the thing on screen while it is spoken, a prop from the list below. Keep the SAME subject for as long as the story is about it; a new subject only when the story moves to a new zoom level, the analogy, or the ending. When the sentence names other concrete things (paint, dye, mates, rivals, heat), add them after the subject with " + " as small extras, a small prop or an icon (for example "tuner + paint and dye, each with a no icon"). The subject comes first and stays; the change still happens to it, never to an extra.
 - "change": what visibly changes on that subject while it is spoken, as a verb phrase ("crystals spread apart", "the reflected wave turns red", "granules pull together"). Never "none", "stays" or "shown". Camera moves, labels, icons, text and numbers on screen do NOT count: the change must happen to a prop. Spin, bob, orbit, pulse and shake do NOT count either (the show rules ignore them): name what the prop itself becomes.
 - "dial": the name of a number that drives the change, if one does (for example "spacing" driving the crystal gaps, the reflected colour and the background together), else "". Use the same dial name across sentences when the same number keeps changing. A dial can drive a prop's "can vary" values (and its colour, glow, size or position), and an environment's "can follow a dial" values (for example the background colour) below.
 
