@@ -5,7 +5,7 @@ Read `tools/custom/build-brief.md` first. It is your brief and everything in it 
 - You may run only these two commands, spelled exactly like this:
   `node shows/_scene-starter/render.mjs {{SLUG}} stills <t1,t2,...> [width] [name]`
   `node shows/_scene-starter/render.mjs {{SLUG}} check`
-- You cannot wait with `sleep`. If a command stops because under 2 GB of memory is free (exit 3), run it again, up to five times. If it still stops, finish and say so.
+- You cannot wait with `sleep`. The command itself waits up to 8 minutes until 2 GB of memory is free, so leave its time limit at the default (15 minutes here). If it still stops for that reason (exit 3), run it once more. If it stops again, finish and say so.
 - Write only inside `shows/{{SLUG}}/scene/`. Your main file is `shows/{{SLUG}}/scene/scene.js`. To reuse a ready-made piece, read it in `shows/_parts/` and write a copy in your scene folder.
 - `direction.md` is fixed too.
 
@@ -15,6 +15,6 @@ The video length is END + {{TAIL}} seconds. Give `run()` its `shots` list with e
 
 {{EXISTING}}
 
-Look at your stills at a large size (width 540 or more, few per sheet) for the opening, the key mechanism and the ending. Then run `check` and fix everything it reports. It must end with CHECK OK.
+Look at your stills at a large size (width 540 or more, few per sheet) for the opening, the key mechanism and the ending. Make new stills even if an earlier run already finished the scene: without a new picture this step does not count as finished. Then run `check` and fix everything it reports. It must end with CHECK OK.
 
 Finish with a report under 300 words: what each shot shows with times, the last lines of `check`, the number of look-and-fix rounds, and an honest list of the weakest shots.

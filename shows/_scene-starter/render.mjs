@@ -2,7 +2,7 @@
 // node render.mjs <show-slug> video [start end]                    ->  shows/<slug>/out/<slug>.mp4 (video only; a partial clip is <slug>-<start>-<end>.mp4) + out/timeline.json
 // node render.mjs <show-slug> check                                ->  prints problems with times, "CHECK OK" and exit 0 when clean, else exit 1
 // node render.mjs <show-slug> frames                               ->  24 review frames + sheet1.jpg, sheet2.jpg of out/<slug>.mp4 in out/review
-// The show holds shows/<slug>/words.json and shows/<slug>/scene/scene.js (which imports /starter/stage.js). Exit 3 = under 2 GB free memory.
+// The show holds shows/<slug>/words.json and shows/<slug>/scene/scene.js (which imports /starter/stage.js). Exit 3 = still under 2 GB free memory after waiting 8 minutes (frames does not need it).
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawn, execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { pathToFileURL, fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '../..'), [slug, mode, ...args] = process.argv.slice(2);
 if (!slug || !['stills', 'video', 'check', 'frames'].includes(mode)) { console.error('usage: node render.mjs <show-slug> stills t1,t2,... [width] [name] | video [start end] | check | frames'); process.exit(2); }
@@ -10,6 +10,10 @@ const SHOW = path.join(REPO, 'shows', slug), SCENE = path.join(SHOW, 'scene'), O
 for (const f of [path.join(SCENE, 'scene.js'), path.join(SHOW, 'words.json')]) if (!fs.existsSync(f)) { console.error('missing', f); process.exit(2); }
 const probe = f => { const [w, h, n] = String(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_frames', '-of', 'csv=p=0', f])).trim().split(',').map(Number); return { w, h, n }; };
 if (mode === 'frames') { frames(); process.exit(0); }   // ffmpeg only, no Chrome
+// at most 8 minutes: with a check of up to 6 that stays under the 15 a builder's command may take (child_env in pipeline/engine.py)
+const freeGB = () => os.freemem() / 2 ** 30, giveUp = Date.now() + 8 * 60000;
+if (freeGB() < 2) console.error(`only ${freeGB().toFixed(2)} GB free, need 2: waiting up to 8 minutes for memory`);
+for (let free; (free = freeGB()) < 2; await new Promise(ok => setTimeout(ok, 5000))) if (Date.now() >= giveUp) { console.error(`only ${free.toFixed(2)} GB free, need 2`); process.exit(3); }
 // file times before the scene is read: a changed one later means another run replaced that file meanwhile
 const stamp = f => fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs, before = new Map(fs.existsSync(OUT) ? fs.readdirSync(OUT).map(f => [f, stamp(path.join(OUT, f))]) : []);
 // 24 frames of the finished video: first, last, the middle of every spoken sentence (timing.txt), the rest in the widest gaps
@@ -29,7 +33,6 @@ function frames() {
   ids.forEach((id, i) => { const k = String(i + 1).padStart(2, '0'); fs.renameSync(path.join(dir, `f${k}_.jpg`), path.join(dir, `f${k}_${(id / 30).toFixed(2)}s.jpg`)); });
   console.log(`${ids.length} frames + sheet1.jpg, sheet2.jpg ->`, dir);
 }
-const free = os.freemem() / 2 ** 30; if (free < 2) { console.error(`only ${free.toFixed(2)} GB free, need 2`); process.exit(3); }
 const puppeteer = (await import(pathToFileURL(createRequire(REPO + '/package.json').resolve('puppeteer-core')))).default;
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const route = p => p.startsWith('/three/') ? path.join(REPO, 'node_modules/three', p.slice(7)) : p.startsWith('/starter/') ? path.join(HERE, p.slice(9)) : p === '/' ? path.join(HERE, 'index.html') : p === '/words.json' ? path.join(SHOW, 'words.json') : path.join(SCENE, p);

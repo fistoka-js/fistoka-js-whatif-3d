@@ -12,7 +12,8 @@ Taken from shows/pupils-custom. A show then needs only `shows/<slug>/words.json`
 
 A `<slug>.new-<number>.mp4` is a finished video that could not take its normal name (file in use, or replaced by another run meanwhile; exit 1).
 
-Exit 3 = under 2 GB memory free. Several shows can render at once. A partial `video 10 12` writes `<slug>-10-12.mp4`, not
+With under 2 GB memory free it waits up to 8 minutes; exit 3 = still too little then (`frames` does not need it).
+Several shows can render at once. A partial `video 10 12` writes `<slug>-10-12.mp4`, not
 the full mp4. `video` renders to a temp file, checks frame count and size (1080x1920) with ffprobe, then renames; on failure
 the old mp4 stays and exit is 1. Page errors during `video` keep the mp4 but exit 1. `frames` needs `timing.txt` (one
 `0.10-2.25 text` line per sentence, at most 22) and gives each sentence, plus the first and last frame, at least one picture.

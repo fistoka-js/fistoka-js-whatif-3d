@@ -9,8 +9,9 @@ Python does the rest and checks after every Claude run that only the files of th
 engine stops until --accept-changes. If a file that a finished step relied on changed, it goes back to that step. Before
 every look at the video, the mix and DONE it checks that the video was made from the files as they are now.
 
-Exit codes: 0 done, 1 something failed, 2 wrong use of the command, 3 too little free memory, 4 Claude is not signed in,
-5 plan limit reached, 6 a file changed that should not have, 7 a person must look at the video, 8 already running.
+Exit codes: 0 done, 1 something failed, 2 wrong use of the command, 3 too little free memory (also when Claude worked on
+the scene without seeing a picture: that is the usual reason), 4 Claude is not signed in, 5 plan limit reached, 6 a file
+changed that should not have, 7 a person must look at the video, 8 already running.
 """
 import argparse
 import ctypes
@@ -116,7 +117,9 @@ MAX_SENTENCES = 22      # the renderer's "frames" mode has room for no more
 FPS = 30
 # The last word must end before this (57.48): the renderer rounds to whole frames, and a later end gives exactly 60 s.
 LAST_WORD = int((MAX_SECONDS - TAIL - .5 / FPS) * 100) / 100
-MEMORY_TRIES, CRASH_TRIES, MEMORY_WAIT = 10, 3, 60
+MEMORY_TRIES, CRASH_TRIES, MEMORY_WAIT = 3, 3, 60
+RENDERER_WAIT = 8       # minutes render.mjs itself waits for memory in every try, on top of the time its work takes
+VOICE_TRIES, VOICE_WAIT = 8, 60
 
 OK, FAILED, USAGE, MEMORY, SIGNED_OUT, LIMIT, CHANGED, ATTENTION, BUSY = range(9)
 
@@ -143,7 +146,8 @@ def child_env():
     """This computer's settings without anything that could make Claude use a paid key or another session."""
     drop = re.compile(r"ANTHROPIC_|CLAUDE_CODE_USE_|CLAUDECODE$|CLAUDE_CODE_SESSION|CLAUDE_CODE_ENTRYPOINT", re.I)
     env = {k: v for k, v in os.environ.items() if not drop.match(k)}
-    # A check takes up to 6 minutes, and a command left in the background would be cut off when the run ends.
+    # A check takes up to 6 minutes, after up to 8 of waiting for memory (RENDERER_WAIT), and a command left in the
+    # background would be cut off when the run ends.
     env.update(BASH_DEFAULT_TIMEOUT_MS="900000", BASH_MAX_TIMEOUT_MS="1200000",
                CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1", PYTHONUTF8="1")
     return env
@@ -354,6 +358,8 @@ class Engine:
             else:
                 self.state = {"topic": self.topic, "done": [], "sessions": {}, "cost": {}, "findings": {}, "inputs": {}}
             self.settle(from_step, accept)
+            if any(p.startswith("scene/") for p in self.changed("render")):
+                self.state.pop("unseen", None)      # the owner edited the scene, so the old check says nothing about it
             if from_step:
                 settled = self.state["done"] + self.state.get("stopped", {}).get("may_skip", [])
                 missing = [s for s in ORDER[:ORDER.index(from_step)] if s not in settled]
@@ -426,7 +432,9 @@ class Engine:
             self.state.pop("seen", None)        # so it runs even when the review before it found nothing
         for part in ("sessions", "findings"):
             self.state[part] = {k: v for k, v in self.state[part].items() if k in earlier}
-        self.state.pop("reply", None)
+        reply = self.state.pop("reply", None)
+        if reply and not reply.get("blind"):
+            self.state.pop("unseen", None)      # that repair did see its scene, so the check comes first again
         if "voice" not in earlier:
             self.state.pop("shortened", None)
 
@@ -604,7 +612,12 @@ class Engine:
             raise Stop(f"The {step} step gave no answer in the agreed form, so this does not count as a pass. Run the same command again.")
         same, again = None, self.state.get("again", {}).get(step)
         if step in ("fix", "polish") and self.hashes("render") == self.state.get("seen"):
-            same = "changed nothing in the scene, although there are findings to work on"
+            same = "changed nothing in the scene, although there are findings to work on"    # so nothing in it is unseen either
+        elif reply.get("blind"):
+            raise Stop(f"The {step} step worked on the scene without seeing a single picture of it, so this does not count as "
+                       "finished. The usual reason is too little free memory. Close some programs and run the same command again: "
+                       f"Claude then looks at the scene and goes on from there. It said: {tail(str(reply.get('result') or 'nothing'))}",
+                       MEMORY)
         elif again and again["why"] == "redo" and again["main"] and again["main"] == sha(self.show / MAIN[step]):
             same = f"left {MAIN[step]} exactly as it was, although you asked for a new one"
         if same:
@@ -614,7 +627,13 @@ class Engine:
                        f"command with --from-step {keep}, which does every step from there on again. If not, run it again, without "
                        "--from-step if you used it: Claude then tries once more, which uses your plan again.",
                        may_skip=(step, f"render-{step}"))
+        if "scene/*" in OWNS.get(step, ()):
+            self.state.pop("unseen", None)
         return reply
+
+    def sheets(self):
+        """The pictures the renderer's "stills" made, with their times: the same picture made again is a new look."""
+        return {(p.name, p.stat().st_mtime_ns) for p in self.out.glob("sheet-*.jpg")}
 
     def run_claude(self, step, prompt, resume):
         _, budget, minutes = SETTINGS[step]
@@ -622,7 +641,7 @@ class Engine:
         self.keep_old(step)
         reply = late = None
         code, out, err = 1, "", ""
-        before = self.snapshot()
+        before, sheets = self.snapshot(), self.sheets()
         run = {"step": step, "during": self.step, "files": before}
         write_json(self.before_file, run)       # so a run cut off by Ctrl+C or a kill is compared on the next start
         try:
@@ -643,6 +662,8 @@ class Engine:
             if reply.get("session_id"):
                 self.state["sessions"][step] = reply["session_id"]
             self.state["cost"][step] = round(self.state["cost"].get(step, 0) + (reply.get("total_cost_usd") or 0), 4)
+            # Kept in the reply, so it still holds when the owner accepts changed files first.
+            reply["blind"] = "scene/*" in OWNS.get(step, ()) and not self.sheets() - sheets
         self.remember_own(step)
         self.save()
         failure = late or claude_failure(reply, code, out, err, budget)
@@ -743,7 +764,7 @@ class Engine:
     def voice(self):
         self.need("script.txt")
         while True:
-            for last_try in (False, True):
+            for n in range(1, VOICE_TRIES + 1):
                 try:
                     self.tool("The voice recording", [sys.executable, "tools/custom/revoice.py", self.slug],
                               hint="Check the internet connection, c")
@@ -754,9 +775,10 @@ class Engine:
                         raise Stop(f"The recorded words and the script do not match ({mismatch[1].strip()}). Trying again gives the same. "
                                    f"Rewrite that place in {self.show / 'script.txt'} in plain words, with numbers and signs "
                                    "written out, and run the same command again, without --from-step if you used it.")
-                    if last_try or "no audio" not in str(e).lower():
+                    if n == VOICE_TRIES or "no audio" not in str(e).lower():
                         raise
-                    self.say("  The voice service sent no sound. Trying once more.")
+                    self.say(f"  The voice service sent no sound (try {n} of {VOICE_TRIES}). Waiting {VOICE_WAIT} s, then trying again.")
+                    self.sleep(VOICE_WAIT)
             self.remember("voice")
             end, sentences = self.last_word(), len(self.sentences())
             self.say(f"  The last word ends at {end:.2f} s, {sentences} sentences.")
@@ -812,7 +834,8 @@ class Engine:
 
     def render(self, step):
         self.need("words.json", "timing.txt", "scene/scene.js")
-        problem = self.render_once()
+        # "unseen": the last repair was made without a look, so it is sent again even if the check would pass now
+        problem = self.state.get("unseen") or self.render_once()
         if problem:
             writers = [w for w in ("polish", "fix", "build") if w in self.state["sessions"]
                        and ORDER.index(w) < ORDER.index(step)]
@@ -821,8 +844,13 @@ class Engine:
                            f"the scene built anew. The problems:\n{problem}")
             session = self.state["sessions"][writers[0]]        # None: gone, so a new conversation gets the rules again
             self.say(f"  The check found problems. Sending them back to the {writers[0]} step once.\n{problem}")
-            self.ask(writers[0], fill("repair" if session else "fix+repair", SLUG=self.slug, OUTPUT=problem, TAIL=TAIL, ROUNDS="3 to 5",
-                                      FINDINGS="(None this time. Fix what the check at the end of this text found.)"), session)
+            try:
+                self.ask(writers[0], fill("repair" if session else "fix+repair", SLUG=self.slug, OUTPUT=problem, TAIL=TAIL, ROUNDS="3 to 5",
+                                          FINDINGS="(None this time. Fix what the check at the end of this text found.)"), session)
+            except Stop as e:
+                if e.code in (MEMORY, CHANGED):     # not seen, or not known until the owner has accepted the changed files
+                    self.state["unseen"] = problem
+                raise
             problem = self.render_once()
             if problem:
                 raise Stop("The check still finds problems after one repair. To have the scene built anew, run the same command "
@@ -833,13 +861,13 @@ class Engine:
         made_from = self.hashes("render")
         self.state.pop("seen", None)        # nothing is known about the video until all of this is finished
         self.save()
-        code, checked = self.node("check", 30)
+        code, checked = self.node("check", 30 + RENDERER_WAIT)
         if code == 1 and re.search(r"^(CHECK )?FAILED:", checked, re.M):
             return checked
         if code:        # also when Chrome did not start: that is no fault of the scene
             raise Stop(f"The renderer could not start the check:\n{tail(checked)}")
         self.say("  Check is clean. Rendering the video.")
-        code, text = self.node("video", 90)
+        code, text = self.node("video", 90 + RENDERER_WAIT)
         if code:
             raise Stop("The video was not rendered properly. Close other programs and run the same command again. The renderer "
                        f"said:\n{tail(text)}")

@@ -46,6 +46,8 @@ class World:
         self.count = 0      # never set back, so every new script and scene differs from the one before
         self.looked, self.mixed = {}, None      # the video each review saw; the video and timeline that were mixed
         self.shots = [{"id": "a", "start": 0}, {"id": "b", "start": 9.0}]
+        self.blind = set()      # the Claude steps that never get to see a picture of the scene
+        self.minutes = {}       # the time limit each renderer mode got
 
     def step_of(self, prompt):
         for step, words in {"script": "write the script", "factcheck": "check the facts", "shorten": "make the script shorter",
@@ -68,6 +70,8 @@ class World:
         if step in ("build", "fix", "polish", "repair"):
             (self.show / "scene").mkdir(exist_ok=True)
             (self.show / "scene/scene.js").write_text(f"// {self.count}", encoding="utf-8")
+            if step not in self.blind:
+                (self.show / "out/sheet-stills.jpg").write_bytes(b"always the same picture")
         if step in ("review", "lastcheck", "finallook"):
             self.looked[step] = (self.show / f"out/{SLUG}.mp4").read_text()
         self.extra.get(step, lambda: None)()
@@ -90,6 +94,7 @@ class World:
             (self.show / "voice.mp3").write_bytes(b"voice")
         elif cmd[-1] in ("check", "video", "frames") and "render.mjs" in line:
             self.procs.append(cmd[-1])
+            self.minutes[cmd[-1]] = timeout / 60
             if cmd[-1] == "check" and self.checks:
                 return self.checks.pop(0)
             if cmd[-1] == "video":
@@ -742,14 +747,142 @@ def test_a_program_that_is_not_installed_is_named(world, monkeypatch):
     assert not (world.show / "out/engine.before.json").exists()
 
 
-def test_silent_voice_is_tried_once_more(world):
-    world.voices = ["silent", "ok"]
+def test_silent_voice_is_tried_eight_times_with_waits(world):
+    world.voices = ["silent"] * 7 + ["ok"]
     world.run()
-    world.voices = ["silent", "silent"]
-    world.stops(E.FAILED, "voice")
+    assert world.procs[:15] == ["voice", "wait"] * 7 + ["voice"] and world.procs.count("wait") == 7
+    world.voices, world.procs = ["silent"] * 8, []
+    assert "No audio was received" in world.stops(E.FAILED, "voice")
+    assert world.procs == ["voice", "wait"] * 7 + ["voice"]
+
+
+def test_another_voice_fault_stops_at_once(world):
+    proc, tries = world.proc, []
+    world.proc = lambda cmd, timeout, cwd: (tries.append(1), (1, "", "PermissionError: voice.mp3"))[1] if "revoice.py" in str(cmd) \
+        else proc(cmd, timeout, cwd)
+    assert "PermissionError" in world.stops(E.FAILED)
+    assert len(tries) == 1 and "wait" not in world.procs
 
 
 BAD_CHECK = (1, "3.0 s label HEART overlaps\nCHECK FAILED: 1 problem(s)", "")
+
+
+def test_a_build_that_saw_no_picture_is_not_done(world):
+    world.blind = {"build"}
+    for _ in range(2):          # still no memory the second time: it stops again and does not go on
+        message = world.stops(E.MEMORY)
+        assert "without seeing a single picture" in message and "same command again" in message and "finished" in message
+        assert world.state["done"] == ["script", "factcheck", "voice"] and "check" not in world.procs
+        assert "unfinished run: look at stills" in world.prompts[-1]
+    built = (world.show / "scene/scene.js").read_text()
+    assert "not finished: build" in world.stops(E.USAGE, "render")      # no way around the look
+    world.blind = set()
+    world.calls.clear(), world.prompts.clear()
+    world.extra["build"] = lambda: (world.show / "scene/scene.js").write_text(built)       # it looks and is content
+    world.run()
+    assert world.calls == ["build", "review", "lastcheck", "finallook"] and world.state["done"] == E.ORDER
+    assert "unfinished run: look at stills" in world.prompts[0] and "a redo" not in world.prompts[0]
+
+
+def test_a_redo_that_saw_no_picture_goes_on_with_the_new_scene(world):
+    world.run()
+    world.blind = {"build"}     # the sheet of the first build is still there, and does not count
+    world.stops(E.MEMORY, "build")
+    world.blind = set()
+    world.run()
+    assert "Look at stills and go on with the new version" in world.prompts[-4] and world.state["done"] == E.ORDER
+
+
+@pytest.mark.parametrize("step, review", [("fix", "review"), ("polish", "lastcheck")])
+def test_a_fix_that_saw_no_picture_is_not_done(world, step, review):
+    world.answers[review] = reply(PROBLEMS)
+    world.blind = {step}
+    world.stops(E.MEMORY)
+    fixed = (world.show / "scene/scene.js").read_text()
+    after = E.ORDER[E.ORDER.index(step) + 2]
+    assert step not in world.state["done"] and f"not finished: {step}" in world.stops(E.USAGE, after)
+    world.extra[step] = lambda: (world.show / "scene/scene.js").write_text(fixed)       # nothing more to change
+    world.stops(E.MEMORY)       # the scene is still unseen, although this run changed nothing
+    world.blind = set()
+    world.calls.clear()
+    world.run()
+    prompt = world.prompts[-len(world.calls)]
+    assert world.calls[0] == step and "The tail bends backwards." in prompt and "without a new picture" in prompt
+    assert world.state["done"] == E.ORDER and world.mixed[0] == f"video of {fixed}"
+
+
+def test_a_fix_that_changed_and_saw_nothing_gets_the_nothing_changed_advice(world):
+    world.answers["review"], world.blind = reply(PROBLEMS), {"fix"}
+    world.extra["fix"] = lambda: (world.show / "scene/scene.js").write_text("// 3")     # as the build left it
+    assert "changed nothing" in world.stops(E.FAILED)
+    world.run("lastcheck")
+    assert world.state["done"] == E.ORDER
+
+
+def test_a_repair_that_saw_no_picture_is_sent_again_before_any_check(world):
+    world.checks, world.blind = [BAD_CHECK], {"repair"}
+    for _ in range(2):
+        world.stops(E.MEMORY)
+        assert world.state["done"][-1] == "build" and world.procs.count("check") == 1
+    world.blind = set()
+    world.calls.clear(), world.procs.clear()
+    world.run()                 # the check would pass now, but nobody has seen the repaired scene
+    assert world.calls == ["repair", "review", "lastcheck", "finallook"] and world.procs == RENDER + ["mix"]
+    assert "label HEART overlaps" in world.prompts[-4] and "unseen" not in world.state
+    assert "without a new picture" in world.prompts[-4]         # or a run with nothing left to change would stop for ever
+
+
+@pytest.mark.parametrize("review, checks", [(CLEAR, [BAD_CHECK]), (PROBLEMS, [(0, "CHECK OK", ""), BAD_CHECK])])
+def test_a_scene_the_owner_edited_after_a_blind_repair_is_checked_first(world, review, checks):
+    world.answers["review"], world.checks, world.blind = reply(review), list(checks), {"repair"}     # at render and at render-fix
+    world.stops(E.MEMORY)
+    (world.show / "scene/scene.js").write_text("// by hand")
+    world.calls.clear(), world.procs.clear()
+    world.answers["review"] = reply(CLEAR)
+    world.run()
+    assert "repair" not in world.calls and world.procs == RENDER + ["mix"] and "unseen" not in world.state
+    assert world.mixed[0] == "video of // by hand"
+
+
+def test_a_repair_that_saw_its_scene_is_not_sent_again_before_a_check(world):
+    world.checks = [BAD_CHECK]
+    world.extra["repair"] = lambda: (world.repo / "notes.md").write_text("changed")
+    world.stops(E.CHANGED)
+    world.calls.clear(), world.procs.clear()
+    world.run("render")         # drops the kept answer
+    assert world.calls == ["review", "lastcheck", "finallook"] and world.procs == RENDER + ["mix"]
+
+
+def test_a_blind_repair_stays_unseen_when_the_next_one_is_cut_off(world):
+    world.checks, world.blind = [BAD_CHECK], {"repair"}
+    world.stops(E.MEMORY)
+    world.answers["repair"] = subprocess.TimeoutExpired("claude", 1)
+    world.stops(E.FAILED)       # it changed the scene again, but the owner did not
+    del world.answers["repair"]
+    world.blind = set()
+    world.calls.clear(), world.procs.clear()
+    world.run("render")
+    assert world.calls[0] == "repair" and world.procs == RENDER + ["mix"]
+
+
+def test_every_build_prompt_asks_for_a_new_picture(world):
+    world.run()
+    world.run("build")
+    builds = [p for p in world.prompts if world.step_of(p) == "build"]
+    assert len(builds) == 2 and all("without a new picture this step does not count" in p for p in builds)
+
+
+@pytest.mark.parametrize("step, checks", [("build", []), ("repair", [BAD_CHECK])])
+def test_accepting_changed_files_does_not_skip_the_look(world, step, checks):
+    world.checks, world.blind = list(checks), {step}
+    world.extra[step] = lambda: (world.repo / "notes.md").write_text("changed")
+    world.stops(E.CHANGED)
+    world.calls.clear(), world.extra.clear()
+    world.stops(E.MEMORY, None, True)
+    assert not world.calls and "video" not in world.procs       # judged by the kept answer, not paid for twice
+    world.blind = set()
+    world.run()
+    assert world.calls[0] == step and world.state["done"] == E.ORDER
 
 
 def test_failed_check_goes_back_to_the_same_session_once(world):
@@ -821,10 +954,34 @@ def test_low_memory_waits_then_goes_on_or_stops(world):
     world.checks = [low, low]
     world.run()
     assert world.procs.count("wait") == 2
-    world.checks = [low] * 20
+    assert world.minutes == {"check": 38, "video": 98, "frames": 10}    # 8 more where the renderer itself may wait for memory
+    world.checks, world.procs = [low] * 20, []
     assert "Close some programs" in world.stops(E.MEMORY, "render")
+    assert world.procs == ["check", "wait", "check", "wait", "check"]       # each check has waited 8 minutes already
     world.checks = [(1, "", "CRASH: the page crashed or was killed (often out of memory)")] * 20
     assert "Chrome crashed 3 times" in world.stops(E.FAILED, "render")
+
+
+@pytest.mark.parametrize("enough_after", [None, 3])
+def test_the_renderer_waits_for_memory_itself(tmp_path, enough_after):
+    """The real render.mjs with a false clock and memory. It has no puppeteer here, so with enough memory it fails right there."""
+    starter, show = tmp_path / "shows/_scene-starter", tmp_path / "shows/x"
+    starter.mkdir(parents=True), (show / "scene").mkdir(parents=True)
+    shutil.copy2(E.REPO / E.RENDERER, starter)
+    (show / "scene/scene.js").write_text(""), (show / "words.json").write_text("[]")
+    (tmp_path / "package.json").write_text("{}")
+    (tmp_path / "stub.cjs").write_text(
+        "const os = require('os'); let now = 0, waits = 0;\n"
+        "Date.now = () => now; globalThis.setTimeout = (f, ms) => { now += ms; waits++; queueMicrotask(f); };\n"
+        f"os.freemem = () => (waits >= {enough_after or 'Infinity'} ? 3 : 1.25) * 2 ** 30;\n"
+        "process.on('exit', () => console.log('waited', now / 1000));\n")
+    r = subprocess.run(["node", "-r", "./stub.cjs", str(starter / "render.mjs"), "x", "check"], cwd=tmp_path, capture_output=True,
+                       encoding="utf-8", timeout=60)
+    assert r.stderr.count("waiting up to 8 minutes for memory") == 1
+    if enough_after:
+        assert r.returncode == 1 and "puppeteer-core" in r.stderr and "waited 15" in r.stdout
+    else:
+        assert r.returncode == E.MEMORY and r.stderr.endswith("only 1.25 GB free, need 2\n") and "waited 480" in r.stdout
 
 
 def test_serious_final_look_needs_a_person(world):
@@ -938,7 +1095,7 @@ def test_child_environment_has_no_key_and_no_parent_session(monkeypatch):
         monkeypatch.setenv(name, "x")
     env = E.child_env()
     assert not [k for k in env if re.match("ANTHROPIC_|CLAUDE_CODE_USE_|CLAUDECODE|CLAUDE_CODE_(SESSION|ENTRY)", k, re.I)]
-    assert "CLAUDE_CODE_OAUTH_TOKEN" in env and int(env["BASH_DEFAULT_TIMEOUT_MS"]) > 6 * 60_000
+    assert "CLAUDE_CODE_OAUTH_TOKEN" in env and int(env["BASH_DEFAULT_TIMEOUT_MS"]) > (E.RENDERER_WAIT + 6) * 60_000
 
 
 def test_every_claude_command_is_limited():
