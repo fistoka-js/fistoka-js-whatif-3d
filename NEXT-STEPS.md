@@ -12,7 +12,8 @@ Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene 
 - [x] Volcano: arrows at 16 s moved clear of the screen edges and the GAS label
 - [ ] Labels fully visible for under half a second: chameleon ORANGE and RED, dna NEW, octopus IRON, BRAIN, DELIVER and BIG HEART, roman NEW CRYSTAL. Fix together with what Jacob notes when watching
 - [ ] Sun runs 60.9 s. Shorten it to under 60 s: a Short over one minute with an active music claim is blocked (`docs/YOUTUBE-RULES.md`)
-- [ ] Jacob: watch pupils, volcano, hail, chameleon, dna, ocean, octopus, tan, sun and roman with sound on, and note anything to change
+- [ ] Jacob: watch pupils, volcano, hail, chameleon, dna, ocean, octopus, tan, sun, roman and purr ("Why do cats purr?") with sound on, and note anything to change
+- [ ] Cat video, still found by the engine's final look: LARYNX label too dim at 6.87 s, and its line ends on the windpipe, not on the voice box; vocal folds blurry and too bright at 9.67 s; GAP label points at the rings at 18.27 s; plain lab scene at 22.7 s; leg wrap looks like a sleeve at 40.8 s; hand at the shoulder, not the throat, at 0 s; kitten's ears odd at 35.1 s. Fix together with what Jacob notes when watching
 - [x] Older uncommitted changes (writer, voice, prompts) reviewed, tested and committed. Eleven old test shows, notes and scratch files stay on this PC only
 - [x] New style committed: starter, scenes, scripts, sources, recipe, tools. No videos, voices or music
 - [x] Pushed to GitHub with Jacob's yes (22 Dec 2026)
@@ -23,9 +24,9 @@ Written 22 Dec 2026. Jacob approved the new style that day: one custom 3D scene 
 - [x] Automatic checks: labels that never show, are too short or blink; arrows over captions or labels. Shrinking is caught only where a scene has a `grows` line
 - [x] Reusable pieces saved in `shows/_parts/`: eye, chameleon, volcano, rock and lava, bubbles, cloud, hailstone, light ray, DNA, sea, arm
 - [x] Script rules: `tools/custom/script-rules.md`
-- [x] One command that runs the whole process: `pipeline/engine.py` (how to use it: `docs/CUSTOM-SCENES.md`, "One command"). Tested with a stand-in for Claude only
-- [ ] Jacob: run `claude auth login` once in a terminal, so the engine can start Claude
-- [ ] Make the first real video with the engine, start to finish, and fix what goes wrong
+- [x] One command that runs the whole process: `pipeline/engine.py` (how to use it: `docs/CUSTOM-SCENES.md`, "One command"). Made its first real video on 23 Dec 2026
+- [x] Jacob: run `claude auth login` once in a terminal, so the engine can start Claude
+- [x] Make the first real video with the engine, start to finish, and fix what goes wrong
 
 ## 3. Get ready to publish
 - [ ] Jacob: create the second YouTube channel (name, picture, description) and give Claude its channel ID

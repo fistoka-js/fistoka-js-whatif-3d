@@ -28,7 +28,7 @@ The SOURCES.md files do not keep earlier drafts, so this shows the wording used 
 | roman | "within weeks" | two sources give different healing times |
 | roman | "may still be helping" | nobody was found to have measured growth today |
 
-Some absolutes remain in the ten scripts, for example "the pairs never change partners" (dna, explained in its
+Some absolutes remain in the first ten scripts, for example "the pairs never change partners" (dna, explained in its
 SOURCES.md) and "nobody on Earth has any idea" (sun). Do not take them as permission.
 
 ## 3. A different opening and ending each time
@@ -51,15 +51,16 @@ Ending types: flip ("not this, but that"), summing up, challenge, story finishes
 | tan | "You leave the beach, and the damage is already done." | sudden event | "A tan is not a sign of healthy skin. It is your skin putting up umbrellas after the storm." | flip |
 | sun | "The Sun just vanished." | sudden event | "The light comes on, and eight minutes later, daylight is back." | story finishes |
 | roman | "Waves have been hitting this Roman harbour wall for two thousand years." | surprising fact | "And after two thousand years of storms, the sea may still be helping to build it." | open thought |
+| purr | "Watch this cat's throat as you stroke it." | watch this | "Next time a cat purrs at you, is it happy, or is it asking for breakfast?" | question |
 
 Overused so far:
-- Flip endings: 5 of 10.
-- Surprising-fact openings: 4 of 10. Sudden-event openings: 3 of 10.
-- A closing part that starts with "So": 6 of 10 as quoted above (pupils also has "So" just before its last line).
-- No script has opened or ended with a question.
+- Flip endings: 5 of 11.
+- Surprising-fact openings: 4 of 11. Sudden-event openings: 3 of 11.
+- A closing part that starts with "So": 6 of 11 as quoted above (pupils also has "So" just before its last line).
+- No script has opened with a question. Only purr has ended with one.
 
 ## Length
-The ten scripts run 191 to 208 words. The last word ends between 50.1 and 58.4 seconds (from each `words.json`).
+The first ten scripts run 191 to 208 words. The last word ends between 50.1 and 58.4 seconds (from each `words.json`).
 
 The last word plus 2.5 seconds must stay under 60 seconds, so the last word must end before 57.4 seconds.
 The picture runs on for 2.5 seconds after the voice. The sun video's last word ends at 58.4 seconds, and

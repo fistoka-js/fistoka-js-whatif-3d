@@ -9,12 +9,15 @@ Jacob has not yet approved it as permanent.
 
 ## One command
 
-**The engine has not yet made a real video.** So far it was only tested with a stand-in for Claude.
-It runs steps 1 to 12 below by itself. Claude does the writing, building and reviewing on the Max plan:
+The engine made its first real video, "Why do cats purr?" (56.8 s), on 23 Dec 2026. It ran from 19:47 to 22:22,
+including stops for low memory, repairs to the engine and one extra round of check and polish.
+The engine runs steps 1 to 12 below by itself. Claude does the writing, building and reviewing on the Max plan:
 
 `.\.venv\Scripts\python.exe -m pipeline.engine "<topic>"`
 
 - It stops with a plain message when something is wrong. Run the same command again to go on.
+- It needs 2 GB of free memory whenever it draws or renders, and waits up to 8 minutes for it each time.
+  Closing Chrome helps.
 - `--status <slug>` says how far a show is. `--dry-run` shows the steps and prompts and starts nothing.
 - **Make one topic at a time**, and change nothing else in the project folder meanwhile. While Claude works, the engine
   watches the whole project. If a file of another show changes, it cannot tell who did it and stops (exit code 6).
@@ -97,3 +100,4 @@ On the Max plan there is no extra bill. The main session's own cost is **not** i
 | roman | $0.93 | $8.48 | $0.44 | $4.38 | $0.45 | $5.01 | $19.69 |
 
 Average of the six: $14.50.
+The engine's cat video cost $24.36 at API prices according to the engine's own record, script to final look, including the extra round; it is not worked out the same way as the table.
