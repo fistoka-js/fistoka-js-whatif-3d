@@ -12,14 +12,14 @@ Updated 25 Dec 2026. Jacob watched the first ten videos that day. Pupils, Volcan
 - [x] dna, ocean, octopus, tan, sun and roman videos finished, with sound
 - [x] Volcano: arrows at 16 s moved clear of the screen edges and the GAS label
 - [x] Jacob watched the first ten videos. New or changed afterwards: DNA (new video, replaces the old one), Ocean (new video, replaces the old one), Octopus (new opening), Chameleon (front legs moved to the shoulders) and Mosquito (new test video)
-- [ ] Jacob: give a verdict on those five videos
-- [ ] Jacob: decide whether the pacing of the Mosquito video becomes the rule
+- [x] Jacob approved those five videos (25 Dec 2026)
+- [ ] Build the pacing of the Mosquito video (approved 25 Dec 2026) into the video maker: something new on screen every 2 to 3 seconds, and a second question about two thirds in
 - [ ] Labels seen fully visible for under half a second on earlier renders: chameleon ORANGE and RED, octopus IRON, BRAIN, DELIVER and BIG HEART, roman NEW CRYSTAL. Not rechecked
 - Sun runs 60.9 s. Jacob approved it with no edit. The risk remains: a Short over one minute with an active music claim is blocked (`docs/YOUTUBE-RULES.md`)
 - Known small gaps in `pipeline/engine.py`, two rare ways a hand-edited script can miss the fact check: an answer kept after a stop for a missing file, and an edit made after Ctrl+C during the shortening
 - [x] Older uncommitted changes (writer, voice, prompts) reviewed, tested and committed. Eleven old test shows, notes and scratch files stay on this PC only
 - [x] New style committed: starter, scenes, scripts, sources, recipe, tools. No videos, voices or music
-- [x] Pushed to GitHub with Jacob's yes (22 Dec 2026)
+- [x] Pushed to GitHub with Jacob's yes (22 Dec 2026, and again 25 Dec 2026)
 
 ## 2. Make it repeatable
 - [x] Write one "make a video" recipe: `docs/CUSTOM-SCENES.md`

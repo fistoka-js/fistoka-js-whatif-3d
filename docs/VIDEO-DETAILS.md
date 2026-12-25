@@ -240,7 +240,7 @@ The narration uses a computer-generated voice.
 
 ## 12. Mosquito
 
-Test video for a stronger opening and pacing (25 Dec 2026). Jacob has not judged it yet.
+Test video for a stronger opening and pacing. Jacob approved it on 25 Dec 2026.
 
 **Title:** Why does a mosquito bite you with six needles?
 
