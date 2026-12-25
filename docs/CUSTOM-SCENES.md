@@ -38,7 +38,7 @@ The engine runs steps 1 to 12 below by itself. Claude does the writing, building
 
 1. **Topic and script.** About 200 words, 50 to 57 seconds. Save it as `shows/<slug>/script.txt`.
    List where the facts come from in `shows/<slug>/SOURCES.md`.
-   Follow the writing rules in `tools/custom/script-rules.md`.
+   Follow the writing rules in `tools/custom/script-rules.md`: line one is a question, and the script says early what we are watching and why it matters.
 2. **Fact check, before any voice is made.** A separate helper checks every claim and gives a source
    for each. On 22 Dec it changed all six scripts it checked. Two examples:
    - Sun: "18 million km off its path" was really the distance flown.

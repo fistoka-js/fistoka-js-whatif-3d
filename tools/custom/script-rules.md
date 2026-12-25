@@ -31,9 +31,14 @@ The SOURCES.md files do not keep earlier drafts, so this shows the wording used 
 Some absolutes remain in the first ten scripts, for example "the pairs never change partners" (dna, explained in its
 SOURCES.md) and "nobody on Earth has any idea" (sun). Do not take them as permission.
 
-## 3. A different opening and ending each time
-Do not reuse the opening type, or the ending type, of any of the last three videos. "Last three" means the
-bottom three rows. Add a row for each new video. (The first ten were not written to this rule.)
+## 3. A question to open, a different ending each time
+Line one of every new video is a plain question the viewer would really ask, short (at most about 14 words), and
+the video answers it.
+Jacob, 25 Dec 2026: "i think all videos should start with a question. for example the ocean video shouldve started
+with why is the ocean salt but not rivers".
+
+Do not reuse the ending type of any of the last three videos. "Last three" means the bottom three rows.
+Add a row for each new video. (The first ten were not written to the ending rule, and none of the videos below, down to and including purr, opens with a question: do not copy their openings.)
 Rows follow writing order by batch; the order inside a batch was not recorded.
 
 Jacob, 24 Dec 2026: "Watch this cat's throat as you stroke it." can be heard as a dirty joke, and it grabs attention.
@@ -41,8 +46,8 @@ If the topic offers one naturally, an opening line may have such an accidental-s
 At most about one video in four (the lead's choice until Jacob says otherwise). Words and picture stay literally innocent,
 true and on topic: nothing explicit, never pointed at or explained on screen.
 Never when the opening is about children, or about someone hurt or ill.
+Such a line must still be a question.
 
-Opening types: try this, sudden event, watch this, surprising fact, question, challenge.
 Ending types: flip ("not this, but that"), summing up, challenge, story finishes, open thought, question.
 
 | Show | Opening | Type | Ending | Type |
@@ -61,9 +66,13 @@ Ending types: flip ("not this, but that"), summing up, challenge, story finishes
 
 Overused so far:
 - Flip endings: 5 of 11.
-- Surprising-fact openings: 4 of 11. Sudden-event openings: 3 of 11.
 - A closing part that starts with "So": 6 of 11 as quoted above (pupils also has "So" just before its last line).
-- No script has opened with a question. Only purr has ended with one.
+- Only purr has ended with a question.
+
+## 4. Say what we are watching, and why it matters
+Near the start, say in words people know what we are watching and why it matters to the viewer. Show no process
+without its reason.
+Jacob, 25 Dec 2026, about the dna video: "whats the point? im guessing mitosis but its not mentioned".
 
 ## Length
 The first ten scripts run 191 to 208 words. The last word ends between 50.1 and 58.4 seconds (from each `words.json`).
