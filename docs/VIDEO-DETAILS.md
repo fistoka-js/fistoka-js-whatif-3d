@@ -89,37 +89,41 @@ The narration uses a computer-generated voice.
 
 ## 5. DNA
 
-**Title:** Copying your DNA: unzip, match, check
+New video of 25 Dec 2026. It replaces the old DNA video (`shows/dna-custom`, kept in the repo). This one is `shows/dna-typo-custom`.
+
+**Title:** What happens when your DNA gets a typo?
 
 **Description:**
 
-Before a cell can become two, it copies its DNA by unzipping the ladder and matching new letters to each half. The copying machines check their work, and each new ladder keeps one old strand.
+A typo in your DNA can lead to cancer. Before a cell splits, tiny machines copy its DNA and check their own work, and then a repair crew hunts for the mistakes they missed.
 
 Sources:
-https://www.ncbi.nlm.nih.gov/books/NBK26850
-https://openstax.org/books/biology-2e/pages/14-3-basics-of-dna-replication
-https://pmc.ncbi.nlm.nih.gov/articles/PMC4465240
+https://openstax.org/books/biology-2e/pages/14-6-dna-repair
+https://medlineplus.gov/genetics/understanding/howgeneswork/cellsdivide/
+https://www.scientificamerican.com/article/our-bodies-replace-billions-of-cells-every-day/
 
 The narration uses a computer-generated voice.
 
-**Tags:** DNA, DNA replication, cell division, genetics, cells, biology
+**Tags:** DNA, DNA repair, DNA replication, mitosis, cell division, cells, biology
 
 **Hashtags:** #science #DNA #biology
 
-**Cover moment:** 4.0 s. A close view of the twisted ladder with large letters on the rungs. It reads as DNA at once, with a full caption.
+**Cover moment:** 2.0 s. A close view of the DNA ladder with one wrong letter circled and the word "TYPO". It shows the question at a glance, with a full label and caption.
 
 ## 6. Ocean
 
-**Title:** Why the sea is salty and rivers taste fresh
+New video of 25 Dec 2026. It replaces the old Ocean video (`shows/ocean-custom`, kept in the repo). This one is `shows/ocean-salt-custom`.
+
+**Title:** Why is the ocean salty, but rivers are not?
 
 **Description:**
 
-Rain wears tiny amounts of minerals out of rock, and rivers carry them to the sea. The water later leaves as vapour, but the salt stays behind.
+Rain wears salt and minerals out of rock, and rivers carry them to the sea. The water leaves again as vapour, the salt stays behind, and some of it settles onto the sea floor.
 
 Sources:
-https://oceanservice.noaa.gov/facts/whysalty.html
 https://oceanservice.noaa.gov/facts/riversnotsalty.html
-https://www.usgs.gov/special-topic/water-science-school/science/why-ocean-salty
+https://oceanservice.noaa.gov/facts/whysalty.html
+https://www.whoi.edu/ocean-learning-hub/ocean-facts/what-makes-the-ocean-salty/
 
 The narration uses a computer-generated voice.
 
@@ -127,7 +131,7 @@ The narration uses a computer-generated voice.
 
 **Hashtags:** #science #ocean #earthscience
 
-**Cover moment:** 54.0 s. A river running from the mountains into a turquoise sea. A clean, wide picture with no caption or label.
+**Cover moment:** 0.6 s. A river running into the sea, with the words "NOT SALTY" on the river and "WHY SALTY?" on the sea. It shows the question in one picture, with a full caption.
 
 ## 7. Octopus
 
@@ -148,7 +152,7 @@ The narration uses a computer-generated voice.
 
 **Hashtags:** #science #octopus #marinelife
 
-**Cover moment:** 50.6 s. An octopus on the reef with its hearts visible through its head. Animal and hearts in one picture, with no caption or label.
+**Cover moment:** 49.86 s. An octopus on the reef with its hearts visible through its head. Animal and hearts in one picture, with no caption or label.
 
 ## 8. Tan
 
@@ -212,3 +216,48 @@ The narration uses a computer-generated voice.
 **Hashtags:** #science #history #engineering
 
 **Cover moment:** 56.8 s. The long harbour wall with ships and a lighthouse behind it. A clean picture with no label.
+
+## 11. Cat purring
+
+**Title:** Why do cats purr?
+
+**Description:**
+
+A cat's purr comes from its voice box, and in a 2023 lab study cat voice boxes purred with no nerves working. Why cats purr is less settled: a kitten may be telling its mother all is well, and a grown cat may be soothing itself or asking for food.
+
+Sources:
+https://www.eurekalert.org/news-releases/1003657
+https://www.discoverwildlife.com/animal-facts/mammals/why-cats-purr
+https://archive.sussex.ac.uk/broadcast/read/1208
+
+The narration uses a computer-generated voice.
+
+**Tags:** cats, why do cats purr, purring, larynx, cat behaviour, pets, animal science
+
+**Hashtags:** #science #cats #animals
+
+**Cover moment:** 46.0 s. A cat looking at the viewer under a panel that shows the sound wave of a purr with a cry inside it. It shows the purr and the hidden cry together, with a full caption.
+
+## 12. Mosquito
+
+Test video for a stronger opening and pacing (25 Dec 2026). Jacob has not judged it yet.
+
+**Title:** Why does a mosquito bite you with six needles?
+
+**Description:**
+
+A mosquito's mouth is a bundle of six needles inside an outer lip, and some nerves on the drinking needle taste for blood. The itch afterwards is your own body reacting to the spit the mosquito leaves behind.
+
+Sources:
+https://pmc.ncbi.nlm.nih.gov/articles/PMC4625056/
+https://www.nationalgeographic.com/science/article/heres-what-happens-inside-you-when-a-mosquito-bites
+https://www.rockefeller.edu/news/29370-scientists-discover-mosquitoes-unique-blood-taste-detectors
+https://www.immunology.pitt.edu/news/ask-immunologist-why-does-mosquito-bite-itch
+
+The narration uses a computer-generated voice.
+
+**Tags:** mosquito, mosquito bite, why do mosquito bites itch, insects, histamine, human body, biology
+
+**Hashtags:** #science #mosquito #biology
+
+**Cover moment:** 4.6 s. A close view of the mosquito's needles fanned out, labelled "SIX NEEDLES". It shows the main idea, with a full label and caption.

@@ -18,8 +18,8 @@ The SOURCES.md files do not keep earlier drafts, so this shows the wording used 
 
 | Show | Wording in the script | Reason recorded in SOURCES.md |
 |---|---|---|
-| ocean | "Rivers all over the Earth" | not "every river": some never reach the sea |
-| ocean | "helps keep the sea salty" | the early sea may already have been as salty |
+| ocean (old script) | "Rivers all over the Earth" | not "every river": some never reach the sea |
+| ocean (old script) | "helps keep the sea salty" | the early sea may already have been as salty |
 | dna | "At first" | the error rate is the one before checking |
 | octopus | "main job" | the gill hearts do another job too |
 | octopus | "may be why" | the reason for crawling stays a maybe |
@@ -28,7 +28,7 @@ The SOURCES.md files do not keep earlier drafts, so this shows the wording used 
 | roman | "within weeks" | two sources give different healing times |
 | roman | "may still be helping" | nobody was found to have measured growth today |
 
-Some absolutes remain in the first ten scripts, for example "the pairs never change partners" (dna, explained in its
+Some absolutes remain in the first ten scripts, for example "the pairs never change partners" (old dna script, explained in its
 SOURCES.md) and "nobody on Earth has any idea" (sun). Do not take them as permission.
 
 ## 3. A question to open, a different ending each time
@@ -38,8 +38,9 @@ Jacob, 25 Dec 2026: "i think all videos should start with a question. for exampl
 with why is the ocean salt but not rivers".
 
 Do not reuse the ending type of any of the last three videos. "Last three" means the bottom three rows.
-Add a row for each new video. (The first ten were not written to the ending rule, and none of the videos below, down to and including purr, opens with a question: do not copy their openings.)
-Rows follow writing order by batch; the order inside a batch was not recorded.
+Add a row for each new video. (The first ten were not written to the ending rule. Of the rows down to and including purr, only octopus, with its new opening of 25 Dec 2026, opens with a question: do not copy the other openings.)
+Rows follow writing order by batch; the order inside a batch was not recorded. The last three rows were written after those, in the order shown.
+The "dna" and "ocean" rows are the old videos, replaced by "dna (new)" and "ocean (new)".
 
 Jacob, 24 Dec 2026: "Watch this cat's throat as you stroke it." can be heard as a dirty joke, and it grabs attention.
 If the topic offers one naturally, an opening line may have such an accidental-sounding double meaning; if not, do not force it.
@@ -58,24 +59,29 @@ Ending types: flip ("not this, but that"), summing up, challenge, story finishes
 | chameleon | "This chameleon is calm, and it looks green. Now watch what happens when a rival walks in." | watch this | "So a chameleon is not just copying the leaf behind it. It changes the spacing in its skin, mostly to show others how it feels." | flip |
 | dna | "Before one of your cells can become two, it has to copy a book written in only four letters." | surprising fact | "So both new cells get a full copy, and half of each is the original book." | summing up |
 | ocean | "Rivers all over the Earth are carrying salt to the sea right now." | surprising fact | "So a river is only passing through. The ocean is where the salt gets left." | summing up |
-| octopus | "Three hearts are beating inside this octopus, and its blood is blue." | surprising fact | "So next time you see one creeping over the rocks, it is not being lazy. It is saving its breath." | flip |
+| octopus | "Why is octopus blood blue, and why does it need three hearts to pump it?" | question | "So next time you see one creeping over the rocks, it is not being lazy. It is saving its breath." | flip |
 | tan | "You leave the beach, and the damage is already done." | sudden event | "A tan is not a sign of healthy skin. It is your skin putting up umbrellas after the storm." | flip |
 | sun | "The Sun just vanished." | sudden event | "The light comes on, and eight minutes later, daylight is back." | story finishes |
 | roman | "Waves have been hitting this Roman harbour wall for two thousand years." | surprising fact | "And after two thousand years of storms, the sea may still be helping to build it." | open thought |
 | purr | "Watch this cat's throat as you stroke it." | watch this | "Next time a cat purrs at you, is it happy, or is it asking for breakfast?" | question |
+| dna (new) | "What happens when your body makes a typo in your DNA?" | question | "Now the cell can split, and each new cell gets a full copy. And almost every typo is already gone." | summing up |
+| ocean (new) | "Why is the ocean salty, but rivers are not?" | question | "Next time you swallow a mouthful of seawater, remember what you are tasting. Some of that salt was once rock on land, washed off by rain." | challenge |
+| mosquito | "Why does a mosquito bite you with six needles?" | question | "The itch is not her wound. It is your own body, fighting what she left behind." | flip |
 
 Overused so far:
-- Flip endings: 5 of 11.
-- A closing part that starts with "So": 6 of 11 as quoted above (pupils also has "So" just before its last line).
+- Flip endings: 6 of 14 rows.
+- A closing part that starts with "So": 6 of 14 rows as quoted above (pupils also has "So" just before its last line).
 - Only purr has ended with a question.
+
+The last three endings are summing up, challenge and flip, so the next video ends with a story that finishes, an open thought or a question.
 
 ## 4. Say what we are watching, and why it matters
 Near the start, say in words people know what we are watching and why it matters to the viewer. Show no process
 without its reason.
-Jacob, 25 Dec 2026, about the dna video: "whats the point? im guessing mitosis but its not mentioned".
+Jacob, 25 Dec 2026, about the old dna video: "whats the point? im guessing mitosis but its not mentioned".
 
 ## Length
-The first ten scripts run 191 to 208 words. The last word ends between 50.1 and 58.4 seconds (from each `words.json`).
+The first ten scripts run 191 to 208 words. The last word ends between 49.4 and 58.4 seconds (from each `words.json`).
 
 The last word plus 2.5 seconds must stay under 60 seconds, so the last word must end before 57.4 seconds.
 The picture runs on for 2.5 seconds after the voice. The sun video's last word ends at 58.4 seconds, and
