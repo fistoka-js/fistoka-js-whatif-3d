@@ -21,7 +21,7 @@ import { resolvePlace } from '../engine/places.js';
 import { parseColor } from '../engine/palette.js';
 import { smoothNoise } from '../engine/rng.js';
 
-export const SFX_NAMES = ['whoosh', 'pop', 'buzz', 'chime', 'rumble', 'tick', 'shimmer', 'thud', 'rise'];
+export const SFX_NAMES = ['whoosh', 'pop', 'buzz', 'chime', 'rumble', 'tick', 'shimmer', 'thud', 'rise', 'purr'];
 export const ICON_NAMES = ['x', 'check', 'question', 'warning', 'heart', 'bolt', 'no', 'sun'];
 const EASE_FIELD = { type: 'enum', values: ['in_out', 'out', 'in', 'linear', 'back', 'bounce', 'elastic'], default: 'in_out', doc: 'easing curve' };
 const UNTIL_FIELD = { type: 'anchor', default: null, doc: 'when it goes away (default: end of the shot)' };

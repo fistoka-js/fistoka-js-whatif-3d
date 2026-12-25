@@ -36,6 +36,12 @@ Do not reuse the opening type, or the ending type, of any of the last three vide
 bottom three rows. Add a row for each new video. (The first ten were not written to this rule.)
 Rows follow writing order by batch; the order inside a batch was not recorded.
 
+Jacob, 24 Dec 2026: "Watch this cat's throat as you stroke it." can be heard as a dirty joke, and it grabs attention.
+If the topic offers one naturally, an opening line may have such an accidental-sounding double meaning; if not, do not force it.
+At most about one video in four (the lead's choice until Jacob says otherwise). Words and picture stay literally innocent,
+true and on topic: nothing explicit, never pointed at or explained on screen.
+Never when the opening is about children, or about someone hurt or ill.
+
 Opening types: try this, sudden event, watch this, surprising fact, question, challenge.
 Ending types: flip ("not this, but that"), summing up, challenge, story finishes, open thought, question.
 

@@ -126,6 +126,16 @@ def test_sfx_quieter_over_a_word(work):
     assert [e["sfx"] for e in rep["events_skipped"]] == ["pop2"]
 
 
+def test_purr_has_its_own_level_also_on_a_word(work):
+    words = work / "words_purr.json"
+    words.write_text(json.dumps([{"text": "hi", "start": 0.0, "end": 2.0}]))
+    tl = work / "tl_purr.json"
+    tl.write_text(json.dumps({"duration": 5, "shots": [], "events": [{"t": 1.0, "sfx": "purr"}]}))
+    rep = mixmod.mix(work / "video.mp4", work / "voice.wav", tl, work / "p.mp4", words_path=words)
+    level = rep["events_kept"][0]["gain_db"] + mixmod.sfx_level_db(mixmod.SFX_DIR / "purr.wav")
+    assert level == pytest.approx(rep["voice_lufs"] - 9, abs=0.01)
+
+
 def test_music_level_gap(work):
     out = work / "music.mp4"
     mixmod.mix(work / "video8.mp4", work / "voice8.wav", work / "timeline8.json", out,

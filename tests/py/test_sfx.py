@@ -6,9 +6,9 @@ import numpy as np
 
 from pipeline import sfx
 
-NAMES = ["whoosh", "pop", "tick", "chime", "shimmer", "rumble", "buzz", "rise", "thud"]
+NAMES = ["whoosh", "pop", "tick", "chime", "shimmer", "rumble", "buzz", "rise", "thud", "purr"]
 LENGTHS = {"whoosh": 0.5, "pop": 0.12, "tick": 0.04, "chime": 0.9, "shimmer": 0.8,
-           "rumble": 0.8, "buzz": 0.35, "rise": 1.0, "thud": 0.3}
+           "rumble": 0.8, "buzz": 0.35, "rise": 1.0, "thud": 0.3, "purr": 2.75}
 
 
 def read(path):
@@ -37,10 +37,11 @@ def test_peak_length_and_fades(tmp_path):
 
 
 def test_committed_files_match_generator(tmp_path):
-    """The WAVs in assets/sfx must be what the code makes (so SOURCES.csv hashes are true)."""
+    """assets/sfx must be what the generator writes. The recorded purr is only copied, so SOURCES.csv is its real check."""
     sfx.generate(tmp_path)
     for n in NAMES:
         assert (tmp_path / f"{n}.wav").read_bytes() == (sfx.OUT_DIR / f"{n}.wav").read_bytes()
+    assert (tmp_path / "SOURCES.csv").read_text() == (sfx.OUT_DIR / "SOURCES.csv").read_text()
     lines = (sfx.OUT_DIR / "SOURCES.csv").read_text().splitlines()
     for line in lines[1:]:
         name, sha = line.split(",")[0], line.split(",")[-1]

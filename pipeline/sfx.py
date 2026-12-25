@@ -1,8 +1,8 @@
-"""Sound effects synthesised with numpy only (our own work, no licence risk).
+"""Sound effects: nine synthesised with numpy only (our own work), and one free recording, the purr (RECORDED).
 
-Run `python -m pipeline.sfx` to regenerate assets/sfx/*.wav and SOURCES.csv.
+Run `python -m pipeline.sfx` to regenerate the nine in assets/sfx and SOURCES.csv; purr.wav is kept as it is.
 Fixed seeds make the output identical every time.
-All files: 48 kHz, mono, 16-bit, 5 ms fade in, 20 ms fade out, peak -3 dBFS.
+All files: 48 kHz, mono, 16-bit, peak -3 dBFS. The nine: 5 ms fade in, 20 ms fade out.
 """
 import csv
 import hashlib
@@ -132,6 +132,14 @@ SOUNDS = {
     "thud": (thud, "pitch-dropping low sine plus soft knock"),
 }
 
+# Real recordings, cut from assets/sfx/originals: generate() cannot make them, it only keeps the wav and its row.
+RECORDED = {
+    "purr": ('recording "cat purring loop.wav" by soundofsong, https://freesound.org/people/soundofsong/sounds/650575'
+             " (hq mp3 preview, downloaded 2026-12-23): one breath cycle, 31.56 to 34.31 s,"
+             " high-passed at 40 Hz, low-passed at 4 kHz, faded, 19.6 dB louder",
+             "CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/"),
+}
+
 
 def finish(y):
     """Apply the fades and normalise to the peak target. Returns int16 array."""
@@ -162,6 +170,11 @@ def generate(out_dir=OUT_DIR):
         rows.append([path.name, "synthesised with numpy: " + how,
                      "own work, made by pipeline/sfx.py",
                      hashlib.sha256(path.read_bytes()).hexdigest()])
+    for name, (how, licence) in RECORDED.items():
+        path = out_dir / f"{name}.wav"
+        data = (OUT_DIR / path.name).read_bytes()
+        path.write_bytes(data)
+        rows.append([path.name, how, licence, hashlib.sha256(data).hexdigest()])
     with open(out_dir / "SOURCES.csv", "w", newline="", encoding="utf-8") as f:
         wr = csv.writer(f, lineterminator="\n")
         wr.writerow(["file", "how made", "licence", "sha256"])

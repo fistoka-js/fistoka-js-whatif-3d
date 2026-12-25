@@ -29,6 +29,7 @@ DEFAULTS = {
     "music_below_voice_db": 19,     # music loudness (LUFS) this far under the voice
     "sfx_below_voice_db": 16,       # sfx loudness this far under the voice
     "sfx_over_word_extra_db": 3,    # extra quieting for an sfx that lands on a spoken word
+    "purr_below_voice_db": 9,       # the purr is the subject, so louder, also on a word
     "sfx_min_gap": 0.25,            # seconds: drop an event closer than this to the last kept one
     "sfx_same_name_gap": 1.0,       # seconds: drop an event repeating the same sfx within this time
     "music_start": 0.0,             # seconds into the music file where the bed starts (skips quiet intros)
@@ -149,9 +150,12 @@ def mix(video_path, voice_path, timeline_path, out_path, music_path=None,
             if not wav.exists():
                 report["events_skipped"].append(ev)
                 continue
-            under = s["sfx_below_voice_db"]
-            if _on_word(ev["t"], words):
-                under += s["sfx_over_word_extra_db"]
+            if ev["sfx"] == "purr":
+                under = s["purr_below_voice_db"]
+            else:
+                under = s["sfx_below_voice_db"]
+                if _on_word(ev["t"], words):
+                    under += s["sfx_over_word_extra_db"]
             gain = voice_lufs - under - sfx_level_db(wav)
             idx = len(inputs)
             inputs.append(["-i", str(wav)])

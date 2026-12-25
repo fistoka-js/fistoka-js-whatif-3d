@@ -3172,7 +3172,7 @@ Force a sound here, or "none" to silence the automatic sound at this moment. (pr
 
 | field | type | what |
 |---|---|---|
-| `name` | one of: whoosh \| pop \| buzz \| chime \| rumble \| tick \| shimmer \| thud \| rise \| none; required | sound name or "none" |
+| `name` | one of: whoosh \| pop \| buzz \| chime \| rumble \| tick \| shimmer \| thud \| rise \| purr \| none; required | sound name or "none" |
 
 ## Camera
 

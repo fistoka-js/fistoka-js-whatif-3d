@@ -1,6 +1,6 @@
 // Sound effect events derived from a resolved show (the page plays none; the pipeline mixes them in).
 // Exports: SOUND_RULES (the default mapping, in one small table), SFX_WINDOW, soundEvents(show, catalog) -> [{ t, sfx, why }].
-// Names match the files in assets/sfx (whoosh, pop, buzz, chime, rumble, tick, shimmer, thud, rise).
+// Names match the files in assets/sfx (whoosh, pop, buzz, chime, rumble, tick, shimmer, thud, rise, purr).
 
 import { makeShotState } from './state.js';
 
