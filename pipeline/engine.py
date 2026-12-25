@@ -37,6 +37,7 @@ if missing:
 
 from . import audio_util, music
 from .queue import MAX_SLUG, slugify
+from .voice import sentences as split_sentences
 
 REPO = Path(__file__).resolve().parents[1]
 PROMPTS = Path(__file__).resolve().parent / "prompts" / "engine"
@@ -210,29 +211,24 @@ def make_slug(topic):
 
 
 def free_types(rules):
-    """Opening and ending types that the last three rows of the table in script-rules.md do not use."""
+    """Ending types that the last three rows of the table in script-rules.md do not use."""
     table = rules.partition("| Show | Opening |")[2].partition("\n\n")[0].splitlines()[2:]    # without the header and the line under it
     rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in table]
-    result = []
-    for kind, column in (("Opening", 2), ("Ending", 4)):
-        found = re.search(rf"^{kind} types: (.+?)\.?$", rules, re.M)
-        if not found or len(rows) < 3 or any(len(r) != 5 for r in rows):
-            raise Stop("tools/custom/script-rules.md no longer has the list of types and the table the engine reads.")
-        every = [t.strip() for t in re.sub(r"\([^)]*\)", "", found[1]).split(",")]
-        result.append([t for t in every if t not in {r[column] for r in rows[-3:]}])
-    return result
+    found = re.search(r"^Ending types: (.+?)\.?$", rules, re.M)
+    if not found or len(rows) < 3 or any(len(r) != 5 for r in rows):
+        raise Stop("tools/custom/script-rules.md no longer has the list of types and the table the engine reads.")
+    every = [t.strip() for t in re.sub(r"\([^)]*\)", "", found[1]).split(",")]
+    return [t for t in every if t not in {r[4] for r in rows[-3:]}]
 
 
-def script_schema(openings, endings):
-    return {"type": "object", "required": ["mood", "opening_type", "ending_type"], "additionalProperties": False,
-            "properties": {"mood": {"enum": list(music.VIDEO_MOODS)}, "opening_type": {"enum": openings},
-                           "ending_type": {"enum": endings}}}
+def script_schema(endings):
+    return {"type": "object", "required": ["mood", "ending_type"], "additionalProperties": False,
+            "properties": {"mood": {"enum": list(music.VIDEO_MOODS)}, "ending_type": {"enum": endings}}}
 
 
-def check_script_answer(a, openings, endings):
-    if not (isinstance(a, dict) and a.get("mood") in music.VIDEO_MOODS and a.get("opening_type") in openings
-            and a.get("ending_type") in endings):
-        raise Stop("The script writer did not give a usable music mood, opening type and ending type.")
+def check_script_answer(a, endings):
+    if not (isinstance(a, dict) and a.get("mood") in music.VIDEO_MOODS and a.get("ending_type") in endings):
+        raise Stop("The script writer did not give a usable music mood and ending type.")
 
 
 def check_review_answer(a):
@@ -599,7 +595,7 @@ class Engine:
 
     def schema(self, step):
         if step == "script":
-            return script_schema(*free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8")))
+            return script_schema(free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8")))
         return REVIEW_SCHEMA if step in ("review", "lastcheck", "finallook") else None
 
     def ask(self, step, prompt, resume=None):
@@ -691,9 +687,9 @@ class Engine:
             begun = again and again["main"] != sha(self.show / MAIN[step])
             common["EXISTING"] = EXISTING[step][again["why"] + (" begun" if begun else "") if again else "unfinished"]
         if step == "script":
-            openings, endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
-            return fill("script", **common, MOODS=", ".join(music.VIDEO_MOODS), OPENINGS=", ".join(openings),
-                        ENDINGS=", ".join(endings), SENTENCES=MAX_SENTENCES)
+            endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
+            return fill("script", **common, MOODS=", ".join(music.VIDEO_MOODS), ENDINGS=", ".join(endings),
+                        SENTENCES=MAX_SENTENCES)
         if step in ("fix", "polish"):
             findings = self.todo(step)
             return fill("fix", **common, ROUNDS="4 to 6" if step == "fix" else "3 to 5",
@@ -711,18 +707,38 @@ class Engine:
                 raise Stop(f"shows/{self.slug}/{n} is missing or empty. Put it back and run the same command again, or have it "
                            f"made anew: add --from-step {maker}, which does every step after it again too.")
 
+    def need_question(self):
+        """The first sentence of script.txt must be a question."""
+        if self.state.get("opening_type", "question") != "question":     # a script from before the rule keeps its opening
+            return
+        text = (self.show / "script.txt").read_text(encoding="utf-8")
+        # "Mt. Everest" and "No. 5" go on. Only here: voice.py's list also cuts the captions.
+        joined = re.sub(r"\b(Mt|No(?=\.\s+\d))\.", "\\1\u2024", text)
+        words = [{"text": w} for w in joined.split()]
+        first = " ".join(w["text"] for w in split_sentences(words)[0])
+        if not re.search(r"\?[\"')\]}”’»]*$", first):
+            said = first.replace("\u2024", ".")
+            raise Stop(f"shows/{self.slug}/script.txt must start with a question, but its first sentence does not end with "
+                       f"a question mark: \"{said}\" Make that first sentence a question by hand, then run the same command "
+                       "again, without --from-step if you used it.")
+
     def script(self):
-        openings, endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
+        endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
         answer = self.ask("script", self.prompt("script"))["structured_output"]
-        check_script_answer(answer, openings, endings)
+        check_script_answer(answer, endings)
         self.need(*TEXTS)
-        self.state.update({k: answer[k] for k in ("mood", "opening_type", "ending_type")})
+        self.state.update(mood=answer["mood"], opening_type="question", ending_type=answer["ending_type"])
         self.state.pop("track", None)       # a new script may have a new mood
 
     def factcheck(self):
         self.need(*TEXTS)
+        # Here and not in script(), so that step is done and a hand edit is kept. A kept answer is used up first, or it
+        # would stand in for the check of that edit.
+        if not self.state.get("reply"):
+            self.need_question()
         self.ask("factcheck", self.prompt("factcheck"))
         self.need(*TEXTS)
+        self.need_question()
 
     def build(self):
         self.need(*TEXTS, "words.json", "timing.txt")
@@ -764,6 +780,8 @@ class Engine:
     def voice(self):
         self.need("script.txt")
         while True:
+            # Before every recording, so a shortening that dropped the question also stops the next run.
+            self.need_question()
             for n in range(1, VOICE_TRIES + 1):
                 try:
                     self.tool("The voice recording", [sys.executable, "tools/custom/revoice.py", self.slug],

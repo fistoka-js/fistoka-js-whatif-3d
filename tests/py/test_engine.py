@@ -13,11 +13,11 @@ from pipeline import engine as E
 from pipeline.voice import AlignmentError, align_words
 
 SLUG = "why-cats-custom"
-RULES = ("Opening types: try this, question, challenge.\nEnding types: flip (\"a, b\"), question, summing up.\n\n"
+RULES = ("Ending types: flip (\"a, b\"), question, summing up.\n\n"
          "| Show | Other | Table |\n|---|---|---|\n| x | y | z |\n\n"
          "| Show | Opening | Type | Ending | Type |\n|---|---|---|---|---|\n| a | x | question | y | question |\n"
          "| b | x | try this | y | flip |\n| c | x | try this | y | flip |\n| d | x | try this | y | flip |\n\nText\n")
-GOOD_SCRIPT = {"mood": "quirky", "opening_type": "question", "ending_type": "summing up"}
+GOOD_SCRIPT = {"mood": "quirky", "ending_type": "summing up"}
 CLEAR = {"verdict": "CLEAR", "findings": []}
 
 
@@ -66,7 +66,7 @@ class World:
         self.prompts.append(stdin)
         if step == "script":
             for name in E.TEXTS:
-                (self.show / name).write_text(f"{name} text {self.count}.", encoding="utf-8")
+                (self.show / name).write_text(f"Why {name} text {self.count}?", encoding="utf-8")
         if step in ("build", "fix", "polish", "repair"):
             (self.show / "scene").mkdir(exist_ok=True)
             (self.show / "scene/scene.js").write_text(f"// {self.count}", encoding="utf-8")
@@ -226,7 +226,7 @@ def test_an_unclear_review_is_never_a_pass(world, answer):
     assert "review" not in world.state["done"] and "review" not in world.state["findings"]
 
 
-@pytest.mark.parametrize("answer", [None, {}, {**GOOD_SCRIPT, "mood": "sad"}, {**GOOD_SCRIPT, "opening_type": "try this"}])
+@pytest.mark.parametrize("answer", [None, {}, {**GOOD_SCRIPT, "mood": "sad"}, {**GOOD_SCRIPT, "ending_type": "flip"}])
 def test_script_answer_is_checked(world, answer):
     world.answers["script"] = reply(answer)
     world.stops(E.FAILED)
@@ -234,10 +234,63 @@ def test_script_answer_is_checked(world, answer):
 
 
 def test_types_of_the_last_three_videos_are_not_offered():
-    assert E.free_types(RULES) == [["question", "challenge"], ["question", "summing up"]]
-    assert all(E.free_types((E.REPO / "tools/custom/script-rules.md").read_text(encoding="utf-8")))     # the real file
+    assert E.free_types(RULES) == ["question", "summing up"]
+    assert E.free_types((E.REPO / "tools/custom/script-rules.md").read_text(encoding="utf-8"))     # the real file
     with pytest.raises(E.Stop):
         E.free_types("nothing here")
+
+
+@pytest.mark.parametrize("step", ["script", "factcheck"])
+def test_the_first_sentence_must_be_a_question(world, step):
+    text = "Cats purr. Why do they?"
+    world.extra[step] = lambda: (world.show / "script.txt").write_text(text, encoding="utf-8")
+    assert "question mark" in world.stops(E.FAILED) and "factcheck" not in world.state["done"]
+    assert ("factcheck" in world.calls) == (step == "factcheck")
+
+
+@pytest.mark.parametrize("step, from_step", [("script", None), ("script", "script"), ("factcheck", None)])
+def test_a_hand_edit_of_the_question_is_kept(world, step, from_step):
+    if from_step:
+        world.run()
+        world.calls.clear()
+    world.extra[step] = lambda: (world.show / "script.txt").write_text("Cats purr.", encoding="utf-8")
+    assert "without --from-step" in world.stops(E.FAILED, from_step)
+    world.extra.clear()
+    (world.show / "script.txt").write_text("Why do cats purr?", encoding="utf-8")
+    world.calls.clear()
+    world.run()
+    assert "script" not in world.calls and (world.show / "script.txt").read_text(encoding="utf-8") == "Why do cats purr?"
+
+
+@pytest.mark.parametrize("text, ok", [
+    ("Is Mt. Everest still growing?", True), ("Why is Mt. St. Helens so quiet?", True), ("Why is No. 5 famous?", True),
+    ("Cats purr. Why do they?", False), ("Mt. Everest grows. Why?", False), ("No. Why do cats purr?", False)])
+def test_mt_and_no_do_not_end_the_first_sentence(world, text, ok):
+    engine = world.engine()
+    engine.show.mkdir(parents=True, exist_ok=True)
+    engine.state = {}
+    (engine.show / "script.txt").write_text(text, encoding="utf-8")
+    if ok:
+        engine.need_question()
+    else:
+        with pytest.raises(E.Stop):
+            engine.need_question()
+
+
+def test_a_run_with_an_older_opening_type_keeps_its_opening(world, capsys):
+    path = world.show / "out/engine.json"
+
+    def older():        # what an engine from before the rule had saved, with a script that opens with a statement
+        state = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**state, "opening_type": "try this"}), encoding="utf-8")
+        (world.show / "script.txt").write_text("Watch this cat.", encoding="utf-8")
+    world.answers["factcheck"] = {"is_error": True, "result": "boom"}
+    world.stops(E.FAILED)
+    older()
+    del world.answers["factcheck"]
+    world.run()
+    assert world.state["done"] == E.ORDER
+    assert 'opening type "try this"' in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("result, code, words", [
@@ -457,9 +510,27 @@ def test_a_script_edited_after_a_kept_fact_check_is_checked_again(world):
     world.extra["factcheck"] = lambda: (world.repo / "notes.md").write_text("changed")
     world.stops(E.CHANGED)
     del world.extra["factcheck"]
-    (world.show / "script.txt").write_text("Edited by hand.")
+    (world.show / "script.txt").write_text("Edited by hand?")
     world.calls.clear()
     world.run(None, True)
+    assert world.calls[0] == "factcheck"
+
+
+@pytest.mark.parametrize("step", ["factcheck", "shorten"])
+def test_a_hand_edit_after_a_kept_answer_drops_the_question_is_fact_checked(world, step):
+    def spoil():
+        (world.show / "script.txt").write_text("Cats purr.", encoding="utf-8")
+        (world.repo / "notes.md").write_text("changed")
+    if step == "shorten":
+        world.word_ends = [58.4]
+    world.extra[step] = spoil
+    world.stops(E.CHANGED)
+    del world.extra[step]
+    world.calls.clear()
+    assert "question mark" in world.stops(E.FAILED, None, True) and step not in world.calls
+    (world.show / "script.txt").write_text("Why do cats purr?", encoding="utf-8")
+    world.calls.clear()
+    world.run()
     assert world.calls[0] == "factcheck"
 
 
@@ -473,7 +544,7 @@ def test_a_changed_input_restarts_from_the_first_step_that_used_it(world, capsys
     world.calls.clear(), world.procs.clear()
     world.run()
     assert not world.calls and not world.procs      # nothing changed, nothing done
-    (world.show / name).write_text("edited by hand")
+    (world.show / name).write_text("edited by hand?")
     world.run()
     assert world.calls == calls and world.procs == procs
     assert f"Changed since the {step} step used it: {name}" in capsys.readouterr().out
@@ -481,7 +552,7 @@ def test_a_changed_input_restarts_from_the_first_step_that_used_it(world, capsys
 
 
 def test_a_script_edited_during_the_build_gets_a_new_fact_check_and_voice(world):
-    world.extra["build"] = lambda: (world.show / "script.txt").write_text("Edited by hand.")
+    world.extra["build"] = lambda: (world.show / "script.txt").write_text("Edited by hand?")
     world.stops(E.CHANGED)
     del world.extra["build"]
     world.calls.clear(), world.procs.clear()
@@ -494,7 +565,7 @@ def test_a_script_edited_while_python_renders_is_noticed_in_the_same_run(world):
 
     def edit(cmd, timeout, cwd):
         if cmd[-1] == "video" and not edited:
-            edited.append((world.show / "script.txt").write_text("Edited by hand."))
+            edited.append((world.show / "script.txt").write_text("Edited by hand?"))
         return proc(cmd, timeout, cwd)
     world.proc = edit
     world.run()
@@ -547,6 +618,14 @@ def test_long_voice_is_shortened_once(world):
     assert "58.40 s" in world.prompts[2]
 
 
+def test_shortening_must_keep_the_question(world):
+    world.word_ends = [58.4]
+    world.extra["shorten"] = lambda: (world.show / "script.txt").write_text("Cats purr.", encoding="utf-8")
+    assert "question mark" in world.stops(E.FAILED)
+    assert "question mark" in world.stops(E.FAILED)     # the same command again does not let it through
+    assert "build" not in world.calls
+
+
 def test_still_too_long_stops_and_does_not_shorten_again(world):
     world.word_ends = [58.4, 57.5, 57.5]        # 57.5 + 2.5 is exactly 60: not under it
     assert "by hand" in world.stops(E.FAILED)
@@ -569,7 +648,7 @@ def test_a_voice_that_does_not_match_the_script_gets_plain_advice(world):
     message = world.stops(E.FAILED)
     assert "It is 1,500 km." in message and "script.txt" in message and "AssertionError" not in message
     world.proc = proc
-    (world.show / "script.txt").write_text("Rewritten.")
+    (world.show / "script.txt").write_text("Rewritten?")
     world.run()
     assert world.calls.count("factcheck") == 2
 
@@ -644,7 +723,7 @@ def test_a_redo_that_leaves_the_main_file_as_it_was_is_not_done(world, step, mai
 
 def test_a_changed_script_keeps_what_still_fits_of_the_scene(world):
     world.run()
-    (world.show / "script.txt").write_text("My own words.", encoding="utf-8")
+    (world.show / "script.txt").write_text("My own words?", encoding="utf-8")
     world.extra["build"], world.answers["build"] = leaves_main_file(world, "scene/scene.js", "scene/cloud.js"), LIMIT
     world.calls, world.prompts = [], []
     world.stops(E.LIMIT)
@@ -658,7 +737,7 @@ def test_a_changed_script_keeps_what_still_fits_of_the_scene(world):
 
 def test_a_changed_script_is_still_told_when_the_scene_was_half_adapted(world):
     world.run()
-    (world.show / "script.txt").write_text("My own words.", encoding="utf-8")
+    (world.show / "script.txt").write_text("My own words?", encoding="utf-8")
     world.answers["build"] = LIMIT
     world.stops(E.LIMIT)
     del world.answers["build"]
@@ -672,7 +751,7 @@ def test_a_script_edited_after_a_cut_off_redo_of_the_scene_is_told_too(world):
     world.answers["build"] = LIMIT
     world.stops(E.LIMIT, "build")
     del world.answers["build"]
-    (world.show / "script.txt").write_text("My own words.", encoding="utf-8")
+    (world.show / "script.txt").write_text("My own words?", encoding="utf-8")
     world.calls, world.prompts = [], []
     world.run()
     prompt = world.prompts[world.calls.index("build")]
@@ -683,7 +762,7 @@ def test_a_script_edited_after_a_cut_off_redo_of_the_scene_is_told_too(world):
 def test_a_redo_from_an_earlier_step_keeps_what_still_fits_of_the_scene(world, step, edit):
     world.run()
     if edit:
-        (world.show / "script.txt").write_text("My own words.", encoding="utf-8")
+        (world.show / "script.txt").write_text("My own words?", encoding="utf-8")
     world.calls, world.prompts = [], []
     world.run(step)
     assert "keep what still fits" in world.prompts[world.calls.index("build")]
@@ -700,11 +779,11 @@ def test_a_dry_run_of_a_redo_shows_the_redo_prompt(world, capsys):
 
 def test_texts_are_kept_before_a_step_that_may_change_them(world):
     world.run()
-    (world.show / "script.txt").write_text("My own words.", encoding="utf-8")
-    world.extra["factcheck"] = lambda: (world.show / "script.txt").write_text("Changed.", encoding="utf-8")
+    (world.show / "script.txt").write_text("My own words?", encoding="utf-8")
+    world.extra["factcheck"] = lambda: (world.show / "script.txt").write_text("Changed?", encoding="utf-8")
     world.run()
     kept = [p.read_text(encoding="utf-8") for p in world.show.glob("v*/script.txt")]
-    assert "My own words." in kept and list(world.show.glob("v*/SOURCES.md")) and list(world.show.glob("v*/direction.md"))
+    assert "My own words?" in kept and list(world.show.glob("v*/SOURCES.md")) and list(world.show.glob("v*/direction.md"))
 
 
 def test_done_lists_what_the_final_look_left(world, capsys):

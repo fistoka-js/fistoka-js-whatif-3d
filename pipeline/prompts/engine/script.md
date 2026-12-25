@@ -1,6 +1,6 @@
 Your step: write the script for a new video. Topic: {{TOPIC}}
 
-Read `tools/custom/script-rules.md` first and follow it. For the voice and level, read `shows/pupils-custom/script.txt` and `shows/roman-custom/script.txt`. Look facts up on real pages before you write them.
+Read `tools/custom/script-rules.md` first and follow it. For the voice and level only, not for the opening, read `shows/pupils-custom/script.txt` and `shows/roman-custom/script.txt`. Look facts up on real pages before you write them.
 
 Write exactly these three files in `shows/{{SLUG}}/`:
 
@@ -15,9 +15,10 @@ Write exactly these three files in `shows/{{SLUG}}/`:
 
 {{EXISTING}}
 
-The opening type must be one of: {{OPENINGS}}.
+The first sentence of the script is a plain question the viewer would really ask, at most about 14 words, ending with a question mark. The script answers it.
+Near the start, say in words people know what we are watching and why it matters to the viewer. Show no process without its reason.
 The ending type must be one of: {{ENDINGS}}.
-The other types were used in the last three videos.
+The other ending types were used in the last three videos.
 Pick the music mood that fits: {{MOODS}}.
 
-Your answer: `mood`, `opening_type` and `ending_type`, each spelled exactly as above.
+Your answer: `mood` and `ending_type`, each spelled exactly as above.
