@@ -13,6 +13,8 @@ The direction for this topic is `shows/{{SLUG}}/direction.md`. The words and the
 
 The video length is END + {{TAIL}} seconds. Give `run()` its `shots` list with every cut, because reviewers get pictures of each cut from it. Include the sound events.
 
+Give the viewer something new to look at every 2 to 3 seconds, as the brief says. Plan this before you build, and look for gaps of 4 seconds or more: reviewers report those.
+
 {{EXISTING}}
 
 Look at your stills at a large size (width 540 or more, few per sheet) for the opening, the key mechanism and the ending. Make new stills even if an earlier run already finished the scene: without a new picture this step does not count as finished. Then run `check` and fix everything it reports. It must end with CHECK OK.

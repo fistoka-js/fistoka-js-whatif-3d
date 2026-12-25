@@ -9,6 +9,6 @@ Take the script one sentence at a time and check every claim in it:
 - What you cannot find stays unknown: take the claim out or soften it. Do not invent problems: leave a correct sentence as it is.
 - Check the physical and anatomical statements in `direction.md` the same way.
 
-Correct the three files yourself, and change nothing else. Keep the script's voice, its opening and ending type, one paragraph, about the same length and no more sentences than now. If the first sentence is a question, it stays a question ending with a question mark, and the script still answers it. Keep what says what we are watching and why it matters. `SOURCES.md` must end up with a source for every claim that is left, and `direction.md` must match the corrected script.
+Correct the three files yourself, and change nothing else. Keep the script's voice, its opening and ending type, one paragraph, about the same length and no more sentences than now. If the first sentence is a question, it stays a question ending with a question mark, and the script still answers it. If a later sentence asks a second question, it stays there as a question ending with a question mark, and the sentences after it still answer it. Keep what says what we are watching and why it matters. `SOURCES.md` must end up with a source for every claim that is left, and `direction.md` must match the corrected script.
 
 Finish with a list of what you changed and why, under 200 words.

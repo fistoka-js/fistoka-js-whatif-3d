@@ -80,6 +80,14 @@ Near the start, say in words people know what we are watching and why it matters
 without its reason.
 Jacob, 25 Dec 2026, about the old dna video: "whats the point? im guessing mitosis but its not mentioned".
 
+## 5. A second question later on
+About two thirds to three quarters of the way through, ask a second question the viewer would ask, ending with a
+question mark. It opens a new reason to stay. It must come from the topic, not be bolted on, and the sentences after it
+must answer it. A question in the last line is an ending type, not this second question.
+Example (mosquito, approved by Jacob on 25 Dec 2026): "So why does your arm start to itch after she has finished?" It starts at
+39.4 of the 53.2 spoken seconds (`timing.txt`), and five more sentences answer it.
+This is for new videos. Older ones stay as they are.
+
 ## Length
 The first ten scripts run 191 to 208 words. The last word ends between 49.4 and 58.4 seconds (from each `words.json`).
 

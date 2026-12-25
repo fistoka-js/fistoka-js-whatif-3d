@@ -4,6 +4,7 @@ The owner saw shows/pupils-custom/out/pupils-custom-final.mp4 and called its qua
 - One real, richly detailed subject fills the phone screen from the first frame. Never small objects on an empty background.
 - The camera goes INTO the subject to show the cause, in one connected world: outside, inside, the mechanism, back outside.
 - Each spoken sentence causes a visible change at the moment it is said, and the picture never contradicts the words.
+- Something new to look at every 2 to 3 seconds: a cut, a new object, or a clear change or action. A camera that only drifts does not count. A long sentence needs more than one change, each on the word that names it. This holds for the ending too, after the last word.
 - Strong variety between shots (wide, macro, cutaway, x-ray, comparison) while the subject stays the same and its colours keep their meaning.
 - Few, short, large labels. Light, shadow, depth and texture that look rich, not like plain grey shapes.
 - The last frame matches the first, so a replay loops.

@@ -12,7 +12,7 @@ Look for:
 - labels that are unreadable, too short on screen, covering things or pointing at nothing;
 - anything gory, creepy, cheap or odd to a normal viewer, or something that looks like a face by accident;
 - a subject that is not recognisable in the first frame;
-- dull stretches: five seconds or more with the same framing;
+- dull stretches: four seconds or more with nothing new to look at (no cut, no new object, no clear change or action; a camera that only drifts is nothing new). The aim is something new every 2 to 3 seconds, but a stretch a little over 3 seconds is not a fault;
 - something that jumps, appears or vanishes in one frame at a cut;
 - things cutting into each other or clipped by the frame;
 - an ending that does not meet the opening;

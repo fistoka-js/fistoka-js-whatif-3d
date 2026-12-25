@@ -38,7 +38,8 @@ The engine runs steps 1 to 12 below by itself. Claude does the writing, building
 
 1. **Topic and script.** About 200 words, 50 to 57 seconds. Save it as `shows/<slug>/script.txt`.
    List where the facts come from in `shows/<slug>/SOURCES.md`.
-   Follow the writing rules in `tools/custom/script-rules.md`: line one is a question, and the script says early what we are watching and why it matters.
+   Follow the writing rules in `tools/custom/script-rules.md`: line one is a question, the script says early what we are watching and why it matters,
+   and about two thirds to three quarters of the way through it asks a second question and then answers it.
 2. **Fact check, before any voice is made.** A separate helper checks every claim and gives a source
    for each. On 22 Dec it changed all six scripts it checked. Two examples:
    - Sun: "18 million km off its path" was really the distance flown.
@@ -47,6 +48,9 @@ The engine runs steps 1 to 12 below by itself. Claude does the writing, building
    `.\.venv\Scripts\python.exe tools/custom/revoice.py <slug>`
 4. **Build the scene.** Give the builder `tools/custom/build-brief.md` plus a short direction for the topic.
    Ready-made pieces (eye, volcano, cloud, sea, arm and more) are in `shows/_parts/`; see its README.
+   Something new to look at every 2 to 3 seconds: a cut, a new object, or a clear change or action, not just a drifting camera.
+   The model is the mosquito video, approved by Jacob on 25 Dec 2026: 24 shots in 55.7 seconds, 2.3 seconds on average. 18 of them last
+   under 3 seconds and five last 3.1 to 3.5. The closing shot lasts 5.0, and the mosquito starts to land again in it after about 1.8.
 5. **Check, render, pull frames** (see `shows/_scene-starter/README.md`):
    `node shows/_scene-starter/render.mjs <slug> check`
    `node shows/_scene-starter/render.mjs <slug> video`
@@ -71,7 +75,8 @@ These findings came back again and again:
 
 - A change does not happen on the word that names it.
 - A label stays under a second, or points at nothing.
-- A dull stretch of 5 seconds or more with the same framing.
+- A dull stretch: 4 seconds or more with nothing new to look at. A stretch a little over 3 seconds is not a fault: apart from its
+  closing shot, the mosquito video's longest shot is 3.5 seconds.
 - The subject is not recognisable in the first frame.
 - Something jumps in one frame at a cut.
 - Something looks like a face.

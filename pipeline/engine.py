@@ -27,6 +27,7 @@ import subprocess
 import sys
 import time
 import traceback
+from itertools import accumulate
 from pathlib import Path
 
 # Checked before the imports below, so another Python gets advice and not a traceback.
@@ -708,26 +709,34 @@ class Engine:
                            f"made anew: add --from-step {maker}, which does every step after it again too.")
 
     def need_question(self):
-        """The first sentence of script.txt must be a question."""
+        """The first sentence of script.txt must be a question, and in a script written under that rule so must a later one."""
         if self.state.get("opening_type", "question") != "question":     # a script from before the rule keeps its opening
             return
         text = (self.show / "script.txt").read_text(encoding="utf-8")
         # "Mt. Everest" and "No. 5" go on. Only here: voice.py's list also cuts the captions.
         joined = re.sub(r"\b(Mt|No(?=\.\s+\d))\.", "\\1\u2024", text)
         words = [{"text": w} for w in joined.split()]
-        first = " ".join(w["text"] for w in split_sentences(words)[0])
+        sentences = split_sentences(words)
+        first = " ".join(w["text"] for w in sentences[0])
         if not re.search(r"\?[\"')\]}”’»]*$", first):
             said = first.replace("\u2024", ".")
             raise Stop(f"shows/{self.slug}/script.txt must start with a question, but its first sentence does not end with "
                        f"a question mark: \"{said}\" Make that first sentence a question by hand, then run the same command "
                        "again, without --from-step if you used it.")
+        # Wide on purpose (the rule says about two thirds), so that a good script is not stopped. The last sentence does
+        # not count: nothing after it could answer.
+        later = [s for s, end in zip(sentences, accumulate(map(len, sentences))) if end > len(words) / 2][:-1]
+        if self.state.get("second_question") and later and not any("?" in w["text"] for s in later for w in s):
+            raise Stop(f"shows/{self.slug}/script.txt needs a second question about two thirds of the way through, answered "
+                       "after it, but there is no question mark in its second half before the last sentence. Add that question "
+                       "by hand, then run the same command again, without --from-step if you used it.")
 
     def script(self):
         endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
         answer = self.ask("script", self.prompt("script"))["structured_output"]
         check_script_answer(answer, endings)
         self.need(*TEXTS)
-        self.state.update(mood=answer["mood"], opening_type="question", ending_type=answer["ending_type"])
+        self.state.update(mood=answer["mood"], opening_type="question", second_question=True, ending_type=answer["ending_type"])
         self.state.pop("track", None)       # a new script may have a new mood
 
     def factcheck(self):
@@ -780,7 +789,7 @@ class Engine:
     def voice(self):
         self.need("script.txt")
         while True:
-            # Before every recording, so a shortening that dropped the question also stops the next run.
+            # Before every recording, so a shortening that dropped a question also stops the next run.
             self.need_question()
             for n in range(1, VOICE_TRIES + 1):
                 try:

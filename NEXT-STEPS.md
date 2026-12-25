@@ -13,7 +13,7 @@ Updated 25 Dec 2026. Jacob watched the first ten videos that day. Pupils, Volcan
 - [x] Volcano: arrows at 16 s moved clear of the screen edges and the GAS label
 - [x] Jacob watched the first ten videos. New or changed afterwards: DNA (new video, replaces the old one), Ocean (new video, replaces the old one), Octopus (new opening), Chameleon (front legs moved to the shoulders) and Mosquito (new test video)
 - [x] Jacob approved those five videos (25 Dec 2026)
-- [ ] Build the pacing of the Mosquito video (approved 25 Dec 2026) into the video maker: something new on screen every 2 to 3 seconds, and a second question about two thirds in
+- [x] Pacing of the Mosquito video (approved 25 Dec 2026) built into the video maker: something new on screen every 2 to 3 seconds, and a second question about two thirds in. No real video has been made with it yet
 - [ ] Labels seen fully visible for under half a second on earlier renders: chameleon ORANGE and RED, octopus IRON, BRAIN, DELIVER and BIG HEART, roman NEW CRYSTAL. Not rechecked
 - Sun runs 60.9 s. Jacob approved it with no edit. The risk remains: a Short over one minute with an active music claim is blocked (`docs/YOUTUBE-RULES.md`)
 - Known small gaps in `pipeline/engine.py`, two rare ways a hand-edited script can miss the fact check: an answer kept after a stop for a missing file, and an edit made after Ctrl+C during the shortening

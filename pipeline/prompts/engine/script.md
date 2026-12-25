@@ -16,6 +16,7 @@ Write exactly these three files in `shows/{{SLUG}}/`:
 {{EXISTING}}
 
 The first sentence of the script is a plain question the viewer would really ask, at most about 14 words, ending with a question mark. The script answers it.
+About two thirds to three quarters of the way through, one sentence asks a second question, ending with a question mark. It is what the viewer would wonder next, it grows out of the topic, and it opens a new reason to stay. The sentences after it answer it. A question in the last sentence does not count as this one.
 Near the start, say in words people know what we are watching and why it matters to the viewer. Show no process without its reason.
 The ending type must be one of: {{ENDINGS}}.
 The other ending types were used in the last three videos.

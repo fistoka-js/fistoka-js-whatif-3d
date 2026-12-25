@@ -277,6 +277,32 @@ def test_mt_and_no_do_not_end_the_first_sentence(world, text, ok):
             engine.need_question()
 
 
+@pytest.mark.parametrize("text, ok", [
+    ("Why do cats purr? It calms them. They hum. So why when hurt? It soothes. That is all.", True),
+    # past halfway by words, not by sentence count
+    ("Why do cats purr? It calms them down when they feel safe and warm at home. So why do they also purr when hurt? "
+     "It soothes. It heals. It calms. It helps. That is all.", True),
+    ("Why do cats purr? It calms them. They hum. It soothes. That is all.", False),
+    ("Why do cats purr? Is it joy? They hum. It calms them. It soothes. That is all.", False),     # too early
+    ("Why do cats purr? It calms them. They hum. It soothes. Is yours happy?", False)])            # never answered
+def test_a_new_script_needs_a_second_question(world, text, ok):
+    world.extra["script"] = lambda: (world.show / "script.txt").write_text(text, encoding="utf-8")
+    if ok:
+        world.run()
+    else:
+        assert "second question" in world.stops(E.FAILED) and "factcheck" not in world.calls
+        engine = world.engine()
+        engine.state = {"opening_type": "question"}     # a script from before this rule is left alone
+        engine.need_question()
+
+
+def test_shortening_must_keep_the_second_question(world):
+    world.word_ends = [58.4]
+    text = "Why do cats purr? It calms them. They hum. It soothes. That is all."
+    world.extra["shorten"] = lambda: (world.show / "script.txt").write_text(text, encoding="utf-8")
+    assert "second question" in world.stops(E.FAILED) and "build" not in world.calls
+
+
 def test_a_run_with_an_older_opening_type_keeps_its_opening(world, capsys):
     path = world.show / "out/engine.json"
 
