@@ -66,7 +66,7 @@ function skinMat(o) {
     uPattern: { value: o.pattern ? 1 : 0 }, uRim: { value: o.rim ?? 0 }, uMicro: { value: o.micro ?? 0 }, uKs: { value: new THREE.Vector4(...TABLE.map(r => r[0])) }, uSkin: { value: SKIN } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uDisp, uPuff; varying vec3 vObj;\n#ifdef LEG\nattribute vec3 aPuff; attribute vec2 aLimb; varying vec2 vLimb;\n#endif\n' + NOISE)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uDisp, uPuff; varying vec3 vObj;\n#ifdef LEG\nattribute vec3 aPuff; attribute vec3 aLimb; varying vec3 vLimb;\n#endif\n' + NOISE)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vObj = position;
         if (uDisp > 0.) { float h_, c_, r_; scaleField(position, h_, c_, r_); transformed += objectNormal * h_ * uDisp; }
@@ -79,15 +79,15 @@ function skinMat(o) {
         transformed += puffN * uPuff * (smoothstep(-.12,-.45,position.y) * smoothstep(-.6,-.1,position.x) * .055 + smoothstep(.45,1.2,position.x) * .06);
         #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        uniform float uKNow, uKLag, uAmp, uPattern, uRim, uMicro; uniform vec4 uKs; uniform vec3 uSkin[4]; varying vec3 vObj;\n#ifdef LEG\nvarying vec2 vLimb;\n#endif\n${NOISE}
+        uniform float uKNow, uKLag, uAmp, uPattern, uRim, uMicro; uniform vec4 uKs; uniform vec3 uSkin[4]; varying vec3 vObj;\n#ifdef LEG\nvarying vec3 vLimb;\n#endif\n${NOISE}
         vec3 skinAt(float k){ k = clamp(k,0.,1.);
           if (k < uKs.y) return mix(uSkin[0], uSkin[1], k/uKs.y);
           if (k < uKs.z) return mix(uSkin[1], uSkin[2], (k-uKs.y)/(uKs.z-uKs.y));
           return mix(uSkin[2], uSkin[3], (k-uKs.z)/(uKs.w-uKs.z)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float gH, gCrev, gRnd, gRing = 0.; scaleField(vObj, gH, gCrev, gRnd); float gBody = 1.;
+        float gH, gCrev, gRnd, gRing = 0.; scaleField(vObj, gH, gCrev, gRnd); float gBody = 1., gFlank = 1.;
         #ifdef LEG   // scales get smaller down the limb
-          { gBody = 1. - vLimb.x; vec3 s_ = vor(vObj*uScale*54.);
+          { gBody = 1. - vLimb.x; gFlank = vLimb.z; vec3 s_ = vor(vObj*uScale*54.);
             gH = mix(sqrt(max(0., 1.-s_.x*s_.x*1.7)) * smoothstep(0.,.2,s_.y) * .42, gH, gBody); gCrev = mix(1. - smoothstep(0.,.13,s_.y), gCrev, gBody); gRnd = mix(s_.z, gRnd, gBody); }
         #endif
         float gN = clamp(vnoise(vObj*uScale*2.3)*1.3-.15, 0., 1.)*.85 + gRnd*.15;
@@ -103,7 +103,7 @@ function skinMat(o) {
           if (uPattern > .5) {
             vec3 p = vObj; float my = -.12 - .09*clamp((p.x+1.)/1.15, 0., 1.); float front = 1.-smoothstep(.1,.16,p.x);
             float lip = (1.-smoothstep(.02,.06, abs(p.y - my + .055))) * front;
-            float lat = gBody * (1.-smoothstep(.05,.11, abs(p.y + .42 - .06*(p.x-1.)))) * smoothstep(.55,.9,p.x);
+            float lat = gFlank * (1.-smoothstep(.05,.11, abs(p.y + .42 - .06*(p.x-1.)))) * smoothstep(.55,.9,p.x);
             float bars = smoothstep(.5,.85, .5+.5*sin(p.x*8. + vnoise(p*3.)*2.5)) * smoothstep(.35,.75,p.x);
             col = mix(col, col*vec3(.52,.56,.46), bars*.5);
             col = mix(col, vec3(.86,.9,.76)*(.55+.5*max(col.r,col.g)), max(lip, lat)*.45);
@@ -163,7 +163,9 @@ function makeLeg(s, footX, shoulder, elbow) {   // s: +1 near side, -1 far side
   const u = branchAt(footX), c = BRANCH.getPoint(u), T = BRANCH.getTangent(u), S = V(0, 0, s).addScaledVector(T, -T.z * s).normalize(), Up = S.clone().cross(T).multiplyScalar(s > 0 ? 1 : -1);
   const at = (w, a, b) => c.clone().addScaledVector(T, w).addScaledVector(Up, a).addScaledVector(S, b);   // along the branch, up, outward
   return { s, c, T, S, Up, at, shoulder, elbow, wrist: at(-.01, BR + .1, .06).toArray(), palm: at(0, BR + .045, .015).toArray() }; }
-const LEGS = [makeLeg(1, .61, [.62, -.25, .26], [.88, -.51, .45]), makeLeg(-1, .2, [.45, -.34, -.25], [.52, -.57, -.45])];   // front legs: the elbow points to the tail and a little outward, the forearm comes forward to the hand
+// Shoulders sit on the front of the trunk, about x 1.2 (the neck runs from the head to x 1.25, inside the body from x 1). Inferred from muscle attachments (serratus anterior
+// runs from ribs to shoulder blade) and the fore-and-aft swing of the front leg: Molnar et al. 2017, J. Morphology, doi 10.1002/jmor.20708. Elbow to the tail is not from that paper.
+const LEGS = [makeLeg(1, 1.1, [1.2, -.36, .25], [1.47, -.75, .58]), makeLeg(-1, .7, [1.19, -.39, -.24], [1.23, -.87, -.36])];   // front legs: the elbow points to the tail and a little outward, the forearm comes forward to the hand
 const toePoint = ([side, w0, w1, end], th) => { const f = (th - TOE0) / (end - TOE0), R = BR + toeR(f) - .003; return [mix(w0, w1, f), Math.cos(th) * R, Math.sin(th) * R * side, toeR(f)]; };
 function sdfLeg(L, x, y, z) {
   const p = [x, y, z]; let d = smin(TC(p, L.shoulder, L.elbow, .095, .066), TC(p, L.elbow, L.wrist, .066, .043), .025);
@@ -201,14 +203,14 @@ const animalGeo = march(150, 1.95, [.8, -.25, 0], (x, y, z) => Math.abs(z) > .7 
 // Each limb is its own finer mesh of the SAME blended surface (body + limb), kept only where the limb shapes it, so the shoulder has no seam.
 const JOIN = .07;
 const legGeos = LEGS.map(L => {
-  const mid = [L.c.x + .1, -.66, L.s * .18], raw = march(136, .56, mid, (x, y, z) => { const l = sdfLeg(L, x, y, z); return l > .12 ? l : smin(sdfBody(x, y, z), l, JOIN); });
+  const mid = [Math.max(L.c.x + .1, L.elbow[0] - .38), -.66, L.s * .18], raw = march(136, .56, mid, (x, y, z) => { const l = sdfLeg(L, x, y, z); return l > .12 ? l : smin(sdfBody(x, y, z), l, JOIN); });
   const p = raw.attributes.position.array, n = raw.attributes.normal.array, P = [], N = [], puff = [], limb = [];
   for (let i = 0; i < p.length; i += 9) { if (sdfLeg(L, (p[i] + p[i + 3] + p[i + 6]) / 3, (p[i + 1] + p[i + 4] + p[i + 7]) / 3, (p[i + 2] + p[i + 5] + p[i + 8]) / 3) > JOIN + .01) continue;
     for (let j = i; j < i + 9; j += 3) { const x = p[j], y = p[j + 1], z = p[j + 2], b = sdfBody(x, y, z), e = .004;
       P.push(x, y, z); N.push(n[j], n[j + 1], n[j + 2]);
-      const w = 1 - ss(0, .35, b), G = V(sdfBody(x + e, y, z) - b, sdfBody(x, y + e, z) - b, sdfBody(x, y, z + e) - b).normalize().multiplyScalar(w);   // puffing carries the shoulder outward with the body and leaves the foot on the branch
-      puff.push(G.x, G.y, G.z); limb.push(ss(.005, .1, b), mix(.8, 1, clamp(ss(.02, .22, b) + ss(-.1, .5, n[j + 1])))); } }
-  raw.dispose(); const geo = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['aPuff', puff, 3], ['aLimb', limb, 2]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
+      const q = V(x, y, z).sub(L.c), w = (1 - ss(0, .35, b)) * ss(BR + .1, BR + .29, Math.hypot(q.dot(L.Up), q.dot(L.S))), G = V(sdfBody(x + e, y, z) - b, sdfBody(x, y + e, z) - b, sdfBody(x, y, z + e) - b).normalize().multiplyScalar(w);   // puffing carries the shoulder outward with the body; the push fades out toward the branch, so the hand stays on it even close under the belly
+      puff.push(G.x, G.y, G.z); limb.push(ss(.005, .1, b), mix(.8, 1, clamp(ss(.02, .22, b) + ss(-.1, .5, n[j + 1]))), ss(.02, .05, sdfLeg(L, x, y, z))); } }   // last: 0 on the arm, 1 on the flank beside it, so the flank stripe stops at the arm's edge
+  raw.dispose(); const geo = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', P, 3], ['normal', N, 3], ['aPuff', puff, 3], ['aLimb', limb, 3]]) geo.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
   return geo; });
 const clawMat = new THREE.MeshPhysicalMaterial({ color: '#cdb98a', roughness: .35, clearcoat: .4 });
 const clawGeos = LEGS.flatMap(L => TOES.map(o => {   // a small curved claw carries on from each toe and just touches the bark
@@ -249,7 +251,7 @@ const bark = barkTex();
 const branchMat = new THREE.MeshStandardMaterial({ map: bark, bumpMap: bark, bumpScale: 3, roughness: .9 });
 const gripMat = branchMat.clone(); gripMat.vertexColors = true;
 const branchGeo = new THREE.TubeGeometry(BRANCH, 600, BR, 48);
-{ const p = branchGeo.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const s = p.getX(i) > -.3 && p.getX(i) < 1.3 ? mix(.3, 1, ss(0, .09, sdfLegs(p.getX(i), p.getY(i), p.getZ(i)))) : 1; c.push(s, s, s); } branchGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }   // contact shade under the toes
+{ const p = branchGeo.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const s = p.getX(i) > -.3 && p.getX(i) < 1.6 ? mix(.3, 1, ss(0, .09, sdfLegs(p.getX(i), p.getY(i), p.getZ(i)))) : 1; c.push(s, s, s); } branchGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); }   // contact shade under the toes
 const branch = new THREE.Mesh(branchGeo, gripMat);
 inner.add(branch); addLegs(inner, { U, pattern: true, rim: .55, micro: .7 });
 function leafTex(hue) { const c = mk(256, 512), x = c.getContext('2d');
@@ -286,7 +288,7 @@ const RIG = LEGS.map(L => {   // arm bones for the rival only: 0 body, 1 upper a
 { const m = skinMat({ U: rivalU, pattern: true, leg: true });
   RIG.forEach((r, l) => { const s = new THREE.SkinnedMesh(legGeos[l], m); s.add(...r.bones); s.bind(new THREE.Skeleton(r.bones, r.bones.map(() => new THREE.Matrix4())), new THREE.Matrix4()); s.frustumCulled = false; rival.add(s);
     clawGeos.slice(l * TOES.length, (l + 1) * TOES.length).forEach(q => r.bones[3].add(new THREE.Mesh(q, clawMat))); }); }
-const REST = rival.matrixWorld.clone(), RQ = rival.quaternion.clone(), HIP = V(.4, -1, .1);   // HIP: the body rocks about its grip
+const REST = rival.matrixWorld.clone(), RQ = rival.quaternion.clone(), HIP = V(.9, -1, .1);   // HIP: the body rocks about its grip, midway between the two hands
 const setBone = (b, q, from, to) => { b.quaternion.copy(q); b.position.copy(to).sub(from.clone().applyQuaternion(q)); };
 function placeRival(u) {
   const env = ss(0, .12, u), w = u * GAIT.n * PI, d = bodyAt(u) + .035 * env * Math.sin(w * 2);   // rocks to and fro once a step, and sways from side to side
@@ -299,7 +301,7 @@ function placeRival(u) {
     const grip = RTRACK.getPoint(k).addScaledVector(L.Up, GAIT.lift * h).addScaledVector(L.S, GAIT.out * h).applyMatrix4(rel);
     setBone(r.bones[3], hq, L.c, grip);
     const F = r.W.clone().sub(L.c).applyQuaternion(hq).add(grip), l1 = r.S.distanceTo(r.E), l2 = r.E.distanceTo(r.W), dir = F.clone().sub(r.S), dist = dir.length(); dir.divideScalar(dist); r.reach = dist / (l1 + l2);
-    const D = Math.min(dist, l1 + l2 - 1e-4), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), pole = r.E.clone().sub(r.S.clone().add(r.W).multiplyScalar(.5)); pole.addScaledVector(dir, -pole.dot(dir)).normalize();   // the elbow keeps pointing to the tail and outward
+    const D = Math.min(dist, l1 + l2 - 1e-4), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), rest = r.W.clone().sub(r.S).normalize(), pole = r.E.clone().sub(r.S); pole.addScaledVector(rest, -pole.dot(rest)).addScaledVector(dir, -pole.dot(dir)).normalize();   // the elbow keeps pointing to the tail and outward, never up over the back
     const E = r.S.clone().addScaledVector(dir, a).addScaledVector(pole, Math.sqrt(Math.max(0, l1 * l1 - a * a))), turn = (p, q) => new THREE.Quaternion().setFromUnitVectors(p.normalize(), q.normalize());
     setBone(r.bones[1], turn(r.E.clone().sub(r.S), E.clone().sub(r.S)), r.S, r.S); setBone(r.bones[2], turn(r.W.clone().sub(r.E), F.clone().sub(E)), r.E, E); r.elbow = E; r.hand = F; });
   rival.updateMatrixWorld(true); }
