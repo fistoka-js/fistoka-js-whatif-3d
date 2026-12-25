@@ -14,7 +14,7 @@ const DUR = +(END + 2.5).toFixed(2);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 // ================= times, all from the words =================
-const T = { blood1: at('blood'), blue1: at('blue'), those: at('Those'), together: at('together'), tubes: at('Your'), red: at('red'), oxy1: at('oxygen'), iron: at('iron'),
+const T = { blood1: at('blood'), blue1: at('blue'), three: atPhrase('three hearts'), both: atPhrase('The two go'), together: at('together'), tubes: at('Your'), red: at('red'), oxy1: at('oxygen'), iron: at('iron'),
   octo: atPhrase('An octopus uses'), copper: at('copper'), turns: at('turns'), blue2: at('blue', 2), trouble: at('trouble'), less: at('less'), than: at('than'), pushed: at('pushed'), hard: at('hard'),
   xray: atPhrase('That is where'), extra: at('extra'), two1: at('Two', 2), gills1: at('gills'), one1: atPhrase('one on each'), their: at('Their'), squeeze: at('squeeze'), tired: at('tired'), gills2: at('gills', 2), picks: at('picks'), oxy3: at('oxygen', 3),
   caps: atPhrase('But getting'), uses: atPhrase('uses up some'), push: at('push'), third: atPhrase('So the third'), big: at('big'), takes: at('takes'), gives: atPhrase('It gives'), shove: at('shove'), brain: at('brain'), down: at('down'), arms: at('arms'), armsEnd: end('arms'),
@@ -24,14 +24,15 @@ const T = { blood1: at('blood'), blue1: at('blue'), those: at('Those'), together
 // beats: every key word gets a beat, the gaps between are filled evenly
 const fill = (A, gap = .86) => { const o = [A[0]]; for (let i = 1; i < A.length; i++) { const n = Math.max(1, Math.round((A[i] - A[i - 1]) / gap)); for (let j = 1; j <= n; j++) o.push(mix(A[i - 1], A[i], j / n)); } return o; };
 const LAG = .3;   // the gill hearts are drawn just ahead of the big heart, so blood visibly arrives before it leaves
-const MAIN = [...fill([-.86, 0, T.blue1, T.together, T.xray, T.third, T.takes, T.shove, T.deliver, T.when, T.heart2]), ...fill([T.tires + .25, T.crawl, DUR, DUR + .86])];   // no beat from "stop" to "tires"
-const GILL = fill([-.86 - LAG, -LAG, T.two1, T.one1, T.squeeze, T.gills2, T.twoH, T.load, DUR - LAG, DUR - LAG + .86]);
+const MAIN = [...fill([-.86, 0, T.blue1, T.three + LAG, T.together, T.xray, T.third, T.takes, T.shove, T.deliver, T.when, T.heart2]), ...fill([T.tires + .25, T.crawl, DUR, DUR + .86])];   // no beat from "stop" to "tires"
+const GILL = fill([-.86 - LAG, -LAG, T.three, T.two1, T.one1, T.squeeze, T.gills2, T.twoH, T.load, DUR - LAG, DUR - LAG + .86]);
 const beatAt = (L, t) => { let o = -9; for (const b of L) if (b <= t + 1e-9) o = b; else break; const x = t - o; return x < .14 ? ss(0, .14, x) : 1 - ss(.14, .58, x); };   // 0 relaxed .. 1 squeezed
 const sinceBeat = (L, t) => { let o = -9; for (const b of L) if (b <= t + 1e-9) o = b; else break; return t - o; };
 const integral = v => { const n = Math.ceil(DUR * 60) + 2, a = new Float32Array(n + 1); for (let i = 0; i < n; i++) a[i + 1] = a[i] + v(i / 60) / 60; return t => { const x = clamp(t * 60, 0, n - 1), i = Math.floor(x); return mix(a[i], a[i + 1], x - i); }; };
 const stopK = t => ss(T.stop, T.stop + .2, t) * (1 - ss(T.tires + .2, T.tires + .7, t));                    // 1 while the big heart stands still
 const flowMain = integral(t => (.45 + 2.6 * Math.exp(-sinceBeat(MAIN, t) / .28)) * (1 - .95 * stopK(t))), flowGill = integral(t => .35 + 2.4 * Math.exp(-sinceBeat(GILL, t) / .28));
 const XR = [[0, 0], [T.blood1, 0], [T.blue1 + .25, .8], [T.tubes, .85]];                                    // how glassy the skin is on the reef; 1 in the x-ray shots
+const heartsK = t => ss(T.three, T.three + .25, t) * (1 - ss(T.together - .3, T.together + .2, t));         // the hearts stay bright through the glassy skin while the question names them
 const OX2 = { red: 3, blue: 1 };                                                                            // oxygen carried per carrier drawn: blue less than red, no numbers on screen
 const blueK = t => ss(T.turns, T.blue2 + .2, t);                                                            // octopus blood in the tube: pale until oxygen docks
 const freshK = t => t < T.squeeze ? 1 : t < T.caps ? (1 - ss(T.squeeze, T.squeeze + .35, t)) + ss(T.picks, T.oxy3 + .1, t) : 1;   // gill: tired blood is squeezed in, then it turns blue
@@ -375,7 +376,7 @@ function reefPose(t) { const back = t > T.which - .01, x = back ? bodyX(t) : 0, 
   steer.twist = (i, s) => REEF[i][6] * ss(1.6, 4.2, s); growArms(t, steer); }
 // free water: a loose fan (all eight visible) that closes into a trailing bundle
 const FAN = [.7, .12, -.12, -.7, -1.12, -.42, .42, 1.12], FZ = [.2, .28, .28, .2, -.15, -.25, -.25, -.15];
-const EVEN = [.23, -.06, .06, -.23, -.53, -.21, .21, .53];   // "all eight arms": evenly spread, so eight tips can be counted
+const EVEN = [.23, -.06, .06, -.23, -.53, -.21, .21, .52];   // "all eight arms": evenly spread, so eight tips can be counted
 function freeArms(t, bun, droop = 0, even = false) { const d2 = V(); const steer = (i, s, p, d, n, b) => { const g = DS * mix(2.6, 4.5, bun) * ss(.12, .7, s), side = Math.sign(FAN[i]) || 1; const f = even ? EVEN[i] * (1 - .7 * ss(.8, 3.4, s)) + .1 * Math.sin(s * 1.35 - TAU * 14 * t / DUR + i * .12) * ss(.5, 2.5, s) : FAN[i] * (1 - .66 * ss(.8, 3.4, s)) + .34 * Math.sin(s * 1.35 - TAU * 14 * t / DUR + side * .9 + i * .12) * ss(.5, 2.5, s) * (1 - .5 * droop);
     _w.set(Math.sin(f), -Math.cos(f), FZ[i] * (1 - ss(1, 4, s))); d2.set(Math.cos(ARMS[i].a) * .16 * (1 - s * .55) + .05 * Math.sin(s * 1.6 - t * 7 + i), -1, Math.sin(ARMS[i].a) * .16 * (1 - s * .55) + .05 * Math.cos(s * 1.4 - t * 6 + i * 2)); _w.lerp(d2, bun).normalize().applyQuaternion(Q); d.lerp(_w, g);
     if (s > 4.3 && bun < 1) { d.applyQuaternion(_r.setFromAxisAngle(_w.set(0, 0, 1).applyQuaternion(Q), side * (1 - bun) * (s - 4.3) * (even ? .3 : 1.9) * DS)); n.applyQuaternion(_r); } }; steer.twist = (i, s) => (1 - bun) * (Math.sign(FAN[i]) || 1) * .9 * ss(1.2, 3.4, s); growArms(t, steer); }
@@ -391,7 +392,7 @@ function beatHearts(t, o) { const m = beatAt(MAIN, t) * (1 - ss(T.stop, T.stop +
 
 const camP = V(), camT = V(), key = (K, t) => { let i = 1; while (i < K.length - 1 && t > K[i][0]) i++; const [a, p, q] = K[i - 1], [b, r, s] = K[i], k = ss(a, b, t); camP.set(...p).lerp(_w.set(...r), k); camT.set(...q).lerp(_w.set(...s), k); };
 const HP = [-1.3, 4.6, 7.9], HT = [-.08, 2.38, 0];
-const CAMR = [[0, HP, HT], [T.those, [-1.25, 4.4, 7.6], [-.1, 2.33, 0]], [T.together + .3, [-.8, 3.2, 7], [-.25, 1.95, -.3]], [T.tubes + .05, [-.1, 3.1, 6.3], [-.25, 2.05, -.35]]];
+const CAMR = [[0, HP, HT], [T.both, [-1.25, 4.4, 7.6], [-.1, 2.33, 0]], [T.together + .3, [-.8, 3.2, 7], [-.25, 1.95, -.3]], [T.tubes + .05, [-.1, 3.1, 6.3], [-.25, 2.05, -.35]]];
 // the crawl, seen from cameras that stand (almost) still on the reef: first low and close as the arms step towards us, then wide as it creeps past behind the front rocks, then home to the opening view
 const CAMA = [[T.which, [-1.6, 2.1, 10], [-5.7, 1.1, .3]], [T.next, [-1.3, 1.9, 9.2], [-4.9, .95, .4]]];
 const CAMC = [[T.next, [-3.2, 3.3, 13.4], [-3.9, 1.55, 0]], [T.rocks, [-2.8, 3.3, 13.2], [-3.4, 1.55, 0]], [T.saving - .1, [-1.7, 4.1, 10], [-.9, 2, 0]], [END + .9, HP, HT], [DUR, HP, HT]];
@@ -404,7 +405,7 @@ function drawBody(t, scene, o) { scene.add(octo); inside.visible = true; bub.vis
 function draw3D(t) {
   const c = TAU * 9 * t / DUR; G.uCyc.value.set(Math.cos(c), Math.sin(c)); o2in.visible = false;
   if (t < T.tubes || t >= T.which) {   // reef
-    reefPose(t); setBg('#3fb6cf', '#0f6f96', '#063250', .9); const x = t < T.tubes ? curve(XR, t) : 0; const w = winK(t); drawBody(t, reef, { x, reef: true, man: w, hideGills: w === 0, cau: 1 - .5 * x, glow: 0, big: 1.9 - .9 * x, gillH: [1.9 - .9 * x, 1.9 - .9 * x], squeeze: .03 * sway(t, 15, 0) - (t > T.breath ? .05 * Math.sin(PI * ss(T.breath, T.breath + 1.2, t)) : 0) });
+    reefPose(t); setBg('#3fb6cf', '#0f6f96', '#063250', .9); const x = t < T.tubes ? curve(XR, t) : 0; const w = winK(t); drawBody(t, reef, { x, reef: true, man: w, hideGills: w === 0, cau: 1 - .5 * x, glow: 0, big: 1.9 - .9 * x * (1 - heartsK(t)), gillH: [1.9 - .9 * x * (1 - heartsK(t)), 1.9 - .9 * x * (1 - heartsK(t))], squeeze: .03 * sway(t, 15, 0) - (t > T.breath ? .05 * Math.sin(PI * ss(T.breath, T.breath + 1.2, t)) : 0) });
     motes.userData.set(t); fans.forEach((f, i) => f.rotation.z = .025 * sway(t, 8, i)); sun.target.position.set(O.x, 0, 0); sun.position.set(O.x - 3.5, 9, 6.5); front.visible = t >= T.next; key(t < T.tubes ? CAMR : t < T.next ? CAMA : CAMC, t); look(camP, camT); return reef; }
   if (t < T.xray) { flowPipes(t); G.uCau.value = 0; key(CAMP, t); look(camP, camT); return pipes; }
   if (t >= T.caps && t < T.third) { flowFine(t); G.uCau.value = 0; const k = (t - T.caps) / (T.third - T.caps); look(V(.35 - .5 * k, mix(-1.9, .75, ss(0, 1, k)), 9.4), V(0, mix(-1.25, .75, ss(0, 1, k)), 0)); return fine; }
@@ -439,9 +440,10 @@ function overlay(t) {
 
 run({ duration: DUR, draw3D, overlay,
   shots: [['reef', 0], ['two-bloods', T.tubes], ['xray-gill-hearts', T.xray], ['fine-vessels', T.caps], ['big-heart', T.third], ['jet', T.jet], ['crawl-close', T.which], ['crawl', T.next]],
-  events: [[.05, 'rumble', 'heartbeats'], [T.blue1, 'shimmer', 'blue blood lights up'], [T.tubes, 'whoosh', 'into the red vessel'], [T.octo, 'whoosh', 'down to the blue vessel'], [T.turns, 'rise', 'pale blood turns blue'], [T.pushed, 'thud', 'hard push'], [T.xray, 'whoosh', 'see-through octopus'], [T.two1, 'pop', 'gill hearts'], [T.squeeze, 'thud', 'gill heart squeezes'], [T.picks, 'shimmer', 'fresh oxygen'], [T.caps, 'whoosh', 'fine vessels'], [T.takes, 'thud', 'big heart takes over'], [T.shove, 'whoosh', 'second shove'], [T.armsEnd, 'chime', 'reaches the arms'], [T.deliver, 'pop', 'one to deliver'], [T.jets, 'whoosh', 'jet'], [T.water + .22, 'whoosh', 'second jet'], [T.stop, 'thud', 'big heart stops'], [T.which, 'whoosh', 'back to the reef'], [T.breath, 'chime', 'settled']],
+  events: [[T.blue1, 'shimmer', 'blue blood lights up'], [T.three, 'rumble', 'heartbeats'], [T.tubes, 'whoosh', 'into the red vessel'], [T.octo, 'whoosh', 'down to the blue vessel'], [T.turns, 'rise', 'pale blood turns blue'], [T.pushed, 'thud', 'hard push'], [T.xray, 'whoosh', 'see-through octopus'], [T.two1, 'pop', 'gill hearts'], [T.squeeze, 'thud', 'gill heart squeezes'], [T.picks, 'shimmer', 'fresh oxygen'], [T.caps, 'whoosh', 'fine vessels'], [T.takes, 'thud', 'big heart takes over'], [T.shove, 'whoosh', 'second shove'], [T.armsEnd, 'chime', 'reaches the arms'], [T.deliver, 'pop', 'one to deliver'], [T.jets, 'whoosh', 'jet'], [T.water + .22, 'whoosh', 'second jet'], [T.stop, 'thud', 'big heart stops'], [T.which, 'whoosh', 'back to the reef'], [T.breath, 'chime', 'settled']],
   expect: [['IRON', T.iron + .3], ['COPPER', T.copper + .3], ['YOURS', T.less], ['OCTOPUS', T.less], ['GILL HEART', T.two1 + .5], ['GILL', T.gills1 + .3], ['TIRED BLOOD', T.tired + .2], ['FRESH OXYGEN', T.oxy3], ['LESS PUSH', T.push], ['BIG HEART', T.big + .3], ['BRAIN', T.brain + .2], ['BIG HEART', T.heart2 + .2], ['STOPS', T.stop + .2]],
   selfCheck: () => { const e = [], ok = (c, m) => c || e.push(m); ok(ARMS.length === 8, 'an octopus has eight arms'); ok(new Set(SUCK.map(s => s[2])).size === 2, 'two rows of suckers'); ok(!MAIN.some(b => b >= T.stop && b < T.tires), 'the big heart beats while it should stand still'); ok(MAIN.some(b => Math.abs(b - T.heart2) < 1e-6), 'the big heart must still beat just before it stops');
+    ok(GILL.includes(T.three) && MAIN.includes(T.three + LAG) && heartsK(T.three + .3) === 1 && XR[2][0] === T.blue1 + .25, 'blue blood must show on "blue" and the three hearts beat on "three hearts"');
     ok(OX2.blue < OX2.red && NH * OX2.blue < NC * OX2.red, 'blue blood must carry less oxygen'); ok(blueK(T.copper + .3) === 0 && blueK(end('blue', 2)) > .9, 'octopus blood must turn blue on the words'); ok(freshK(T.gills2) < .05 && freshK(end('oxygen', 3)) > .95, 'the gill must turn blue on "picks up fresh oxygen"'); for (const s of [-1, 1]) { ok(VES['branch' + s].userData.ox[1] === 0 && VES['aff' + s].userData.ox[0] === 0, 'blood to the gill must be pale'); ok(VES['eff' + s].userData.ox[1] === 1, 'blood from the gill must be blue'); }
     ok(waveAt(T.brain) >= 1.3 && waveAt(T.armsEnd + .1) > 1.6 + L, 'the shove must reach brain and arm tips on the words'); ok(slow(3) < .5 && slow(3) > .1, 'only part of the push is used up'); ok(bodyX(0) === 0 && Math.abs(bodyX(DUR)) < 1e-6, 'last pose must be the first'); ok(ARMS.every((_, i) => Math.abs(stepX(DUR, i)[0]) < 1e-4), 'arms must end where they began'); ok(winK(0) === 1 && winK(DUR) === 1, 'the window must be open at both ends'); ok(Math.abs(paleK(T.which - .001) - paleK(T.which + .001)) < .01, 'the skin colour must not jump at the cut');
     draw3D(T.stop + .5); const still = bigHeart.scale.x, shut = SU.uMan.value; draw3D(T.stop + 1); ok(still === 1 && bigHeart.scale.x === 1 && shut === SU.uMan.value && shut > .5, 'the big heart must be seen standing still for a second after "stop"');
