@@ -1,0 +1,31 @@
+# Fact sources (pages opened 25 Dec 2026, before the voice was made)
+
+How read: each page was opened with a web fetch tool that returns short exact quotes, not the whole page.
+The UVM lecture is a PDF whose text was read directly. Anything read another way says so.
+
+- "The wrong one can lead to cancer": OpenStax Biology 2e, 14.6 DNA Repair, https://openstax.org/books/biology-2e/pages/14-6-dna-repair : "Uncorrected mistakes may sometimes lead to serious consequences, such as cancer." Also National Cancer Institute, What Is Cancer?, https://www.cancer.gov/about-cancer/understanding/what-is-cancer : "Cancer is caused by changes to DNA." and "Genetic changes can also happen because of errors that occur as cells divide." Keep "can": the source says "may sometimes".
+- "your cells wear out": the same cancer.gov page: "When cells grow old or become damaged, they die, and new cells take their place."
+- "about 330 billion of them every day": Scientific American, Our Bodies Replace Billions of Cells Every Day, https://www.scientificamerican.com/article/our-bodies-replace-billions-of-cells-every-day/ : "About 330 billion cells are replaced daily, equivalent to about 1 percent of all our cells."
+- "New ones are made when other cells split in two, which is called mitosis": MedlinePlus Genetics, How do cells divide?, https://medlineplus.gov/genetics/understanding/howgeneswork/cellsdivide/ : mitosis is "the process of making new body cells"; the cell "splits to form two identical daughter cells."
+  - Strict meaning: mitosis is the sharing out of the chromosomes, usually followed by the split (genome.gov, https://www.genome.gov/genetics-glossary/Mitosis). The script uses the everyday meaning, as MedlinePlus does.
+  - "other cells", not "old ones": the draft could be heard as worn-out cells splitting. Many new cells come from stem cells that "multiply by cell division to replenish dying cells": Wikipedia, Adult stem cell, https://en.wikipedia.org/wiki/Adult_stem_cell
+- "your body is copying DNA right now": inference, no page says it in these words. Own arithmetic: 330 billion a day / 86,400 seconds = about 3.8 million new cells a second, and DNA is copied before each split (next line).
+- "before a cell can split, it has to copy all of its DNA": OpenStax 10.1, https://openstax.org/books/biology-2e/pages/10-1-cell-division : DNA copying "must always precede" mitosis. MedlinePlus, What is DNA?, https://medlineplus.gov/genetics/understanding/basics/dna/ : "each new cell needs to have an exact copy of the DNA present in the old cell." An exact copy is why "all of its DNA" may stay.
+- "unzips the twisted ladder down the middle": OpenStax 14.5, https://openstax.org/books/biology-2e/pages/14-5-dna-replication-in-eukaryotes : "A helicase using the energy from ATP hydrolysis opens up the DNA helix." Ladder: MedlinePlus, What is DNA?: "somewhat like a ladder, with the base pairs forming the ladder's rungs."
+- "A goes with T, and C goes with G": genome.gov, DNA Sequencing Fact Sheet, https://www.genome.gov/about-genomics/fact-sheets/DNA-Sequencing-Fact-Sheet : "Adenine (A) always pairs with thymine (T); cytosine (C) always pairs with guanine (G)."
+- "more machines slide along, fitting a letter into each gap": OpenStax 14.4, https://openstax.org/books/biology-2e/pages/14-4-dna-replication-in-prokaryotes : polymerase "adds nucleotides one-by-one to the growing DNA chain that is complementary to the template strand." OpenStax 14.5 names several copying machines in human-type cells.
+- "At first, about one letter in every hundred thousand is a mistake": University of Vermont, BCOR 11 Lecture 25, https://www.uvm.edu/~dstratto/bcor011_handouts/25_replication2.pdf : its table gives polymerization 1 in 10^5, then proofreading 1 in 10^2, then mismatch repair 1 in 10^2. Pearson study guide, https://www.pearson.com/channels/biology/study-guides/dna-replication-mechanisms-and-enzymes-2 : "Initial error rate is 1 in 10^5" (the page prints it as 105).
+  - Rough number: another line of the same Vermont lecture says "about 1 in 10,000". "At first" matters: this is before any checking.
+- "In a single cell, that is tens of thousands of typos": own arithmetic, not a quoted figure. 3 billion pairs per set (OpenStax 14.5) x 2 sets in a body cell (OpenStax 10.1) = about 6 billion letters to copy. At about one mistake in 100,000 (the University of Vermont lecture above) that is about 60,000 typos, or about 120,000 if the new letters on both new strands are counted. "Tens of thousands" is the safe wording for this. It is as rough as the rate it comes from.
+- "the machines check their own work ... backs up, cuts it out, and tries again": OpenStax 14.6: "In proofreading, the DNA pol reads the newly added base before adding the next one" and "the enzyme makes a cut at the phosphodiester bond and releases the wrong nucleotide." Backing up: Wikipedia, DNA polymerase, https://en.wikipedia.org/wiki/DNA_polymerase : "DNA polymerase moves backwards by one base pair of DNA."
+  - "the machines", not "each machine": the same Wikipedia page says one of them (alpha) cannot proofread.
+- "Then a repair crew hunts for the ones it missed": mismatch repair. OpenStax 14.6: "Some errors are not corrected during replication, but are instead corrected after replication is completed."
+- "almost every typo is already gone" when the cell splits: checking alone happens during the copying and removes about 99 in 100 (Vermont table). Own arithmetic from the same number: about 60,000 becomes about 600, and repair then removes about 99 in 100 of those, leaving about 6 (about 12 if both new strands are counted). "Almost" must stay.
+- "each new cell gets a full copy": the MedlinePlus lines above.
+
+# Could not be opened
+- Scitable, DNA Replication and Causes of Mutation (nature.com): error 503 every time. Not used.
+- NCBI Bookshelf and PubMed Central: only a browser-check page came back. Not used.
+
+# Wording note
+- 25 Dec 2026: the script says "tens of thousands of typos" and gives no exact number, because the number is our own arithmetic (see its line above) and depends on whether one or both new strands are counted. No number of typos on screen other than the spoken words.
