@@ -1,0 +1,16 @@
+0.10-1.63 Why are soap bubbles always round?
+1.95-5.71 We are watching a bubble's skin, a thin film of soapy water wrapped around air.
+6.03-10.33 Its shape comes from surface tension, the same pull that lets a water strider stand on a pond.
+10.65-13.40 Zoom into the water, and the molecules tug on their neighbours.
+13.72-17.16 At the surface, there are fewer neighbours above, so they are pulled inward.
+17.48-20.27 The whole skin acts like stretched elastic, trying to shrink.
+20.60-22.74 But the air inside needs room, and pushes back.
+23.06-25.65 So the skin settles on the least surface that can hold its air.
+25.98-27.05 That shape is a sphere.
+27.37-30.33 Wrap the same air in a cube, and it needs about a quarter more skin.
+30.65-33.86 The soap weakens the pull, but helps keep the thin film from bursting.
+34.18-36.45 Then why are the bubbles in a sink full of foam not round?
+36.77-40.60 When two equal bubbles touch, they push equally, so the wall between them is flat.
+40.92-45.15 If one is smaller, the wall bulges into the bigger one, because small bubbles push harder.
+45.47-48.74 Where three walls meet, the angles are one hundred and twenty degrees.
+49.07-52.47 Even that foam is quietly solving the same puzzle, one wall at a time.

@@ -261,3 +261,167 @@ The narration uses a computer-generated voice.
 **Hashtags:** #science #mosquito #biology
 
 **Cover moment:** 4.6 s. A close view of the mosquito's needles fanned out, labelled "SIX NEEDLES". It shows the main idea, with a full label and caption.
+
+## 13. Thermometer
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/thermometer-custom`.
+
+**Title:** How does a thermometer know how hot it is?
+
+**Description:**
+
+A liquid thermometer measures the temperature of its own bulb. Energy flows between the air and the bulb until both are at the same temperature, and the alcohol inside takes up more room or less, moving the red line in a thin tube.
+
+Sources:
+https://openstax.org/books/university-physics-volume-2/pages/1-1-temperature-and-thermal-equilibrium
+https://openstax.org/books/university-physics-volume-2/pages/1-3-thermal-expansion
+https://openstax.org/books/university-physics-volume-2/pages/1-4-heat-transfer-specific-heat-and-calorimetry
+
+The narration uses a computer-generated voice.
+
+**Tags:** thermometer, how does a thermometer work, temperature, thermal expansion, alcohol thermometer, physics, science
+
+**Hashtags:** #science #physics #thermometer
+
+**Cover moment:** 3.3 s. A close view of the thin red line beside its scale, with an arrow pointing at the top of the line. It shows the thing the video explains, with a full caption.
+
+## 14. Soap bubbles
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/bubbles-custom`.
+
+**Title:** Why are soap bubbles always round?
+
+**Description:**
+
+A soap bubble is a thin film of soapy water around air. Surface tension pulls the film toward the smallest surface that can hold that air, which is a sphere. In foam, where bubbles touch, the walls between them can be flat or bulging.
+
+Sources:
+https://en.wikipedia.org/wiki/Soap_bubble
+https://en.wikipedia.org/wiki/Surface_tension
+https://annex.exploratorium.edu/ronh/bubbles/shape_of_bubbles.html
+
+The narration uses a computer-generated voice.
+
+**Tags:** soap bubbles, why are bubbles round, surface tension, foam, sphere, physics, science
+
+**Hashtags:** #science #physics #bubbles
+
+**Cover moment:** 8.2 s. A soap bubble with a yellow ring around it, the label "AIR" and the heading "SURFACE TENSION". It names the main idea, with a full caption.
+
+## 15. Salt on ice
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/salt-ice-custom`.
+
+**Title:** Why does a handful of salt make ice melt?
+
+**Description:**
+
+Salt dissolves in the thin film of water on ice, and fewer water molecules lock back onto the ice, so it slowly turns into salty water. In bitter cold, rock salt melts very little.
+
+Sources:
+https://www.scientificamerican.com/article/why-do-we-put-salt-on-icy/
+https://van.physics.illinois.edu/ask/listing/1598
+https://stormwater.pca.state.mn.us/index.php/Lowest_practical_melting_temperature
+
+The narration uses a computer-generated voice.
+
+**Tags:** salt, ice, why does salt melt ice, rock salt, freezing point, chemistry, science
+
+**Hashtags:** #science #chemistry #winter
+
+**Cover moment:** 25.1 s. Water molecules over a layer of ice, with the labels "SODIUM +" and "CHLORIDE −". It shows the salt split into its two pieces, with full labels and caption.
+
+## 16. Battery and bulb
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/battery-custom`.
+
+**Title:** How does a battery make a bulb light up?
+
+**Description:**
+
+In an AA alkaline battery, zinc reacts and lets go of electrons, which travel through the wire and bulb and back to the other end. The bulb's thin filament resists the flow and gets so hot that it glows.
+
+Sources:
+https://en.wikipedia.org/wiki/Alkaline_battery
+https://depts.washington.edu/matseed/batteries/MSE/work.html
+https://micro.magnet.fsu.edu/primer/java/lightsources/filament/index.html
+https://www.uu.edu/blog/2001/just-how-fast-does-electricity-flow-in-a-wire/
+
+The narration uses a computer-generated voice.
+
+**Tags:** battery, how does a battery work, light bulb, electricity, electrons, circuit, physics, science
+
+**Hashtags:** #science #physics #electricity
+
+**Cover moment:** 9.5 s. A battery cut open, with the labels "ZINC" and "MANGANESE DIOXIDE". It shows what is inside, with full labels and caption.
+
+## 17. Black hole
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/black-hole-custom`.
+
+**Title:** How can a black hole bend a beam of light?
+
+**Description:**
+
+Gravity bends space itself, so light from the far side of the disc around a black hole can curve over the top and reach us. That is why a hump of light appears above the hole.
+
+Sources:
+https://science.nasa.gov/universe/black-holes/anatomy
+https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/natures-boost-gravitational-lenses
+https://van.physics.illinois.edu/ask/listing/16242
+
+The narration uses a computer-generated voice.
+
+**Tags:** black hole, light, gravity, Einstein, gravitational lensing, space, astronomy, science
+
+**Hashtags:** #science #space #blackhole
+
+**Cover moment:** 25.9 s. A black hole with its glowing disc over a bent grid, and a spot of light passing over the top. It shows the beam bending, with a full caption.
+
+## 18. Moon disappeared
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/moon-custom`.
+
+**Title:** What would happen if the Moon disappeared?
+
+**Description:**
+
+Without the Moon, nights would be much darker and tides less than half as big. Over millions of years Earth's tilt could drift much further, which could change the seasons.
+
+Sources:
+https://www.popsci.com/what-would-happen-if-moon-suddenly-disappeared/
+https://oceanservice.noaa.gov/education/tutorial_tides/tides03_gravity.html
+https://www.astronomy.com/science/what-if-the-moon-disappeared-tomorrow/
+https://ar5iv.arxiv.org/html/1404.7505
+
+The narration uses a computer-generated voice.
+
+**Tags:** moon, what if the moon disappeared, tides, seasons, Earth tilt, space, astronomy, science
+
+**Hashtags:** #science #space #moon
+
+**Cover moment:** 22.7 s. Earth with its ocean stretched into two bulges and an arrow pointing to the Moon. It shows the Moon's pull, with a full caption.
+
+## 19. Earth stops spinning
+
+New video, approved by Jacob on 26 Dec 2026. It is `shows/earth-stops-custom`.
+
+**Title:** What if Earth suddenly stopped spinning?
+
+**Description:**
+
+If Earth's rock halted at once, anything loose would fly east, the oceans would slide toward the poles, and the Sun would rise once a year. In real life Earth is only slowing, very gradually.
+
+Sources:
+https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+https://www.iflscience.com/editors-blog/what-would-happen-if-the-earth-suddenly-stopped-spinning/
+https://www.keele.ac.uk/about/news/2022/january/keele-comment/earth-stop-spinning.php
+https://pmc.ncbi.nlm.nih.gov/articles/PMC5247521/
+
+The narration uses a computer-generated voice.
+
+**Tags:** Earth, what if Earth stopped spinning, rotation, day and night, oceans, planet, space, science
+
+**Hashtags:** #science #space #earth
+
+**Cover moment:** 14.3 s. Rocks flying across a grassy plain under a large arrow labelled "EAST". It shows what a sudden stop would do, with a full label and caption.

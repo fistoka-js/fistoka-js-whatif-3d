@@ -1,0 +1,987 @@
+[
+ {
+  "text": "How",
+  "start": 0.1,
+  "end": 0.256
+ },
+ {
+  "text": "does",
+  "start": 0.267,
+  "end": 0.379
+ },
+ {
+  "text": "a",
+  "start": 0.39,
+  "end": 0.435
+ },
+ {
+  "text": "thermometer",
+  "start": 0.446,
+  "end": 0.881
+ },
+ {
+  "text": "know",
+  "start": 0.892,
+  "end": 1.049
+ },
+ {
+  "text": "how",
+  "start": 1.06,
+  "end": 1.205
+ },
+ {
+  "text": "hot",
+  "start": 1.216,
+  "end": 1.462
+ },
+ {
+  "text": "it",
+  "start": 1.473,
+  "end": 1.54
+ },
+ {
+  "text": "is?",
+  "start": 1.551,
+  "end": 1.785
+ },
+ {
+  "text": "This",
+  "start": 2.104,
+  "end": 2.349
+ },
+ {
+  "text": "thin",
+  "start": 2.36,
+  "end": 2.55
+ },
+ {
+  "text": "red",
+  "start": 2.561,
+  "end": 2.762
+ },
+ {
+  "text": "line",
+  "start": 2.773,
+  "end": 3.086
+ },
+ {
+  "text": "tells",
+  "start": 3.13,
+  "end": 3.365
+ },
+ {
+  "text": "you",
+  "start": 3.376,
+  "end": 3.454
+ },
+ {
+  "text": "whether",
+  "start": 3.465,
+  "end": 3.711
+ },
+ {
+  "text": "to",
+  "start": 3.722,
+  "end": 3.789
+ },
+ {
+  "text": "grab",
+  "start": 3.8,
+  "end": 4.001
+ },
+ {
+  "text": "a",
+  "start": 4.012,
+  "end": 4.057
+ },
+ {
+  "text": "coat.",
+  "start": 4.068,
+  "end": 4.403
+ },
+ {
+  "text": "The",
+  "start": 4.726,
+  "end": 4.905
+ },
+ {
+  "text": "surprising",
+  "start": 4.916,
+  "end": 5.396
+ },
+ {
+  "text": "answer",
+  "start": 5.407,
+  "end": 5.731
+ },
+ {
+  "text": "is",
+  "start": 5.742,
+  "end": 5.854
+ },
+ {
+  "text": "that",
+  "start": 5.865,
+  "end": 5.965
+ },
+ {
+  "text": "it",
+  "start": 5.976,
+  "end": 6.054
+ },
+ {
+  "text": "measures",
+  "start": 6.066,
+  "end": 6.423
+ },
+ {
+  "text": "itself.",
+  "start": 6.434,
+  "end": 6.869
+ },
+ {
+  "text": "At",
+  "start": 7.193,
+  "end": 7.349
+ },
+ {
+  "text": "the",
+  "start": 7.36,
+  "end": 7.427
+ },
+ {
+  "text": "bottom",
+  "start": 7.438,
+  "end": 7.729
+ },
+ {
+  "text": "sits",
+  "start": 7.74,
+  "end": 7.929
+ },
+ {
+  "text": "a",
+  "start": 7.941,
+  "end": 7.985
+ },
+ {
+  "text": "glass",
+  "start": 7.996,
+  "end": 8.342
+ },
+ {
+  "text": "bulb",
+  "start": 8.354,
+  "end": 8.566
+ },
+ {
+  "text": "of",
+  "start": 8.577,
+  "end": 8.666
+ },
+ {
+  "text": "alcohol,",
+  "start": 8.677,
+  "end": 9.191
+ },
+ {
+  "text": "dyed",
+  "start": 9.436,
+  "end": 9.659
+ },
+ {
+  "text": "red.",
+  "start": 9.671,
+  "end": 9.938
+ },
+ {
+  "text": "When",
+  "start": 10.262,
+  "end": 10.418
+ },
+ {
+  "text": "the",
+  "start": 10.429,
+  "end": 10.508
+ },
+ {
+  "text": "air",
+  "start": 10.519,
+  "end": 10.675
+ },
+ {
+  "text": "is",
+  "start": 10.686,
+  "end": 10.809
+ },
+ {
+  "text": "warmer,",
+  "start": 10.82,
+  "end": 11.177
+ },
+ {
+  "text": "energy",
+  "start": 11.378,
+  "end": 11.646
+ },
+ {
+  "text": "flows",
+  "start": 11.657,
+  "end": 12.025
+ },
+ {
+  "text": "from",
+  "start": 12.037,
+  "end": 12.171
+ },
+ {
+  "text": "the",
+  "start": 12.182,
+  "end": 12.293
+ },
+ {
+  "text": "air",
+  "start": 12.304,
+  "end": 12.483
+ },
+ {
+  "text": "into",
+  "start": 12.494,
+  "end": 12.639
+ },
+ {
+  "text": "the",
+  "start": 12.65,
+  "end": 12.729
+ },
+ {
+  "text": "bulb.",
+  "start": 12.74,
+  "end": 13.041
+ },
+ {
+  "text": "Inside,",
+  "start": 13.365,
+  "end": 13.878
+ },
+ {
+  "text": "tiny",
+  "start": 14.135,
+  "end": 14.403
+ },
+ {
+  "text": "particles",
+  "start": 14.414,
+  "end": 14.916
+ },
+ {
+  "text": "of",
+  "start": 14.927,
+  "end": 15.017
+ },
+ {
+  "text": "alcohol",
+  "start": 15.039,
+  "end": 15.519
+ },
+ {
+  "text": "move",
+  "start": 15.53,
+  "end": 15.753
+ },
+ {
+  "text": "faster",
+  "start": 15.764,
+  "end": 16.289
+ },
+ {
+  "text": "and",
+  "start": 16.389,
+  "end": 16.456
+ },
+ {
+  "text": "spread",
+  "start": 16.467,
+  "end": 16.758
+ },
+ {
+  "text": "farther",
+  "start": 16.769,
+  "end": 17.104
+ },
+ {
+  "text": "apart.",
+  "start": 17.115,
+  "end": 17.461
+ },
+ {
+  "text": "So",
+  "start": 17.784,
+  "end": 17.996
+ },
+ {
+  "text": "the",
+  "start": 18.008,
+  "end": 18.097
+ },
+ {
+  "text": "alcohol",
+  "start": 18.108,
+  "end": 18.543
+ },
+ {
+  "text": "takes",
+  "start": 18.554,
+  "end": 18.789
+ },
+ {
+  "text": "up",
+  "start": 18.8,
+  "end": 18.878
+ },
+ {
+  "text": "more",
+  "start": 18.889,
+  "end": 19.068
+ },
+ {
+  "text": "room.",
+  "start": 19.079,
+  "end": 19.28
+ },
+ {
+  "text": "The",
+  "start": 19.604,
+  "end": 19.76
+ },
+ {
+  "text": "glass",
+  "start": 19.771,
+  "end": 20.061
+ },
+ {
+  "text": "grows",
+  "start": 20.072,
+  "end": 20.34
+ },
+ {
+  "text": "far",
+  "start": 20.351,
+  "end": 20.586
+ },
+ {
+  "text": "less,",
+  "start": 20.597,
+  "end": 20.898
+ },
+ {
+  "text": "so",
+  "start": 21.144,
+  "end": 21.222
+ },
+ {
+  "text": "the",
+  "start": 21.233,
+  "end": 21.311
+ },
+ {
+  "text": "extra",
+  "start": 21.322,
+  "end": 21.646
+ },
+ {
+  "text": "liquid",
+  "start": 21.657,
+  "end": 21.936
+ },
+ {
+  "text": "is",
+  "start": 21.992,
+  "end": 22.092
+ },
+ {
+  "text": "forced",
+  "start": 22.104,
+  "end": 22.438
+ },
+ {
+  "text": "up",
+  "start": 22.45,
+  "end": 22.539
+ },
+ {
+  "text": "the",
+  "start": 22.55,
+  "end": 22.617
+ },
+ {
+  "text": "tube.",
+  "start": 22.628,
+  "end": 22.941
+ },
+ {
+  "text": "Energy",
+  "start": 23.264,
+  "end": 23.655
+ },
+ {
+  "text": "keeps",
+  "start": 23.666,
+  "end": 23.889
+ },
+ {
+  "text": "flowing",
+  "start": 23.9,
+  "end": 24.258
+ },
+ {
+  "text": "until",
+  "start": 24.269,
+  "end": 24.492
+ },
+ {
+  "text": "the",
+  "start": 24.503,
+  "end": 24.581
+ },
+ {
+  "text": "bulb",
+  "start": 24.592,
+  "end": 24.883
+ },
+ {
+  "text": "and",
+  "start": 25.05,
+  "end": 25.139
+ },
+ {
+  "text": "the",
+  "start": 25.15,
+  "end": 25.229
+ },
+ {
+  "text": "air",
+  "start": 25.24,
+  "end": 25.496
+ },
+ {
+  "text": "are",
+  "start": 25.519,
+  "end": 25.608
+ },
+ {
+  "text": "at",
+  "start": 25.619,
+  "end": 25.686
+ },
+ {
+  "text": "the",
+  "start": 25.697,
+  "end": 25.764
+ },
+ {
+  "text": "same",
+  "start": 25.775,
+  "end": 26.021
+ },
+ {
+  "text": "temperature.",
+  "start": 26.032,
+  "end": 26.546
+ },
+ {
+  "text": "Then",
+  "start": 26.869,
+  "end": 27.059
+ },
+ {
+  "text": "the",
+  "start": 27.07,
+  "end": 27.148
+ },
+ {
+  "text": "line",
+  "start": 27.159,
+  "end": 27.383
+ },
+ {
+  "text": "stops,",
+  "start": 27.394,
+  "end": 27.818
+ },
+ {
+  "text": "at",
+  "start": 27.941,
+  "end": 28.008
+ },
+ {
+  "text": "the",
+  "start": 28.019,
+  "end": 28.097
+ },
+ {
+  "text": "bulb's",
+  "start": 28.119,
+  "end": 28.421
+ },
+ {
+  "text": "own",
+  "start": 28.432,
+  "end": 28.566
+ },
+ {
+  "text": "temperature,",
+  "start": 28.577,
+  "end": 29.012
+ },
+ {
+  "text": "which",
+  "start": 29.213,
+  "end": 29.336
+ },
+ {
+  "text": "is",
+  "start": 29.347,
+  "end": 29.425
+ },
+ {
+  "text": "now",
+  "start": 29.436,
+  "end": 29.626
+ },
+ {
+  "text": "the",
+  "start": 29.637,
+  "end": 29.704
+ },
+ {
+  "text": "air's",
+  "start": 29.715,
+  "end": 29.927
+ },
+ {
+  "text": "too.",
+  "start": 29.938,
+  "end": 30.206
+ },
+ {
+  "text": "Now",
+  "start": 30.53,
+  "end": 30.764
+ },
+ {
+  "text": "carry",
+  "start": 30.775,
+  "end": 31.099
+ },
+ {
+  "text": "it",
+  "start": 31.11,
+  "end": 31.188
+ },
+ {
+  "text": "out",
+  "start": 31.2,
+  "end": 31.333
+ },
+ {
+  "text": "into",
+  "start": 31.345,
+  "end": 31.523
+ },
+ {
+  "text": "a",
+  "start": 31.534,
+  "end": 31.59
+ },
+ {
+  "text": "cold",
+  "start": 31.601,
+  "end": 31.836
+ },
+ {
+  "text": "morning.",
+  "start": 31.847,
+  "end": 32.159
+ },
+ {
+  "text": "Energy",
+  "start": 32.483,
+  "end": 32.862
+ },
+ {
+  "text": "flows",
+  "start": 32.874,
+  "end": 33.22
+ },
+ {
+  "text": "out,",
+  "start": 33.231,
+  "end": 33.409
+ },
+ {
+  "text": "the",
+  "start": 33.688,
+  "end": 33.767
+ },
+ {
+  "text": "particles",
+  "start": 33.778,
+  "end": 34.224
+ },
+ {
+  "text": "slow,",
+  "start": 34.235,
+  "end": 34.581
+ },
+ {
+  "text": "and",
+  "start": 34.838,
+  "end": 34.927
+ },
+ {
+  "text": "the",
+  "start": 34.938,
+  "end": 35.017
+ },
+ {
+  "text": "alcohol",
+  "start": 35.028,
+  "end": 35.463
+ },
+ {
+  "text": "shrinks",
+  "start": 35.474,
+  "end": 35.753
+ },
+ {
+  "text": "back,",
+  "start": 35.764,
+  "end": 36.054
+ },
+ {
+  "text": "just",
+  "start": 36.356,
+  "end": 36.523
+ },
+ {
+  "text": "a",
+  "start": 36.534,
+  "end": 36.568
+ },
+ {
+  "text": "little.",
+  "start": 36.579,
+  "end": 36.869
+ },
+ {
+  "text": "But",
+  "start": 37.193,
+  "end": 37.338
+ },
+ {
+  "text": "if",
+  "start": 37.349,
+  "end": 37.405
+ },
+ {
+  "text": "the",
+  "start": 37.416,
+  "end": 37.494
+ },
+ {
+  "text": "alcohol",
+  "start": 37.505,
+  "end": 37.941
+ },
+ {
+  "text": "changes",
+  "start": 37.952,
+  "end": 38.309
+ },
+ {
+  "text": "so",
+  "start": 38.32,
+  "end": 38.521
+ },
+ {
+  "text": "little,",
+  "start": 38.532,
+  "end": 38.778
+ },
+ {
+  "text": "why",
+  "start": 39.023,
+  "end": 39.124
+ },
+ {
+  "text": "does",
+  "start": 39.135,
+  "end": 39.235
+ },
+ {
+  "text": "the",
+  "start": 39.246,
+  "end": 39.313
+ },
+ {
+  "text": "line",
+  "start": 39.325,
+  "end": 39.525
+ },
+ {
+  "text": "move",
+  "start": 39.537,
+  "end": 39.726
+ },
+ {
+  "text": "so",
+  "start": 39.737,
+  "end": 39.927
+ },
+ {
+  "text": "far?",
+  "start": 39.938,
+  "end": 40.262
+ },
+ {
+  "text": "For",
+  "start": 40.586,
+  "end": 40.809
+ },
+ {
+  "text": "each",
+  "start": 40.82,
+  "end": 40.999
+ },
+ {
+  "text": "degree",
+  "start": 41.01,
+  "end": 41.244
+ },
+ {
+  "text": "Celsius,",
+  "start": 41.255,
+  "end": 41.914
+ },
+ {
+  "text": "the",
+  "start": 42.014,
+  "end": 42.092
+ },
+ {
+  "text": "alcohol",
+  "start": 42.104,
+  "end": 42.561
+ },
+ {
+  "text": "changes",
+  "start": 42.572,
+  "end": 42.963
+ },
+ {
+  "text": "by",
+  "start": 42.974,
+  "end": 43.097
+ },
+ {
+  "text": "a",
+  "start": 43.108,
+  "end": 43.164
+ },
+ {
+  "text": "little",
+  "start": 43.175,
+  "end": 43.454
+ },
+ {
+  "text": "over",
+  "start": 43.465,
+  "end": 43.677
+ },
+ {
+  "text": "a",
+  "start": 43.688,
+  "end": 43.744
+ },
+ {
+  "text": "thousandth",
+  "start": 43.755,
+  "end": 44.246
+ },
+ {
+  "text": "of",
+  "start": 44.258,
+  "end": 44.313
+ },
+ {
+  "text": "its",
+  "start": 44.325,
+  "end": 44.436
+ },
+ {
+  "text": "volume.",
+  "start": 44.447,
+  "end": 44.816
+ },
+ {
+  "text": "Squeezed",
+  "start": 45.139,
+  "end": 45.563
+ },
+ {
+  "text": "into",
+  "start": 45.575,
+  "end": 45.742
+ },
+ {
+  "text": "a",
+  "start": 45.753,
+  "end": 45.82
+ },
+ {
+  "text": "thin",
+  "start": 45.831,
+  "end": 46.088
+ },
+ {
+  "text": "tube,",
+  "start": 46.099,
+  "end": 46.412
+ },
+ {
+  "text": "that",
+  "start": 46.612,
+  "end": 46.735
+ },
+ {
+  "text": "tiny",
+  "start": 46.746,
+  "end": 47.081
+ },
+ {
+  "text": "change",
+  "start": 47.092,
+  "end": 47.427
+ },
+ {
+  "text": "moves",
+  "start": 47.438,
+  "end": 47.662
+ },
+ {
+  "text": "the",
+  "start": 47.673,
+  "end": 47.74
+ },
+ {
+  "text": "line",
+  "start": 47.751,
+  "end": 47.985
+ },
+ {
+  "text": "a",
+  "start": 47.996,
+  "end": 48.052
+ },
+ {
+  "text": "long",
+  "start": 48.063,
+  "end": 48.398
+ },
+ {
+  "text": "way.",
+  "start": 48.409,
+  "end": 48.633
+ },
+ {
+  "text": "The",
+  "start": 48.956,
+  "end": 49.112
+ },
+ {
+  "text": "red",
+  "start": 49.124,
+  "end": 49.291
+ },
+ {
+  "text": "line",
+  "start": 49.302,
+  "end": 49.503
+ },
+ {
+  "text": "sinks,",
+  "start": 49.514,
+  "end": 49.905
+ },
+ {
+  "text": "and",
+  "start": 50.005,
+  "end": 50.106
+ },
+ {
+  "text": "stops",
+  "start": 50.117,
+  "end": 50.441
+ },
+ {
+  "text": "where",
+  "start": 50.452,
+  "end": 50.552
+ },
+ {
+  "text": "the",
+  "start": 50.563,
+  "end": 50.63
+ },
+ {
+  "text": "bulb",
+  "start": 50.642,
+  "end": 50.898
+ },
+ {
+  "text": "matches",
+  "start": 50.909,
+  "end": 51.267
+ },
+ {
+  "text": "the",
+  "start": 51.278,
+  "end": 51.356
+ },
+ {
+  "text": "cold",
+  "start": 51.367,
+  "end": 51.668
+ },
+ {
+  "text": "air.",
+  "start": 51.691,
+  "end": 51.936
+ },
+ {
+  "text": "Time",
+  "start": 52.26,
+  "end": 52.505
+ },
+ {
+  "text": "to",
+  "start": 52.517,
+  "end": 52.561
+ },
+ {
+  "text": "grab",
+  "start": 52.572,
+  "end": 52.818
+ },
+ {
+  "text": "that",
+  "start": 52.829,
+  "end": 52.952
+ },
+ {
+  "text": "coat.",
+  "start": 52.963,
+  "end": 53.287
+ }
+]

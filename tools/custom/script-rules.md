@@ -39,7 +39,7 @@ with why is the ocean salt but not rivers".
 
 Do not reuse the ending type of any of the last three videos. "Last three" means the bottom three rows.
 Add a row for each new video, after any videos made together with it have ended. (The first ten were not written to the ending rule. Of the rows down to and including purr, only octopus, with its new opening of 25 Dec 2026, opens with a question: do not copy the other openings.)
-Rows follow writing order by batch; the order inside a batch was not recorded. The last three rows were written after those, in the order shown.
+Rows follow writing order by batch; the order inside a batch was not recorded. "dna (new)", "ocean (new)" and "mosquito" were written after those, in the order shown. The seven rows below "mosquito" were made side by side and are in the order their engine runs started (from each `out/engine.log`).
 The "dna" and "ocean" rows are the old videos, replaced by "dna (new)" and "ocean (new)".
 
 Jacob, 24 Dec 2026: "Watch this cat's throat as you stroke it." can be heard as a dirty joke, and it grabs attention.
@@ -67,13 +67,20 @@ Ending types: flip ("not this, but that"), summing up, challenge, story finishes
 | dna (new) | "What happens when your body makes a typo in your DNA?" | question | "Now the cell can split, and each new cell gets a full copy. And almost every typo is already gone." | summing up |
 | ocean (new) | "Why is the ocean salty, but rivers are not?" | question | "Next time you swallow a mouthful of seawater, remember what you are tasting. Some of that salt was once rock on land, washed off by rain." | challenge |
 | mosquito | "Why does a mosquito bite you with six needles?" | question | "The itch is not her wound. It is your own body, fighting what she left behind." | flip |
+| thermometer | "How does a thermometer know how hot it is?" | question | "Time to grab that coat." | story finishes |
+| bubbles | "Why are soap bubbles always round?" | question | "Even that foam is quietly solving the same puzzle, one wall at a time." | open thought |
+| salt ice | "Why does a handful of salt make ice melt?" | question | "What else in your kitchen might stop that doorstep freezing?" | question |
+| battery | "How does a battery make a bulb light up?" | question | "Grab a battery, a bulb and two wires, and close the loop yourself." | challenge |
+| black hole | "How can a black hole bend a beam of light?" | question | "And our beam, bent over the top, finally reaches you, a spark in that hump." | story finishes |
+| moon | "What would happen if the Moon disappeared?" | question | "Up there tonight, that quiet disc may be holding your summer in place." | open thought |
+| earth stops | "What if Earth suddenly stopped spinning?" | question | "When the Sun comes up tomorrow, will you remember you are the one turning?" | question |
 
 Overused so far:
-- Flip endings: 6 of 14 rows.
-- A closing part that starts with "So": 6 of 14 rows as quoted above (pupils also has "So" just before its last line).
-- Only purr has ended with a question.
+- Flip endings: 6 of 21 rows.
+- A closing part that starts with "So": 6 of 21 rows as quoted above (pupils also has "So" just before its last line).
+- Only purr, salt ice and earth stops have ended with a question.
 
-The last three endings are summing up, challenge and flip, so the next video ends with a story that finishes, an open thought or a question.
+The last three endings are story finishes, open thought and question, so the next video ends with a flip, a summing up or a challenge.
 
 ## 4. Say what we are watching, and why it matters
 Near the start, say in words people know what we are watching and why it matters to the viewer. Show no process

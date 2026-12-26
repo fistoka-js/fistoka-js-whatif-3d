@@ -1,0 +1,997 @@
+[
+ {
+  "text": "What",
+  "start": 0.1,
+  "end": 0.29
+ },
+ {
+  "text": "if",
+  "start": 0.301,
+  "end": 0.401
+ },
+ {
+  "text": "Earth",
+  "start": 0.412,
+  "end": 0.602
+ },
+ {
+  "text": "suddenly",
+  "start": 0.613,
+  "end": 0.982
+ },
+ {
+  "text": "stopped",
+  "start": 0.993,
+  "end": 1.272
+ },
+ {
+  "text": "spinning?",
+  "start": 1.283,
+  "end": 1.629
+ },
+ {
+  "text": "This",
+  "start": 1.947,
+  "end": 2.159
+ },
+ {
+  "text": "is",
+  "start": 2.171,
+  "end": 2.26
+ },
+ {
+  "text": "our",
+  "start": 2.271,
+  "end": 2.383
+ },
+ {
+  "text": "planet,",
+  "start": 2.394,
+  "end": 2.751
+ },
+ {
+  "text": "turning",
+  "start": 3.041,
+  "end": 3.32
+ },
+ {
+  "text": "right",
+  "start": 3.331,
+  "end": 3.487
+ },
+ {
+  "text": "now,",
+  "start": 3.499,
+  "end": 3.767
+ },
+ {
+  "text": "with",
+  "start": 3.923,
+  "end": 4.046
+ },
+ {
+  "text": "you",
+  "start": 4.057,
+  "end": 4.146
+ },
+ {
+  "text": "aboard.",
+  "start": 4.157,
+  "end": 4.47
+ },
+ {
+  "text": "At",
+  "start": 4.793,
+  "end": 4.972
+ },
+ {
+  "text": "the",
+  "start": 4.983,
+  "end": 5.05
+ },
+ {
+  "text": "equator,",
+  "start": 5.061,
+  "end": 5.53
+ },
+ {
+  "text": "the",
+  "start": 5.608,
+  "end": 5.697
+ },
+ {
+  "text": "ground",
+  "start": 5.708,
+  "end": 5.965
+ },
+ {
+  "text": "races",
+  "start": 5.976,
+  "end": 6.322
+ },
+ {
+  "text": "east",
+  "start": 6.345,
+  "end": 6.579
+ },
+ {
+  "text": "at",
+  "start": 6.59,
+  "end": 6.668
+ },
+ {
+  "text": "nearly",
+  "start": 6.679,
+  "end": 6.947
+ },
+ {
+  "text": "seventeen",
+  "start": 6.958,
+  "end": 7.528
+ },
+ {
+  "text": "hundred",
+  "start": 7.539,
+  "end": 7.851
+ },
+ {
+  "text": "kilometres",
+  "start": 7.862,
+  "end": 8.365
+ },
+ {
+  "text": "an",
+  "start": 8.376,
+  "end": 8.454
+ },
+ {
+  "text": "hour.",
+  "start": 8.465,
+  "end": 8.755
+ },
+ {
+  "text": "If",
+  "start": 9.079,
+  "end": 9.246
+ },
+ {
+  "text": "it",
+  "start": 9.258,
+  "end": 9.313
+ },
+ {
+  "text": "slammed",
+  "start": 9.325,
+  "end": 9.637
+ },
+ {
+  "text": "to",
+  "start": 9.648,
+  "end": 9.715
+ },
+ {
+  "text": "a",
+  "start": 9.726,
+  "end": 9.782
+ },
+ {
+  "text": "halt,",
+  "start": 9.793,
+  "end": 10.15
+ },
+ {
+  "text": "the",
+  "start": 10.396,
+  "end": 10.452
+ },
+ {
+  "text": "rock",
+  "start": 10.463,
+  "end": 10.708
+ },
+ {
+  "text": "would",
+  "start": 10.72,
+  "end": 10.798
+ },
+ {
+  "text": "stop,",
+  "start": 10.809,
+  "end": 11.166
+ },
+ {
+  "text": "but",
+  "start": 11.445,
+  "end": 11.568
+ },
+ {
+  "text": "you",
+  "start": 11.579,
+  "end": 11.646
+ },
+ {
+  "text": "would",
+  "start": 11.657,
+  "end": 11.769
+ },
+ {
+  "text": "not.",
+  "start": 11.78,
+  "end": 12.104
+ },
+ {
+  "text": "You,",
+  "start": 12.427,
+  "end": 12.695
+ },
+ {
+  "text": "and",
+  "start": 12.907,
+  "end": 13.052
+ },
+ {
+  "text": "anything",
+  "start": 13.063,
+  "end": 13.432
+ },
+ {
+  "text": "loose,",
+  "start": 13.443,
+  "end": 13.822
+ },
+ {
+  "text": "would",
+  "start": 13.9,
+  "end": 14.001
+ },
+ {
+  "text": "fly",
+  "start": 14.012,
+  "end": 14.313
+ },
+ {
+  "text": "east,",
+  "start": 14.325,
+  "end": 14.648
+ },
+ {
+  "text": "like",
+  "start": 14.871,
+  "end": 14.961
+ },
+ {
+  "text": "passengers",
+  "start": 14.972,
+  "end": 15.519
+ },
+ {
+  "text": "in",
+  "start": 15.53,
+  "end": 15.597
+ },
+ {
+  "text": "a",
+  "start": 15.608,
+  "end": 15.653
+ },
+ {
+  "text": "crash.",
+  "start": 15.664,
+  "end": 16.144
+ },
+ {
+  "text": "The",
+  "start": 16.467,
+  "end": 16.635
+ },
+ {
+  "text": "air",
+  "start": 16.646,
+  "end": 16.802
+ },
+ {
+  "text": "would",
+  "start": 16.813,
+  "end": 16.925
+ },
+ {
+  "text": "rush",
+  "start": 16.936,
+  "end": 17.159
+ },
+ {
+  "text": "on",
+  "start": 17.171,
+  "end": 17.271
+ },
+ {
+  "text": "too,",
+  "start": 17.282,
+  "end": 17.595
+ },
+ {
+  "text": "at",
+  "start": 17.796,
+  "end": 17.896
+ },
+ {
+  "text": "about",
+  "start": 17.907,
+  "end": 18.119
+ },
+ {
+  "text": "four",
+  "start": 18.13,
+  "end": 18.376
+ },
+ {
+  "text": "times",
+  "start": 18.387,
+  "end": 18.7
+ },
+ {
+  "text": "the",
+  "start": 18.711,
+  "end": 18.789
+ },
+ {
+  "text": "strongest",
+  "start": 18.8,
+  "end": 19.291
+ },
+ {
+  "text": "cyclone",
+  "start": 19.302,
+  "end": 19.793
+ },
+ {
+  "text": "gust",
+  "start": 19.816,
+  "end": 20.072
+ },
+ {
+  "text": "ever",
+  "start": 20.106,
+  "end": 20.251
+ },
+ {
+  "text": "measured.",
+  "start": 20.262,
+  "end": 20.608
+ },
+ {
+  "text": "Even",
+  "start": 20.932,
+  "end": 21.188
+ },
+ {
+  "text": "a",
+  "start": 21.2,
+  "end": 21.244
+ },
+ {
+  "text": "slow",
+  "start": 21.255,
+  "end": 21.557
+ },
+ {
+  "text": "stop",
+  "start": 21.568,
+  "end": 21.88
+ },
+ {
+  "text": "would",
+  "start": 21.892,
+  "end": 21.981
+ },
+ {
+  "text": "remake",
+  "start": 21.992,
+  "end": 22.327
+ },
+ {
+  "text": "the",
+  "start": 22.338,
+  "end": 22.405
+ },
+ {
+  "text": "map.",
+  "start": 22.416,
+  "end": 22.762
+ },
+ {
+  "text": "Spinning",
+  "start": 23.086,
+  "end": 23.465
+ },
+ {
+  "text": "makes",
+  "start": 23.476,
+  "end": 23.711
+ },
+ {
+  "text": "Earth",
+  "start": 23.722,
+  "end": 23.9
+ },
+ {
+  "text": "bulge,",
+  "start": 23.912,
+  "end": 24.213
+ },
+ {
+  "text": "so",
+  "start": 24.459,
+  "end": 24.548
+ },
+ {
+  "text": "the",
+  "start": 24.559,
+  "end": 24.615
+ },
+ {
+  "text": "equator",
+  "start": 24.626,
+  "end": 25.028
+ },
+ {
+  "text": "sits",
+  "start": 25.039,
+  "end": 25.262
+ },
+ {
+  "text": "twenty-one",
+  "start": 25.273,
+  "end": 25.686
+ },
+ {
+  "text": "kilometres",
+  "start": 25.697,
+  "end": 26.267
+ },
+ {
+  "text": "further",
+  "start": 26.278,
+  "end": 26.657
+ },
+ {
+  "text": "out",
+  "start": 26.668,
+  "end": 26.847
+ },
+ {
+  "text": "than",
+  "start": 26.858,
+  "end": 26.947
+ },
+ {
+  "text": "the",
+  "start": 26.959,
+  "end": 27.025
+ },
+ {
+  "text": "poles.",
+  "start": 27.037,
+  "end": 27.472
+ },
+ {
+  "text": "Without",
+  "start": 27.796,
+  "end": 28.153
+ },
+ {
+  "text": "the",
+  "start": 28.164,
+  "end": 28.231
+ },
+ {
+  "text": "spin,",
+  "start": 28.242,
+  "end": 28.599
+ },
+ {
+  "text": "the",
+  "start": 28.744,
+  "end": 28.856
+ },
+ {
+  "text": "oceans",
+  "start": 28.867,
+  "end": 29.213
+ },
+ {
+  "text": "would",
+  "start": 29.224,
+  "end": 29.336
+ },
+ {
+  "text": "slide",
+  "start": 29.347,
+  "end": 29.827
+ },
+ {
+  "text": "toward",
+  "start": 29.838,
+  "end": 30.072
+ },
+ {
+  "text": "the",
+  "start": 30.084,
+  "end": 30.15
+ },
+ {
+  "text": "poles.",
+  "start": 30.162,
+  "end": 30.597
+ },
+ {
+  "text": "A",
+  "start": 30.921,
+  "end": 31.054
+ },
+ {
+  "text": "giant",
+  "start": 31.066,
+  "end": 31.378
+ },
+ {
+  "text": "continent",
+  "start": 31.389,
+  "end": 31.813
+ },
+ {
+  "text": "would",
+  "start": 31.825,
+  "end": 31.936
+ },
+ {
+  "text": "rise",
+  "start": 31.947,
+  "end": 32.271
+ },
+ {
+  "text": "along",
+  "start": 32.282,
+  "end": 32.55
+ },
+ {
+  "text": "the",
+  "start": 32.561,
+  "end": 32.617
+ },
+ {
+  "text": "equator,",
+  "start": 32.628,
+  "end": 33.13
+ },
+ {
+  "text": "between",
+  "start": 33.365,
+  "end": 33.733
+ },
+ {
+  "text": "two",
+  "start": 33.744,
+  "end": 33.967
+ },
+ {
+  "text": "polar",
+  "start": 33.979,
+  "end": 34.302
+ },
+ {
+  "text": "oceans.",
+  "start": 34.313,
+  "end": 34.749
+ },
+ {
+  "text": "And",
+  "start": 35.072,
+  "end": 35.217
+ },
+ {
+  "text": "the",
+  "start": 35.229,
+  "end": 35.284
+ },
+ {
+  "text": "Sun",
+  "start": 35.296,
+  "end": 35.508
+ },
+ {
+  "text": "would",
+  "start": 35.519,
+  "end": 35.619
+ },
+ {
+  "text": "rise",
+  "start": 35.63,
+  "end": 35.943
+ },
+ {
+  "text": "once",
+  "start": 35.954,
+  "end": 36.133
+ },
+ {
+  "text": "a",
+  "start": 36.144,
+  "end": 36.166
+ },
+ {
+  "text": "year:",
+  "start": 36.177,
+  "end": 36.479
+ },
+ {
+  "text": "six",
+  "start": 36.791,
+  "end": 37.025
+ },
+ {
+  "text": "months",
+  "start": 37.037,
+  "end": 37.271
+ },
+ {
+  "text": "of",
+  "start": 37.282,
+  "end": 37.371
+ },
+ {
+  "text": "day,",
+  "start": 37.383,
+  "end": 37.673
+ },
+ {
+  "text": "then",
+  "start": 37.907,
+  "end": 38.008
+ },
+ {
+  "text": "six",
+  "start": 38.019,
+  "end": 38.264
+ },
+ {
+  "text": "of",
+  "start": 38.275,
+  "end": 38.342
+ },
+ {
+  "text": "night.",
+  "start": 38.354,
+  "end": 38.644
+ },
+ {
+  "text": "But",
+  "start": 38.967,
+  "end": 39.124
+ },
+ {
+  "text": "could",
+  "start": 39.135,
+  "end": 39.258
+ },
+ {
+  "text": "Earth",
+  "start": 39.269,
+  "end": 39.47
+ },
+ {
+  "text": "really",
+  "start": 39.481,
+  "end": 39.693
+ },
+ {
+  "text": "stop?",
+  "start": 39.704,
+  "end": 40.061
+ },
+ {
+  "text": "Not",
+  "start": 40.385,
+  "end": 40.608
+ },
+ {
+  "text": "by",
+  "start": 40.619,
+  "end": 40.764
+ },
+ {
+  "text": "itself,",
+  "start": 40.775,
+  "end": 41.233
+ },
+ {
+  "text": "but",
+  "start": 41.445,
+  "end": 41.546
+ },
+ {
+  "text": "it",
+  "start": 41.557,
+  "end": 41.624
+ },
+ {
+  "text": "is",
+  "start": 41.635,
+  "end": 41.713
+ },
+ {
+  "text": "slowing.",
+  "start": 41.724,
+  "end": 42.092
+ },
+ {
+  "text": "The",
+  "start": 42.416,
+  "end": 42.561
+ },
+ {
+  "text": "Moon",
+  "start": 42.572,
+  "end": 42.784
+ },
+ {
+  "text": "raises",
+  "start": 42.796,
+  "end": 43.142
+ },
+ {
+  "text": "tides",
+  "start": 43.153,
+  "end": 43.454
+ },
+ {
+  "text": "that",
+  "start": 43.465,
+  "end": 43.655
+ },
+ {
+  "text": "rub",
+  "start": 43.666,
+  "end": 43.867
+ },
+ {
+  "text": "along",
+  "start": 43.878,
+  "end": 44.135
+ },
+ {
+  "text": "the",
+  "start": 44.146,
+  "end": 44.213
+ },
+ {
+  "text": "seafloor",
+  "start": 44.224,
+  "end": 44.771
+ },
+ {
+  "text": "like",
+  "start": 44.782,
+  "end": 44.938
+ },
+ {
+  "text": "a",
+  "start": 44.95,
+  "end": 44.994
+ },
+ {
+  "text": "brake.",
+  "start": 45.005,
+  "end": 45.385
+ },
+ {
+  "text": "On",
+  "start": 45.709,
+  "end": 45.943
+ },
+ {
+  "text": "average,",
+  "start": 45.954,
+  "end": 46.389
+ },
+ {
+  "text": "each",
+  "start": 46.501,
+  "end": 46.668
+ },
+ {
+  "text": "century",
+  "start": 46.679,
+  "end": 47.081
+ },
+ {
+  "text": "has",
+  "start": 47.092,
+  "end": 47.237
+ },
+ {
+  "text": "made",
+  "start": 47.249,
+  "end": 47.438
+ },
+ {
+  "text": "the",
+  "start": 47.45,
+  "end": 47.528
+ },
+ {
+  "text": "day",
+  "start": 47.539,
+  "end": 47.706
+ },
+ {
+  "text": "about",
+  "start": 47.717,
+  "end": 47.974
+ },
+ {
+  "text": "one",
+  "start": 47.985,
+  "end": 48.186
+ },
+ {
+  "text": "point",
+  "start": 48.197,
+  "end": 48.521
+ },
+ {
+  "text": "eight",
+  "start": 48.543,
+  "end": 48.677
+ },
+ {
+  "text": "milliseconds",
+  "start": 48.688,
+  "end": 49.213
+ },
+ {
+  "text": "longer.",
+  "start": 49.224,
+  "end": 49.626
+ },
+ {
+  "text": "A",
+  "start": 49.95,
+  "end": 50.106
+ },
+ {
+  "text": "day",
+  "start": 50.117,
+  "end": 50.262
+ },
+ {
+  "text": "could",
+  "start": 50.273,
+  "end": 50.407
+ },
+ {
+  "text": "pass",
+  "start": 50.418,
+  "end": 50.697
+ },
+ {
+  "text": "a",
+  "start": 50.709,
+  "end": 50.753
+ },
+ {
+  "text": "thousand",
+  "start": 50.764,
+  "end": 51.166
+ },
+ {
+  "text": "hours,",
+  "start": 51.177,
+  "end": 51.59
+ },
+ {
+  "text": "but",
+  "start": 51.769,
+  "end": 51.903
+ },
+ {
+  "text": "not",
+  "start": 51.914,
+  "end": 52.092
+ },
+ {
+  "text": "for",
+  "start": 52.104,
+  "end": 52.26
+ },
+ {
+  "text": "roughly",
+  "start": 52.271,
+  "end": 52.55
+ },
+ {
+  "text": "fifty",
+  "start": 52.561,
+  "end": 52.907
+ },
+ {
+  "text": "billion",
+  "start": 52.918,
+  "end": 53.242
+ },
+ {
+  "text": "years.",
+  "start": 53.253,
+  "end": 53.633
+ },
+ {
+  "text": "When",
+  "start": 53.956,
+  "end": 54.124
+ },
+ {
+  "text": "the",
+  "start": 54.135,
+  "end": 54.202
+ },
+ {
+  "text": "Sun",
+  "start": 54.213,
+  "end": 54.447
+ },
+ {
+  "text": "comes",
+  "start": 54.459,
+  "end": 54.693
+ },
+ {
+  "text": "up",
+  "start": 54.704,
+  "end": 54.804
+ },
+ {
+  "text": "tomorrow,",
+  "start": 54.816,
+  "end": 55.206
+ },
+ {
+  "text": "will",
+  "start": 55.418,
+  "end": 55.541
+ },
+ {
+  "text": "you",
+  "start": 55.552,
+  "end": 55.63
+ },
+ {
+  "text": "remember",
+  "start": 55.642,
+  "end": 55.965
+ },
+ {
+  "text": "you",
+  "start": 55.976,
+  "end": 56.077
+ },
+ {
+  "text": "are",
+  "start": 56.088,
+  "end": 56.166
+ },
+ {
+  "text": "the",
+  "start": 56.177,
+  "end": 56.255
+ },
+ {
+  "text": "one",
+  "start": 56.267,
+  "end": 56.445
+ },
+ {
+  "text": "turning?",
+  "start": 56.456,
+  "end": 56.791
+ }
+]

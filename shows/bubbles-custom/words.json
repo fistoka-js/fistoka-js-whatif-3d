@@ -1,0 +1,992 @@
+[
+ {
+  "text": "Why",
+  "start": 0.1,
+  "end": 0.312
+ },
+ {
+  "text": "are",
+  "start": 0.323,
+  "end": 0.401
+ },
+ {
+  "text": "soap",
+  "start": 0.412,
+  "end": 0.658
+ },
+ {
+  "text": "bubbles",
+  "start": 0.669,
+  "end": 0.915
+ },
+ {
+  "text": "always",
+  "start": 0.926,
+  "end": 1.261
+ },
+ {
+  "text": "round?",
+  "start": 1.272,
+  "end": 1.629
+ },
+ {
+  "text": "We",
+  "start": 1.947,
+  "end": 2.115
+ },
+ {
+  "text": "are",
+  "start": 2.126,
+  "end": 2.215
+ },
+ {
+  "text": "watching",
+  "start": 2.226,
+  "end": 2.528
+ },
+ {
+  "text": "a",
+  "start": 2.539,
+  "end": 2.595
+ },
+ {
+  "text": "bubble's",
+  "start": 2.606,
+  "end": 2.907
+ },
+ {
+  "text": "skin,",
+  "start": 2.918,
+  "end": 3.242
+ },
+ {
+  "text": "a",
+  "start": 3.577,
+  "end": 3.599
+ },
+ {
+  "text": "thin",
+  "start": 3.61,
+  "end": 3.889
+ },
+ {
+  "text": "film",
+  "start": 3.9,
+  "end": 4.168
+ },
+ {
+  "text": "of",
+  "start": 4.179,
+  "end": 4.258
+ },
+ {
+  "text": "soapy",
+  "start": 4.269,
+  "end": 4.615
+ },
+ {
+  "text": "water",
+  "start": 4.626,
+  "end": 4.938
+ },
+ {
+  "text": "wrapped",
+  "start": 4.961,
+  "end": 5.184
+ },
+ {
+  "text": "around",
+  "start": 5.195,
+  "end": 5.485
+ },
+ {
+  "text": "air.",
+  "start": 5.496,
+  "end": 5.708
+ },
+ {
+  "text": "Its",
+  "start": 6.032,
+  "end": 6.222
+ },
+ {
+  "text": "shape",
+  "start": 6.233,
+  "end": 6.445
+ },
+ {
+  "text": "comes",
+  "start": 6.456,
+  "end": 6.668
+ },
+ {
+  "text": "from",
+  "start": 6.679,
+  "end": 6.813
+ },
+ {
+  "text": "surface",
+  "start": 6.825,
+  "end": 7.148
+ },
+ {
+  "text": "tension,",
+  "start": 7.159,
+  "end": 7.505
+ },
+ {
+  "text": "the",
+  "start": 7.784,
+  "end": 7.862
+ },
+ {
+  "text": "same",
+  "start": 7.874,
+  "end": 8.142
+ },
+ {
+  "text": "pull",
+  "start": 8.153,
+  "end": 8.354
+ },
+ {
+  "text": "that",
+  "start": 8.365,
+  "end": 8.488
+ },
+ {
+  "text": "lets",
+  "start": 8.499,
+  "end": 8.655
+ },
+ {
+  "text": "a",
+  "start": 8.666,
+  "end": 8.722
+ },
+ {
+  "text": "water",
+  "start": 8.733,
+  "end": 9.112
+ },
+ {
+  "text": "strider",
+  "start": 9.124,
+  "end": 9.481
+ },
+ {
+  "text": "stand",
+  "start": 9.492,
+  "end": 9.782
+ },
+ {
+  "text": "on",
+  "start": 9.793,
+  "end": 9.86
+ },
+ {
+  "text": "a",
+  "start": 9.871,
+  "end": 9.916
+ },
+ {
+  "text": "pond.",
+  "start": 9.927,
+  "end": 10.329
+ },
+ {
+  "text": "Zoom",
+  "start": 10.653,
+  "end": 10.954
+ },
+ {
+  "text": "into",
+  "start": 10.965,
+  "end": 11.088
+ },
+ {
+  "text": "the",
+  "start": 11.099,
+  "end": 11.188
+ },
+ {
+  "text": "water,",
+  "start": 11.2,
+  "end": 11.557
+ },
+ {
+  "text": "and",
+  "start": 11.813,
+  "end": 11.847
+ },
+ {
+  "text": "the",
+  "start": 11.858,
+  "end": 11.914
+ },
+ {
+  "text": "molecules",
+  "start": 11.925,
+  "end": 12.438
+ },
+ {
+  "text": "tug",
+  "start": 12.45,
+  "end": 12.74
+ },
+ {
+  "text": "on",
+  "start": 12.751,
+  "end": 12.829
+ },
+ {
+  "text": "their",
+  "start": 12.84,
+  "end": 12.952
+ },
+ {
+  "text": "neighbours.",
+  "start": 12.963,
+  "end": 13.398
+ },
+ {
+  "text": "At",
+  "start": 13.722,
+  "end": 13.889
+ },
+ {
+  "text": "the",
+  "start": 13.9,
+  "end": 13.967
+ },
+ {
+  "text": "surface,",
+  "start": 13.979,
+  "end": 14.525
+ },
+ {
+  "text": "there",
+  "start": 14.693,
+  "end": 14.816
+ },
+ {
+  "text": "are",
+  "start": 14.827,
+  "end": 14.905
+ },
+ {
+  "text": "fewer",
+  "start": 14.916,
+  "end": 15.217
+ },
+ {
+  "text": "neighbours",
+  "start": 15.229,
+  "end": 15.53
+ },
+ {
+  "text": "above,",
+  "start": 15.541,
+  "end": 15.876
+ },
+ {
+  "text": "so",
+  "start": 16.188,
+  "end": 16.278
+ },
+ {
+  "text": "they",
+  "start": 16.289,
+  "end": 16.389
+ },
+ {
+  "text": "are",
+  "start": 16.4,
+  "end": 16.49
+ },
+ {
+  "text": "pulled",
+  "start": 16.501,
+  "end": 16.802
+ },
+ {
+  "text": "inward.",
+  "start": 16.825,
+  "end": 17.159
+ },
+ {
+  "text": "The",
+  "start": 17.483,
+  "end": 17.628
+ },
+ {
+  "text": "whole",
+  "start": 17.639,
+  "end": 17.84
+ },
+ {
+  "text": "skin",
+  "start": 17.851,
+  "end": 18.086
+ },
+ {
+  "text": "acts",
+  "start": 18.097,
+  "end": 18.331
+ },
+ {
+  "text": "like",
+  "start": 18.342,
+  "end": 18.465
+ },
+ {
+  "text": "stretched",
+  "start": 18.476,
+  "end": 18.822
+ },
+ {
+  "text": "elastic,",
+  "start": 18.834,
+  "end": 19.369
+ },
+ {
+  "text": "trying",
+  "start": 19.548,
+  "end": 19.804
+ },
+ {
+  "text": "to",
+  "start": 19.816,
+  "end": 19.86
+ },
+ {
+  "text": "shrink.",
+  "start": 19.871,
+  "end": 20.273
+ },
+ {
+  "text": "But",
+  "start": 20.597,
+  "end": 20.753
+ },
+ {
+  "text": "the",
+  "start": 20.764,
+  "end": 20.831
+ },
+ {
+  "text": "air",
+  "start": 20.842,
+  "end": 20.976
+ },
+ {
+  "text": "inside",
+  "start": 20.988,
+  "end": 21.356
+ },
+ {
+  "text": "needs",
+  "start": 21.367,
+  "end": 21.579
+ },
+ {
+  "text": "room,",
+  "start": 21.59,
+  "end": 21.847
+ },
+ {
+  "text": "and",
+  "start": 22.003,
+  "end": 22.059
+ },
+ {
+  "text": "pushes",
+  "start": 22.07,
+  "end": 22.383
+ },
+ {
+  "text": "back.",
+  "start": 22.394,
+  "end": 22.74
+ },
+ {
+  "text": "So",
+  "start": 23.063,
+  "end": 23.264
+ },
+ {
+  "text": "the",
+  "start": 23.275,
+  "end": 23.354
+ },
+ {
+  "text": "skin",
+  "start": 23.365,
+  "end": 23.644
+ },
+ {
+  "text": "settles",
+  "start": 23.655,
+  "end": 24.001
+ },
+ {
+  "text": "on",
+  "start": 24.012,
+  "end": 24.079
+ },
+ {
+  "text": "the",
+  "start": 24.09,
+  "end": 24.168
+ },
+ {
+  "text": "least",
+  "start": 24.179,
+  "end": 24.425
+ },
+ {
+  "text": "surface",
+  "start": 24.436,
+  "end": 24.804
+ },
+ {
+  "text": "that",
+  "start": 24.816,
+  "end": 24.905
+ },
+ {
+  "text": "can",
+  "start": 24.916,
+  "end": 25.005
+ },
+ {
+  "text": "hold",
+  "start": 25.017,
+  "end": 25.251
+ },
+ {
+  "text": "its",
+  "start": 25.262,
+  "end": 25.396
+ },
+ {
+  "text": "air.",
+  "start": 25.407,
+  "end": 25.653
+ },
+ {
+  "text": "That",
+  "start": 25.976,
+  "end": 26.155
+ },
+ {
+  "text": "shape",
+  "start": 26.166,
+  "end": 26.445
+ },
+ {
+  "text": "is",
+  "start": 26.467,
+  "end": 26.546
+ },
+ {
+  "text": "a",
+  "start": 26.557,
+  "end": 26.601
+ },
+ {
+  "text": "sphere.",
+  "start": 26.613,
+  "end": 27.048
+ },
+ {
+  "text": "Wrap",
+  "start": 27.371,
+  "end": 27.65
+ },
+ {
+  "text": "the",
+  "start": 27.662,
+  "end": 27.717
+ },
+ {
+  "text": "same",
+  "start": 27.729,
+  "end": 27.996
+ },
+ {
+  "text": "air",
+  "start": 28.008,
+  "end": 28.119
+ },
+ {
+  "text": "in",
+  "start": 28.13,
+  "end": 28.209
+ },
+ {
+  "text": "a",
+  "start": 28.22,
+  "end": 28.264
+ },
+ {
+  "text": "cube,",
+  "start": 28.275,
+  "end": 28.644
+ },
+ {
+  "text": "and",
+  "start": 28.9,
+  "end": 28.956
+ },
+ {
+  "text": "it",
+  "start": 28.967,
+  "end": 29.046
+ },
+ {
+  "text": "needs",
+  "start": 29.057,
+  "end": 29.224
+ },
+ {
+  "text": "about",
+  "start": 29.235,
+  "end": 29.425
+ },
+ {
+  "text": "a",
+  "start": 29.436,
+  "end": 29.47
+ },
+ {
+  "text": "quarter",
+  "start": 29.481,
+  "end": 29.793
+ },
+ {
+  "text": "more",
+  "start": 29.804,
+  "end": 29.972
+ },
+ {
+  "text": "skin.",
+  "start": 29.983,
+  "end": 30.329
+ },
+ {
+  "text": "The",
+  "start": 30.653,
+  "end": 30.809
+ },
+ {
+  "text": "soap",
+  "start": 30.82,
+  "end": 31.077
+ },
+ {
+  "text": "weakens",
+  "start": 31.088,
+  "end": 31.367
+ },
+ {
+  "text": "the",
+  "start": 31.378,
+  "end": 31.456
+ },
+ {
+  "text": "pull,",
+  "start": 31.467,
+  "end": 31.769
+ },
+ {
+  "text": "but",
+  "start": 32.037,
+  "end": 32.137
+ },
+ {
+  "text": "helps",
+  "start": 32.148,
+  "end": 32.405
+ },
+ {
+  "text": "keep",
+  "start": 32.416,
+  "end": 32.606
+ },
+ {
+  "text": "the",
+  "start": 32.617,
+  "end": 32.695
+ },
+ {
+  "text": "thin",
+  "start": 32.706,
+  "end": 32.996
+ },
+ {
+  "text": "film",
+  "start": 33.008,
+  "end": 33.287
+ },
+ {
+  "text": "from",
+  "start": 33.298,
+  "end": 33.454
+ },
+ {
+  "text": "bursting.",
+  "start": 33.465,
+  "end": 33.856
+ },
+ {
+  "text": "Then",
+  "start": 34.179,
+  "end": 34.391
+ },
+ {
+  "text": "why",
+  "start": 34.403,
+  "end": 34.537
+ },
+ {
+  "text": "are",
+  "start": 34.548,
+  "end": 34.604
+ },
+ {
+  "text": "the",
+  "start": 34.615,
+  "end": 34.682
+ },
+ {
+  "text": "bubbles",
+  "start": 34.693,
+  "end": 34.994
+ },
+ {
+  "text": "in",
+  "start": 35.005,
+  "end": 35.072
+ },
+ {
+  "text": "a",
+  "start": 35.084,
+  "end": 35.139
+ },
+ {
+  "text": "sink",
+  "start": 35.15,
+  "end": 35.429
+ },
+ {
+  "text": "full",
+  "start": 35.441,
+  "end": 35.63
+ },
+ {
+  "text": "of",
+  "start": 35.642,
+  "end": 35.697
+ },
+ {
+  "text": "foam",
+  "start": 35.709,
+  "end": 35.909
+ },
+ {
+  "text": "not",
+  "start": 35.921,
+  "end": 36.099
+ },
+ {
+  "text": "round?",
+  "start": 36.11,
+  "end": 36.445
+ },
+ {
+  "text": "When",
+  "start": 36.769,
+  "end": 36.958
+ },
+ {
+  "text": "two",
+  "start": 36.97,
+  "end": 37.115
+ },
+ {
+  "text": "equal",
+  "start": 37.126,
+  "end": 37.383
+ },
+ {
+  "text": "bubbles",
+  "start": 37.394,
+  "end": 37.662
+ },
+ {
+  "text": "touch,",
+  "start": 37.673,
+  "end": 38.075
+ },
+ {
+  "text": "they",
+  "start": 38.231,
+  "end": 38.32
+ },
+ {
+  "text": "push",
+  "start": 38.331,
+  "end": 38.532
+ },
+ {
+  "text": "equally,",
+  "start": 38.566,
+  "end": 38.945
+ },
+ {
+  "text": "so",
+  "start": 39.157,
+  "end": 39.246
+ },
+ {
+  "text": "the",
+  "start": 39.258,
+  "end": 39.347
+ },
+ {
+  "text": "wall",
+  "start": 39.358,
+  "end": 39.604
+ },
+ {
+  "text": "between",
+  "start": 39.615,
+  "end": 39.938
+ },
+ {
+  "text": "them",
+  "start": 39.95,
+  "end": 40.061
+ },
+ {
+  "text": "is",
+  "start": 40.084,
+  "end": 40.184
+ },
+ {
+  "text": "flat.",
+  "start": 40.195,
+  "end": 40.597
+ },
+ {
+  "text": "If",
+  "start": 40.921,
+  "end": 41.099
+ },
+ {
+  "text": "one",
+  "start": 41.11,
+  "end": 41.233
+ },
+ {
+  "text": "is",
+  "start": 41.244,
+  "end": 41.322
+ },
+ {
+  "text": "smaller,",
+  "start": 41.334,
+  "end": 41.791
+ },
+ {
+  "text": "the",
+  "start": 41.88,
+  "end": 41.959
+ },
+ {
+  "text": "wall",
+  "start": 41.97,
+  "end": 42.249
+ },
+ {
+  "text": "bulges",
+  "start": 42.26,
+  "end": 42.628
+ },
+ {
+  "text": "into",
+  "start": 42.639,
+  "end": 42.773
+ },
+ {
+  "text": "the",
+  "start": 42.784,
+  "end": 42.862
+ },
+ {
+  "text": "bigger",
+  "start": 42.874,
+  "end": 43.153
+ },
+ {
+  "text": "one,",
+  "start": 43.164,
+  "end": 43.365
+ },
+ {
+  "text": "because",
+  "start": 43.644,
+  "end": 43.912
+ },
+ {
+  "text": "small",
+  "start": 43.923,
+  "end": 44.246
+ },
+ {
+  "text": "bubbles",
+  "start": 44.258,
+  "end": 44.548
+ },
+ {
+  "text": "push",
+  "start": 44.559,
+  "end": 44.771
+ },
+ {
+  "text": "harder.",
+  "start": 44.782,
+  "end": 45.15
+ },
+ {
+  "text": "Where",
+  "start": 45.474,
+  "end": 45.686
+ },
+ {
+  "text": "three",
+  "start": 45.697,
+  "end": 45.932
+ },
+ {
+  "text": "walls",
+  "start": 45.943,
+  "end": 46.255
+ },
+ {
+  "text": "meet,",
+  "start": 46.267,
+  "end": 46.501
+ },
+ {
+  "text": "the",
+  "start": 46.791,
+  "end": 46.858
+ },
+ {
+  "text": "angles",
+  "start": 46.869,
+  "end": 47.26
+ },
+ {
+  "text": "are",
+  "start": 47.271,
+  "end": 47.394
+ },
+ {
+  "text": "one",
+  "start": 47.405,
+  "end": 47.528
+ },
+ {
+  "text": "hundred",
+  "start": 47.539,
+  "end": 47.862
+ },
+ {
+  "text": "and",
+  "start": 47.874,
+  "end": 47.941
+ },
+ {
+  "text": "twenty",
+  "start": 47.952,
+  "end": 48.208
+ },
+ {
+  "text": "degrees.",
+  "start": 48.22,
+  "end": 48.744
+ },
+ {
+  "text": "Even",
+  "start": 49.068,
+  "end": 49.313
+ },
+ {
+  "text": "that",
+  "start": 49.325,
+  "end": 49.436
+ },
+ {
+  "text": "foam",
+  "start": 49.447,
+  "end": 49.749
+ },
+ {
+  "text": "is",
+  "start": 49.76,
+  "end": 49.871
+ },
+ {
+  "text": "quietly",
+  "start": 49.883,
+  "end": 50.296
+ },
+ {
+  "text": "solving",
+  "start": 50.307,
+  "end": 50.653
+ },
+ {
+  "text": "the",
+  "start": 50.664,
+  "end": 50.731
+ },
+ {
+  "text": "same",
+  "start": 50.742,
+  "end": 51.021
+ },
+ {
+  "text": "puzzle,",
+  "start": 51.032,
+  "end": 51.378
+ },
+ {
+  "text": "one",
+  "start": 51.646,
+  "end": 51.78
+ },
+ {
+  "text": "wall",
+  "start": 51.791,
+  "end": 51.992
+ },
+ {
+  "text": "at",
+  "start": 52.003,
+  "end": 52.081
+ },
+ {
+  "text": "a",
+  "start": 52.092,
+  "end": 52.126
+ },
+ {
+  "text": "time.",
+  "start": 52.137,
+  "end": 52.472
+ }
+]
