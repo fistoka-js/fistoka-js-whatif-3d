@@ -32,7 +32,7 @@ Mistakes found in earlier videos. Check each one before you say you are done:
 - A fixed shot was not looked at again together with the cuts before and after it.
 
 How to work, economically: every call re-reads your whole history, so cost comes from the number of steps. Plan the shots first, write the whole scene in one go, then look at ONE sheet of 12 to 15 stills per round and fix everything you see in one batch. Aim for four to six look-and-fix rounds. Spend them on the opening, the key mechanism shot and anything that looks cheap. Run `check` before every full render and fix what it reports.
-Then: full video, `check` clean, frame count right within 1, 1080x1920, 0 page errors. Run the `frames` mode for the 24 review frames and two sheets, and look at both sheets. Do NOT run the sound mix; do include sound events (names in assets/sfx) for it.
+Then: full video, `check` clean, frame count right within 1, 1080x1920, 0 page errors. Run the `frames` mode for the 24 review frames and two sheets, and look at both sheets. Do NOT run the sound mix; do include sound events (names in assets/sfx) for it. `purr` is a real recording of a cat purring: use it only when a cat is purring in the picture.
 
 Report under 300 words: what each shot shows with times, real output of check and the render, number of look-and-fix rounds, and an honest list of the weakest shots.
 
