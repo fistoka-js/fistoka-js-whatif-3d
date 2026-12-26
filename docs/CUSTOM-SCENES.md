@@ -16,11 +16,25 @@ The engine runs steps 1 to 12 below by itself. Claude does the writing, building
 `.\.venv\Scripts\python.exe -m pipeline.engine "<topic>"`
 
 - It stops with a plain message when something is wrong. Run the same command again to go on.
-- It needs 2 GB of free memory whenever it draws or renders, and waits up to 8 minutes for it each time.
-  Closing Chrome helps.
+- It needs 2 GB of free memory whenever it draws or renders. Only one Chrome runs at a time in the whole project, so
+  it may first wait for its turn. Both waits together last up to 8 minutes each time. Closing Chrome helps.
 - `--status <slug>` says how far a show is. `--dry-run` shows the steps and prompts and starts nothing.
-- **Make one topic at a time**, and change nothing else in the project folder meanwhile. While Claude works, the engine
-  watches the whole project. If a file of another show changes, it cannot tell who did it and stops (exit code 6).
+- **Up to three topics at once**, with one command:
+  `.\.venv\Scripts\python.exe -m pipeline.together "<topic 1>" "<topic 2>" ["<topic 3>"]`
+  It starts one engine per topic. Every line on screen starts with the name of its video, and at the end there is one
+  result line per video. If one video stops, the others go on. Run the same command again to go on after a stop.
+  Each video starts only after the one before it has picked its ending type or has stopped. A video that stopped
+  before it picked gets only the ending types that the others have left, so no two have the same ending.
+  Closing the window ends all of them. Whether this saves time overall has not been measured.
+  This command takes only topics. When a video's message asks for `--accept-changes` or `--from-step`, wait until
+  the other videos have ended, then give that option to that one video's own command (`-m pipeline.engine "<topic>"`).
+  Until they have ended, one of them may still pick the same ending type. The video remembers which videos it was made
+  with. If its script has an ending type that one of them picked first, it stops and says so. Run the same command
+  again, and Claude goes over the script once more with the ending types that are left.
+- Change nothing else in the project folder meanwhile. While Claude works, the engine watches the whole project.
+  It ignores only the folders of the videos started with it in the same `pipeline.together` command, also when you run
+  it alone later (after an interrupted run, also those of the videos started with that run). If any other file changes (another show, `shows/_parts`, `shows/_scene-starter`, the pipeline, the docs), it cannot tell who did
+  it and stops (exit code 6). So do not run a separate engine command for a different topic while one is running.
 - `--from-step <name>` does that step and everything after it again. Every step before it must have finished, otherwise
   the engine says which one is missing and does nothing. If that run stops, the message says whether to leave
   `--from-step` out the next time or to keep it.
@@ -29,10 +43,11 @@ The engine runs steps 1 to 12 below by itself. Claude does the writing, building
 - If you change the script, sources, direction, voice files or scene by hand, the same command names the file and
   goes back to the first step that relied on it. A changed script gets a new fact check and a new voice.
 - If a file changed that a Claude step may not touch, the engine stops until you have looked at it. When it is
-  right as it is, add `--accept-changes` once.
+  right as it is, add `--accept-changes` once. With videos made together, change no file until the others have ended.
 - The video ends up in the show's `out` folder as `<slug>-final.mp4` and `<slug>-final-phone.mp4`. When something is
   done again, the old ones are kept as `<slug>-old-1.mp4` and `<slug>-old-1-phone.mp4` (then 2, 3 and so on).
 - Afterwards, add the video's row to the table in `tools/custom/script-rules.md`. The engine prints the two types.
+  With videos made together, wait until the others made with it have ended before you add the row.
 
 ## Steps
 
@@ -86,7 +101,7 @@ These findings came back again and again:
 ## Practical notes
 
 - Put the show's name in every scratch file name. Two mix-ups happened without this.
-- Only one render per show at a time.
+- Only one render per show at a time. Across shows, the renderer itself lets only one Chrome run at a time.
 - Six builders worked at once on this 16 GB computer, with waits for free memory.
 - Never commit the video files. GitHub refuses files over 100 MB. `shows/.gitignore` keeps them out.
 

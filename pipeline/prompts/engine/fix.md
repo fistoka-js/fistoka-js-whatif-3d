@@ -16,7 +16,7 @@ Read `tools/custom/build-brief.md` for the rules and the known mistakes, `shows/
 You may run only these two commands, spelled exactly like this:
 `node shows/_scene-starter/render.mjs {{SLUG}} stills <t1,t2,...> [width] [name]`
 `node shows/_scene-starter/render.mjs {{SLUG}} check`
-You cannot wait with `sleep`. The command itself waits up to 8 minutes until 2 GB of memory is free, so leave its time limit at the default (15 minutes here). If it still stops for that reason (exit 3), run it once more. If it stops again, finish and say so.
+You cannot wait with `sleep`. The command itself waits up to 8 minutes in all for its turn at Chrome (other videos may be rendering) and until 2 GB of memory is free, so leave its time limit at the default (15 minutes here). If it still stops for one of these reasons (exit 3 or 4), run it once more. If it stops again, finish and say so.
 
 Write only inside `shows/{{SLUG}}/scene/`. This wins over the brief: do NOT render the full video, do NOT run `frames`, do NOT mix sound. A Python program does that after you. The video length stays END + {{TAIL}} seconds. Your work ends when `check` says CHECK OK.
 

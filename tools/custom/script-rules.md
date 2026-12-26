@@ -38,7 +38,7 @@ Jacob, 25 Dec 2026: "i think all videos should start with a question. for exampl
 with why is the ocean salt but not rivers".
 
 Do not reuse the ending type of any of the last three videos. "Last three" means the bottom three rows.
-Add a row for each new video. (The first ten were not written to the ending rule. Of the rows down to and including purr, only octopus, with its new opening of 25 Dec 2026, opens with a question: do not copy the other openings.)
+Add a row for each new video, after any videos made together with it have ended. (The first ten were not written to the ending rule. Of the rows down to and including purr, only octopus, with its new opening of 25 Dec 2026, opens with a question: do not copy the other openings.)
 Rows follow writing order by batch; the order inside a batch was not recorded. The last three rows were written after those, in the order shown.
 The "dna" and "ocean" rows are the old videos, replaced by "dna (new)" and "ocean (new)".
 

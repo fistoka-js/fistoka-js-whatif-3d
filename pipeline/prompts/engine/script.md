@@ -19,7 +19,7 @@ The first sentence of the script is a plain question the viewer would really ask
 About two thirds to three quarters of the way through, one sentence asks a second question, ending with a question mark. It is what the viewer would wonder next, it grows out of the topic, and it opens a new reason to stay. The sentences after it answer it. A question in the last sentence does not count as this one.
 Near the start, say in words people know what we are watching and why it matters to the viewer. Show no process without its reason.
 The ending type must be one of: {{ENDINGS}}.
-The other ending types were used in the last three videos.
+The other ending types were used in the last three videos or by videos being made at the same time.
 Pick the music mood that fits: {{MOODS}}.
 
 Your answer: `mood` and `ending_type`, each spelled exactly as above.

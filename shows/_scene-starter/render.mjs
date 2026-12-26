@@ -2,17 +2,27 @@
 // node render.mjs <show-slug> video [start end]                    ->  shows/<slug>/out/<slug>.mp4 (video only; a partial clip is <slug>-<start>-<end>.mp4) + out/timeline.json
 // node render.mjs <show-slug> check                                ->  prints problems with times, "CHECK OK" and exit 0 when clean, else exit 1
 // node render.mjs <show-slug> frames                               ->  24 review frames + sheet1.jpg, sheet2.jpg of out/<slug>.mp4 in out/review
-// The show holds shows/<slug>/words.json and shows/<slug>/scene/scene.js (which imports /starter/stage.js). Exit 3 = still under 2 GB free memory after waiting 8 minutes (frames does not need it).
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawn, execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { pathToFileURL, fileURLToPath } from 'node:url';
+// The show holds shows/<slug>/words.json and shows/<slug>/scene/scene.js (which imports /starter/stage.js). Exit 3 = still under 2 GB free memory after waiting 8 minutes, exit 4 = no turn at Chrome in that time (only one at a time in the project; frames needs neither).
+import http from 'node:http'; import net from 'node:net'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawn, execFileSync } from 'node:child_process'; import { createRequire } from 'node:module'; import { pathToFileURL, fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.resolve(HERE, '../..'), [slug, mode, ...args] = process.argv.slice(2);
 if (!slug || !['stills', 'video', 'check', 'frames'].includes(mode)) { console.error('usage: node render.mjs <show-slug> stills t1,t2,... [width] [name] | video [start end] | check | frames'); process.exit(2); }
 const SHOW = path.join(REPO, 'shows', slug), SCENE = path.join(SHOW, 'scene'), OUT = path.join(SHOW, 'out');
 for (const f of [path.join(SCENE, 'scene.js'), path.join(SHOW, 'words.json')]) if (!fs.existsSync(f)) { console.error('missing', f); process.exit(2); }
 const probe = f => { const [w, h, n] = String(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,nb_frames', '-of', 'csv=p=0', f])).trim().split(',').map(Number); return { w, h, n }; };
 if (mode === 'frames') { frames(); process.exit(0); }   // ffmpeg only, no Chrome
-// at most 8 minutes: with a check of up to 6 that stays under the 15 a builder's command may take (child_env in pipeline/engine.py)
-const freeGB = () => os.freemem() / 2 ** 30, giveUp = Date.now() + 8 * 60000;
-if (freeGB() < 2) console.error(`only ${freeGB().toFixed(2)} GB free, need 2: waiting up to 8 minutes for memory`);
+// at most 8 minutes in all: with a check of up to 6 that stays under the 15 a builder's command may take (child_env in pipeline/engine.py)
+const freeGB = () => os.freemem() / 2 ** 30, giveUp = Date.now() + 8 * 60000, TURN = 47391; let turn;
+// one Chrome at a time in the whole project, for every show: the turn is this local port, which Windows frees however its holder ends
+for (let said = false, e; ; await new Promise(ok => setTimeout(ok, 2000))) {
+  turn = net.createServer();      // a new one each try, so no listeners pile up
+  if (!(e = await new Promise(ok => turn.once('error', ok).listen(TURN, '127.0.0.1', () => ok(null))))) break;
+  if (e.code !== 'EADDRINUSE') throw e;
+  if (!said) { said = true; console.error('another render of this project has the turn at Chrome: waiting up to 7 minutes for this one'); }
+  // 7, so at least 1 of the 8 is left for the memory of the Chrome before, which may still be on its way back
+  if (Date.now() >= giveUp - 60000) { console.error(`no turn at Chrome after 7 minutes: another render still has it (port ${TURN} on 127.0.0.1)`); process.exit(4); }
+}
+turn.unref();   // held until this process ends
+if (freeGB() < 2) console.error(`only ${freeGB().toFixed(2)} GB free, need 2: waiting up to ${Math.ceil((giveUp - Date.now()) / 60000)} minutes for memory`);
 for (let free; (free = freeGB()) < 2; await new Promise(ok => setTimeout(ok, 5000))) if (Date.now() >= giveUp) { console.error(`only ${free.toFixed(2)} GB free, need 2`); process.exit(3); }
 // file times before the scene is read: a changed one later means another run replaced that file meanwhile
 const stamp = f => fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs, before = new Map(fs.existsSync(OUT) ? fs.readdirSync(OUT).map(f => [f, stamp(path.join(OUT, f))]) : []);

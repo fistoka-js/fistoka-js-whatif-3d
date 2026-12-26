@@ -8,6 +8,8 @@ NAME must have finished. The writing, building and reviewing steps are headless 
 Python does the rest and checks after every Claude run that only the files of that step changed. If others changed, the
 engine stops until --accept-changes. If a file that a finished step relied on changed, it goes back to that step. Before
 every look at the video, the mix and DONE it checks that the video was made from the files as they are now.
+--siblings names the shows being made at the same time (pipeline.together sets it): changes in their folders are theirs,
+not strangers, and their ending types are not offered. Without it, those of this show's last run still count.
 
 Exit codes: 0 done, 1 something failed, 2 wrong use of the command, 3 too little free memory (also when Claude worked on
 the scene without seeing a picture: that is the usual reason), 4 Claude is not signed in, 5 plan limit reached, 6 a file
@@ -120,7 +122,8 @@ FPS = 30
 # The last word must end before this (57.48): the renderer rounds to whole frames, and a later end gives exactly 60 s.
 LAST_WORD = int((MAX_SECONDS - TAIL - .5 / FPS) * 100) / 100
 MEMORY_TRIES, CRASH_TRIES, MEMORY_WAIT = 3, 3, 60
-RENDERER_WAIT = 8       # minutes render.mjs itself waits for memory in every try, on top of the time its work takes
+RENDERER_WAIT = 8       # minutes render.mjs itself waits for its turn at Chrome and for memory in every try, on top of its work
+NO_TURN = 4             # render.mjs: another render of this project had Chrome all through that wait
 VOICE_TRIES, VOICE_WAIT = 8, 60
 
 OK, FAILED, USAGE, MEMORY, SIGNED_OUT, LIMIT, CHANGED, ATTENTION, BUSY = range(9)
@@ -184,10 +187,21 @@ def end_children_with_me():
         sys.exit(f"Windows did not let the engine tie its helpers to itself (error {ctypes.get_last_error()}). Nothing was started.")
 
 
+def when_free(action):
+    """Windows refuses a file that another run is reading or replacing right now (last_track, a sibling, pipeline.together)."""
+    for n in range(50):
+        try:
+            return action()
+        except PermissionError:
+            if n == 49:
+                raise
+            time.sleep(.1)
+
+
 def write_json(path, data):
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    when_free(lambda: os.replace(tmp, path))
 
 
 def sha(path):
@@ -228,8 +242,12 @@ def script_schema(endings):
 
 
 def check_script_answer(a, endings):
-    if not (isinstance(a, dict) and a.get("mood") in music.VIDEO_MOODS and a.get("ending_type") in endings):
+    if not (isinstance(a, dict) and a.get("mood") in music.VIDEO_MOODS and a.get("ending_type")):
         raise Stop("The script writer did not give a usable music mood and ending type.")
+    if a["ending_type"] not in endings:
+        raise Stop(f"The script has the ending type \"{a['ending_type']}\", but only these are free now: {', '.join(endings)}. "
+                   "A video made at the same time may have picked it first. Run the same command again: Claude then goes over "
+                   "the script once more and may use only the free ending types.")
 
 
 def check_review_answer(a):
@@ -293,8 +311,8 @@ def command(step, slug, schema=None, resume=None):
 
 class Engine:
     def __init__(self, slug, topic="", repo=REPO, claude=run_proc, proc=run_proc, duration=audio_util.probe_duration,
-                 sleep=time.sleep):
-        self.slug, self.topic, self.repo = slug, topic, Path(repo)
+                 sleep=time.sleep, siblings=()):
+        self.slug, self.topic, self.repo, self.siblings = slug, topic, Path(repo), list(siblings)
         self.claude, self.proc, self.duration, self.sleep = claude, proc, duration, sleep
         self.show = self.repo / "shows" / slug
         self.out = self.show / "out"
@@ -354,7 +372,10 @@ class Engine:
                                "Use that topic, or pick another name with --slug.", USAGE)
             else:
                 self.state = {"topic": self.topic, "done": [], "sessions": {}, "cost": {}, "findings": {}, "inputs": {}}
-            self.settle(from_step, accept)
+            try:
+                self.settle(from_step, accept)      # first: it also needs the siblings of the run that was cut off
+            finally:        # also after a stop: the owner then runs this show alone, and it must know whose endings are taken
+                self.state["siblings"] = self.siblings or self.state.get("siblings", [])
             if any(p.startswith("scene/") for p in self.changed("render")):
                 self.state.pop("unseen", None)      # the owner edited the scene, so the old check says nothing about it
             if from_step:
@@ -520,7 +541,9 @@ class Engine:
         left = s["findings"].get("finallook")
         if left:
             self.say(f"The final look still saw {len(left)} problem(s) that were not fixed:\n{show_findings(left)}")
-        self.say(f"Add this video to the table in tools/custom/script-rules.md: opening type \"{s.get('opening_type')}\", "
+        # The table is guarded: a change while a sibling is in a Claude step stops that sibling.
+        add = ("Wait until the other videos made with this one have ended. Then add" if s.get("siblings") else "Add")
+        self.say(f"{add} this video to the table in tools/custom/script-rules.md: opening type \"{s.get('opening_type')}\", "
                  f"ending type \"{s.get('ending_type')}\".")
 
     # ---------------------------------------------------------------- guard around every Claude run
@@ -532,10 +555,11 @@ class Engine:
                            capture_output=True, encoding="utf-8", errors="replace")
         if r.returncode:
             raise Stop(f"git cannot list the changed files, so the engine cannot guard them: {tail(r.stderr)}")
-        entries = iter(r.stdout.split("\0"))
+        entries, theirs = iter(r.stdout.split("\0")), self.theirs()
         for entry in entries:
             names = [entry[3:]] + ([next(entries)] if entry[:1] in ("R", "C") else [])
-            files.update({n: sha(self.repo / n) for n in names if n and n not in files})
+            # Not even read: an open file would stop a sibling from replacing it.
+            files.update({n: sha(self.repo / n) for n in names if n and n not in files and not n.startswith(theirs)})
         files.pop(self.before_file.relative_to(self.repo).as_posix(), None)
         return files
 
@@ -543,8 +567,8 @@ class Engine:
         """The files that changed although this Claude step may not change them."""
         inside = f"shows/{self.slug}/"
         # A file missing from the second list may only have been committed by someone: compare what is on disk.
-        changed = [p for p in sorted(before.keys() | after.keys())
-                   if before.get(p, "not on the first list") != (after[p] if p in after else sha(self.repo / p))]
+        changed = [p for p in sorted(before.keys() | after.keys()) if not p.startswith(self.theirs())
+                   and before.get(p, "not on the first list") != (after[p] if p in after else sha(self.repo / p))]
 
         def owned(p):
             name = p.removeprefix(inside)
@@ -552,13 +576,19 @@ class Engine:
                 fnmatch.fnmatchcase(name, pattern) for pattern in OWNS.get(step, ()))
         return [p for p in changed if not owned(p)]
 
+    def theirs(self):
+        """The folders of the shows made at the same time. Each changes only its own folder, and its own engine guards that.
+        In settle the saved siblings are still those of the run before; a run without --siblings keeps them."""
+        return tuple(f"shows/{s}/" for s in self.state.get("siblings", []) + self.siblings)
+
     def guard_stop(self, run):
         listed = "\n  ".join(run["bad"])
         why = f"{run['failure']}\n\nBesides that, while" if run.get("failure") else "While"
         then = (f"The answer of the {run['step']} step is kept." if run.get("reply")
                 else f"The {run['step']} step did not finish, so it runs again.")
+        wait = ("Change no file here until the other videos made with this one have ended. " if self.theirs() else "")
         return Stop(f"{why} the {run['step']} step ran, these files changed, and that step may not change them:\n  {listed}\n"
-                    "Nothing was put back. Look at these files first. If they are right as they are now (you or someone else "
+                    f"Nothing was put back. Look at these files first. {wait}If they are right as they are now (you or someone else "
                     f"edited them, or you put them right), add --accept-changes to the command. {then} "
                     "Finished steps that relied on a changed file are done again.", CHANGED)
 
@@ -594,9 +624,18 @@ class Engine:
             for p in old:
                 shutil.copy2(p, self.show / f"v{n}")
 
+    def endings(self):
+        """The free ending types, without those the shows made at the same time have picked."""
+        taken = {json.loads(when_free(lambda: p.read_text(encoding="utf-8"))).get("ending_type") for p in
+                 (self.repo / "shows" / s / "out/engine.json" for s in self.state.get("siblings", [])) if p.is_file()}
+        free = [t for t in free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8")) if t not in taken]
+        if not free:
+            raise Stop("No ending type is left: the last three videos and the videos made at the same time use them all.")
+        return free
+
     def schema(self, step):
         if step == "script":
-            return script_schema(free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8")))
+            return script_schema(self.endings())
         return REVIEW_SCHEMA if step in ("review", "lastcheck", "finallook") else None
 
     def ask(self, step, prompt, resume=None):
@@ -612,7 +651,8 @@ class Engine:
             same = "changed nothing in the scene, although there are findings to work on"    # so nothing in it is unseen either
         elif reply.get("blind"):
             raise Stop(f"The {step} step worked on the scene without seeing a single picture of it, so this does not count as "
-                       "finished. The usual reason is too little free memory. Close some programs and run the same command again: "
+                       "finished. The usual reason is too little free memory, or other videos of this project rendering for a long "
+                       "time. Close some programs and run the same command again: "
                        f"Claude then looks at the scene and goes on from there. It said: {tail(str(reply.get('result') or 'nothing'))}",
                        MEMORY)
         elif again and again["why"] == "redo" and again["main"] and again["main"] == sha(self.show / MAIN[step]):
@@ -688,7 +728,7 @@ class Engine:
             begun = again and again["main"] != sha(self.show / MAIN[step])
             common["EXISTING"] = EXISTING[step][again["why"] + (" begun" if begun else "") if again else "unfinished"]
         if step == "script":
-            endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
+            endings = self.endings()
             return fill("script", **common, MOODS=", ".join(music.VIDEO_MOODS), ENDINGS=", ".join(endings),
                         SENTENCES=MAX_SENTENCES)
         if step in ("fix", "polish"):
@@ -732,9 +772,8 @@ class Engine:
                        "by hand, then run the same command again, without --from-step if you used it.")
 
     def script(self):
-        endings = free_types((self.repo / "tools/custom/script-rules.md").read_text(encoding="utf-8"))
         answer = self.ask("script", self.prompt("script"))["structured_output"]
-        check_script_answer(answer, endings)
+        check_script_answer(answer, self.endings())     # as they are now: a sibling may have picked since Claude was asked
         self.need(*TEXTS)
         self.state.update(mood=answer["mood"], opening_type="question", second_question=True, ending_type=answer["ending_type"])
         self.state.pop("track", None)       # a new script may have a new mood
@@ -836,7 +875,7 @@ class Engine:
 
     def node(self, mode, minutes):
         """(exit code, output) of the renderer. Waits and tries again when the computer is short of memory."""
-        tries = crashes = 0
+        tries = {"crash": 0, MEMORY: 0, NO_TURN: 0}     # each reason has its own count, so at most 7 tries in all
         while True:
             try:
                 code, out, err = self.proc(["node", RENDERER, self.slug, mode], timeout=minutes * 60, cwd=self.repo)
@@ -846,17 +885,21 @@ class Engine:
             # normal output is whole and last.
             text = tail("\n".join(dict.fromkeys(err.splitlines())), 20) + "\n" + out
             crash = "CRASH:" in err
-            if code != MEMORY and not crash:
+            if code not in (MEMORY, NO_TURN) and not crash:
                 return code, text.strip()
-            tries, crashes = tries + 1, crashes + crash
-            if crashes >= CRASH_TRIES:
-                raise Stop(f"Chrome crashed {crashes} times during the renderer's {mode}. That can be too little free memory or "
+            tries["crash" if crash else code] += 1
+            if tries["crash"] >= CRASH_TRIES:
+                raise Stop(f"Chrome crashed {CRASH_TRIES} times during the renderer's {mode}. That can be too little free memory or "
                            "something in the scene. Close some programs and run the same command again. "
                            f"The renderer said: {tail(text)}")
-            if tries >= MEMORY_TRIES:
+            if tries[NO_TURN] >= MEMORY_TRIES:
+                raise Stop(f"Other renders in this project kept the turn at Chrome {MEMORY_TRIES} times while the renderer waited for it. "
+                           f"Run the same command again when they have finished. The renderer said: {tail(text, 3)}")
+            if tries[MEMORY] >= MEMORY_TRIES:
                 raise Stop("The computer has too little free memory for the renderer. Close some programs and run the "
                            f"same command again. The renderer said: {tail(text, 3)}", MEMORY)
-            self.say(f"  {'Chrome crashed' if crash else 'Too little free memory'}. Waiting {MEMORY_WAIT} s, then trying again.")
+            why = "Chrome crashed" if crash else "Another render has the turn at Chrome" if code == NO_TURN else "Too little free memory"
+            self.say(f"  {why}. Waiting {MEMORY_WAIT} s, then trying again.")
             self.sleep(MEMORY_WAIT)
 
     def render(self, step):
@@ -1018,14 +1061,18 @@ def main(argv):
                     help="after a stop about changed files: you looked at them, they are right as they are")
     ap.add_argument("--status", metavar="SLUG", help="say how far a show is")
     ap.add_argument("--dry-run", action="store_true", help="print the steps and prompts, start nothing")
+    ap.add_argument("--siblings", default="", metavar="SLUG,SLUG", help="the shows made at the same time (pipeline.together sets this; without it, those of the last run)")
     a = ap.parse_args(argv)
     topic = (a.topic or "").strip()
     if not topic and not a.status:
         ap.error("give a topic in quotes")
     slug = a.status or a.slug or make_slug(topic)
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*-custom", slug):
+    siblings = [s for s in a.siblings.split(",") if s]
+    if not all(re.fullmatch(r"[a-z0-9][a-z0-9-]*-custom", s) for s in [slug, *siblings]):
         ap.error("the show name may hold only small letters, digits and hyphens, and must end in -custom")
-    engine = Engine(slug, topic)
+    if slug in siblings:
+        ap.error("a show cannot be its own sibling")
+    engine = Engine(slug, topic, siblings=siblings)
 
     def again():
         if not a.from_step:

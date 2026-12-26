@@ -2,14 +2,17 @@
 import json
 import re
 import shutil
+import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 import pytest
 
 from pipeline import engine as E
+from pipeline import together
 from pipeline.voice import AlignmentError, align_words
 
 SLUG = "why-cats-custom"
@@ -48,6 +51,7 @@ class World:
         self.shots = [{"id": "a", "start": 0}, {"id": "b", "start": 9.0}]
         self.blind = set()      # the Claude steps that never get to see a picture of the scene
         self.minutes = {}       # the time limit each renderer mode got
+        self.siblings = []      # the shows made at the same time
 
     def step_of(self, prompt):
         for step, words in {"script": "write the script", "factcheck": "check the facts", "shorten": "make the script shorter",
@@ -119,7 +123,7 @@ class World:
 
     def engine(self, topic="Why cats"):
         return E.Engine(SLUG, topic, repo=self.repo, claude=self.claude, proc=self.proc, duration=lambda *a: self.length,
-                        sleep=lambda s: self.procs.append("wait"))
+                        sleep=lambda s: self.procs.append("wait"), siblings=self.siblings)
 
     def run(self, *args):
         self.engine().run(*args)
@@ -399,7 +403,7 @@ def test_a_stop_after_from_step_says_to_leave_it_out(monkeypatch, capsys):
 def test_a_redo_while_the_show_is_busy_says_to_keep_from_step(world, monkeypatch, capsys):
     world.run()
     first, engines = world.engine().lock(), [world.engine(), world.engine()]
-    monkeypatch.setattr(E, "Engine", lambda slug, topic: engines.pop())
+    monkeypatch.setattr(E, "Engine", lambda slug, topic, siblings: engines.pop())
     assert E.main(["Why cats", "--slug", SLUG, "--from-step", "build"]) == E.BUSY
     message = capsys.readouterr().err
     assert "Leave out" not in message and "keep --from-step build" in message
@@ -423,7 +427,7 @@ def test_a_plan_limit_and_a_changed_file_are_both_reported_and_the_step_is_done_
     assert message.index("plan limit is reached") < message.index("notes.md")
     assert "--from-step" not in message and "runs again" in message
     assert world.stops(E.CHANGED) == message        # the reason is still there on a rerun
-    monkeypatch.setattr(E, "Engine", lambda slug, topic, make=E.Engine: make(slug, topic, repo=world.repo))
+    monkeypatch.setattr(E, "Engine", lambda slug, topic, siblings, make=E.Engine: make(slug, topic, repo=world.repo))
     assert E.main(["Why cats", "--slug", SLUG, "--from-step", "render-polish"]) == E.CHANGED
     assert "Leave out --from-step this time: the polish step comes before" in capsys.readouterr().err
     monkeypatch.undo()
@@ -1281,3 +1285,256 @@ def test_when_only_the_engine_process_is_killed_its_children_end_too(tmp_path):
         assert killed or code == 5
     time.sleep(4)
     assert not list(tmp_path.glob("alive*"))
+
+
+def test_an_engine_started_by_the_launcher_ties_its_children_into_the_launcher_too(tmp_path):
+    """Nested Windows jobs: the launcher's job and each engine's own. Killing only the launcher ends the engine's children."""
+    mark = tmp_path / "alive"
+    tie = "from pipeline.engine import end_children_with_me; end_children_with_me()"
+    grandchild = f"import time; time.sleep(4); open(r'{mark}', 'w')"
+    engine = f"import subprocess, sys; {tie}; subprocess.run([sys.executable, '-c', {grandchild!r}])"
+    launcher = (f"import os, subprocess, sys, time; {tie}\n"
+                f"subprocess.Popen([sys.executable, '-c', {engine!r}])\n"
+                "time.sleep(1.5); print(os.getpid(), flush=True); time.sleep(60)\n")
+    p = subprocess.Popen([sys.executable, "-c", launcher], cwd=E.REPO, stdout=subprocess.PIPE, text=True)
+    subprocess.run(["taskkill", "/F", "/PID", p.stdout.readline().strip()], check=True, capture_output=True)
+    p.wait(20)
+    time.sleep(4)
+    assert not mark.exists()
+
+
+SIBLING = "why-sky-custom"
+
+
+def sibling_file(world, show, name="scene/scene.js"):
+    path = world.repo / "shows" / show / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"changed {world.count}")
+
+
+def test_a_sibling_may_change_its_own_folder_but_no_other_show(world):
+    world.siblings = [SIBLING]
+    world.extra["build"] = lambda: sibling_file(world, SIBLING)
+    world.run()
+    assert world.state["siblings"] == [SIBLING]
+    world.extra["review"] = lambda: (sibling_file(world, SIBLING), sibling_file(world, "other-custom"))
+    message = world.stops(E.CHANGED, "review")
+    assert "shows/other-custom/scene/scene.js" in message and SIBLING not in message
+
+
+@pytest.mark.parametrize("name", ["shows/_parts/eye.js", "shows/_scene-starter/stage.js", "notes.md"])
+def test_the_shared_parts_stay_guarded_with_siblings(world, name):
+    world.siblings = [SIBLING]
+    world.extra["build"] = lambda: (world.repo / name).write_text("changed")
+    message = world.stops(E.CHANGED)
+    assert name in message and "Change no file here until the other videos" in message
+
+
+def test_the_table_row_waits_for_the_siblings(world, capsys):
+    row = 'add this video to the table in tools/custom/script-rules.md: opening type "'
+    world.run()
+    out = capsys.readouterr().out
+    assert " A" + row[1:] in out and "Wait until" not in out     # " " is the end of the time stamp
+    for siblings in ([SIBLING], []):        # the second run is started alone: it still remembers them
+        world.siblings = siblings
+        world.run()
+        assert "Wait until the other videos made with this one have ended. Then " + row in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("show", [SIBLING, "other-custom"])
+def test_after_a_cut_off_run_only_a_sibling_change_is_ignored(world, show):
+    world.siblings = [SIBLING]
+
+    def cut_off():
+        sibling_file(world, show)
+        raise KeyboardInterrupt
+    world.extra["build"] = cut_off
+    with pytest.raises(KeyboardInterrupt):
+        world.run()
+    del world.extra["build"]
+    world.siblings = []         # started alone this time: the cut-off run is judged with the siblings it had
+    if show == SIBLING:
+        world.run()
+        assert world.state["siblings"] == [SIBLING]     # and it still knows whose ending types are taken
+    else:
+        assert f"shows/{show}/scene/scene.js" in world.stops(E.CHANGED)
+
+
+@pytest.mark.parametrize("before", [[], ["old-custom"]])
+@pytest.mark.parametrize("show", [SIBLING, "other-custom"])
+def test_after_a_cut_off_run_the_siblings_of_the_new_run_are_ignored_too(world, monkeypatch, before, show):
+    changing = [show, *before]
+    for name in changing:       # there already, so the first list holds them
+        sibling_file(world, name)
+    world.siblings = before
+
+    def cut_off():
+        for name in changing:
+            sibling_file(world, name)
+        raise KeyboardInterrupt
+    world.extra["build"] = cut_off
+    with pytest.raises(KeyboardInterrupt):
+        world.run()
+    del world.extra["build"]
+    world.siblings = [SIBLING]
+    if show == SIBLING:
+        read, real = [], E.sha
+        monkeypatch.setattr(E, "sha", lambda path: read.append(path.as_posix()) or real(path))
+        world.run()
+        assert world.state["siblings"] == [SIBLING]
+        assert not [p for p in read if f"shows/{SIBLING}/" in p]        # an open file would stop the sibling from replacing it
+    else:
+        message = world.stops(E.CHANGED)
+        assert "shows/other-custom/scene/scene.js" in message and "old-custom" not in message
+
+
+def test_a_script_redo_that_was_cut_off_does_not_count_as_picked(world):
+    world.run()
+    assert together.picked(world.repo, SLUG)
+
+    def cut_off():
+        raise KeyboardInterrupt
+    world.extra["script"] = cut_off
+    with pytest.raises(KeyboardInterrupt):
+        world.run("script")
+    assert world.state["ending_type"] == "summing up"       # kept: the owner may still go on with the old script
+    assert not together.picked(world.repo, SLUG)
+    del world.extra["script"]
+    world.run()
+    assert together.picked(world.repo, SLUG)
+
+
+def test_a_sibling_file_that_is_being_replaced_is_read_again(world, monkeypatch):
+    world.siblings = [SIBLING]
+    sibling_file(world, SIBLING, "out/engine.json")
+    path = world.repo / "shows" / SIBLING / "out/engine.json"
+    path.write_text(json.dumps({"ending_type": "summing up"}))
+    engine, refusals, real = world.engine(), [1, 1], Path.read_text
+    engine.state = {"siblings": [SIBLING]}
+
+    def read_text(self, *args, **more):
+        if self == path and refusals:
+            refusals.pop()
+            raise PermissionError(13, "Permission denied")
+        return real(self, *args, **more)
+    monkeypatch.setattr(Path, "read_text", read_text)
+    assert engine.endings() == ["question"] and not refusals
+
+
+def test_a_sibling_ending_type_is_not_offered(world):
+    world.siblings = [SIBLING, "other-custom"]
+    sibling_file(world, SIBLING, "out/engine.json")
+    (world.repo / "shows" / SIBLING / "out/engine.json").write_text(json.dumps({"ending_type": "summing up"}))
+    world.answers["script"] = reply({"mood": "quirky", "ending_type": "question"})      # other-custom has no engine.json yet
+    world.run()
+    assert "must be one of: question." in world.prompts[0] and "last three videos or by videos being made" in world.prompts[0]
+    schema = json.loads(world.commands[0][world.commands[0].index("--json-schema") + 1])
+    assert schema["properties"]["ending_type"]["enum"] == ["question"] and world.state["ending_type"] == "question"
+    (world.repo / "shows/other-custom/out").mkdir(parents=True)
+    (world.repo / "shows/other-custom/out/engine.json").write_text(json.dumps({"ending_type": "question"}))
+    assert "No ending type is left" in world.stops(E.FAILED, "script")
+
+
+def sibling_picks(world, ending):
+    sibling_file(world, SIBLING, "out/engine.json")
+    (world.repo / "shows" / SIBLING / "out/engine.json").write_text(json.dumps({"ending_type": ending}))
+
+
+def test_a_redo_alone_is_not_offered_the_ending_of_a_sibling(world):
+    world.siblings = [SIBLING]
+    world.run()
+    sibling_picks(world, "question")
+    world.siblings = []         # its own command, as the launcher advises
+    world.commands.clear()
+    world.run("script")
+    schema = json.loads(world.commands[0][world.commands[0].index("--json-schema") + 1])
+    assert schema["properties"]["ending_type"]["enum"] == ["summing up"] and world.state["siblings"] == [SIBLING]
+
+
+@pytest.mark.parametrize("first", [[SIBLING], []])      # []: it was stopped before it was ever started with a sibling
+def test_a_kept_script_answer_with_the_ending_of_a_sibling_is_not_used(world, first):
+    world.siblings = first
+    world.extra["script"] = lambda: (world.repo / "notes.md").write_text("changed")
+    world.stops(E.CHANGED)
+    del world.extra["script"]
+    world.siblings = [SIBLING]
+    world.stops(E.CHANGED)      # the launcher once more: still stopped, and the sibling goes on
+    sibling_picks(world, "summing up")
+    world.siblings = []
+    message = world.stops(E.FAILED, None, True)
+    assert "\"summing up\"" in message and "Run the same command again" in message
+    assert world.calls == ["script"] and world.state["done"] == []
+    world.answers["script"] = reply({**GOOD_SCRIPT, "ending_type": "question"})
+    world.run(None, True)       # the advice works: a new answer, not the kept one again
+    assert world.calls[:2] == ["script", "script"] and world.state["ending_type"] == "question"
+
+
+def test_an_ending_a_sibling_picks_while_the_script_is_written_is_not_used(world):
+    world.siblings = [SIBLING]
+    world.extra["script"] = lambda: sibling_picks(world, "summing up")
+    assert "\"summing up\"" in world.stops(E.FAILED) and world.state["done"] == []
+
+
+def test_a_wrong_sibling_is_refused(capsys):
+    with pytest.raises(SystemExit):
+        E.main(["Why cats", "--siblings", "why-cats-custom"])
+    with pytest.raises(SystemExit):
+        E.main(["Why cats", "--siblings", "shows/_parts"])
+    assert "own sibling" in capsys.readouterr().err
+
+
+def test_no_turn_at_chrome_waits_then_says_so_and_never_blames_memory(world):
+    busy = (E.NO_TURN, "", "no turn at Chrome after 8 minutes: another render still has it")
+    world.checks = [busy]
+    world.run()
+    assert world.procs.count("wait") == 1
+    world.checks, world.procs = [busy] * 20, []
+    message = world.stops(E.FAILED, "render")
+    assert "kept the turn at Chrome" in message and "memory" not in message
+    assert world.procs == ["check", "wait", "check", "wait", "check"]
+
+
+def test_each_reason_to_wait_has_its_own_count(world):
+    busy, low = (E.NO_TURN, "", "no turn at Chrome after 8 minutes"), (E.MEMORY, "", "only 1.2 GB free, need 2")
+    crash = (1, "", "CRASH: the page crashed or was killed (often out of memory)")
+    world.run()
+    for checks in ([busy, busy, crash], [low, low, busy], [busy, busy, low]):
+        world.checks, world.procs = checks[:], []
+        world.run("render")
+        assert world.procs[:7] == ["check", "wait"] * 3 + ["check"]
+    for last, code, text in ((busy, E.FAILED, "kept the turn at Chrome"), (low, E.MEMORY, "too little free memory for"),
+                             (crash, E.FAILED, "Chrome crashed 3 times")):
+        world.checks, world.procs = [busy, busy, low, low, crash, crash, last], []
+        assert text in world.stops(code, "render")
+        assert world.procs == ["check", "wait"] * 6 + ["check"]       # never more than 7 tries
+
+
+def test_a_save_waits_while_another_run_reads_the_file(tmp_path):
+    path = tmp_path / "engine.json"
+    E.write_json(path, {"a": 1})
+    reader = open(path, encoding="utf-8")
+    threading.Timer(.5, reader.close).start()
+    E.write_json(path, {"a": 2})        # Windows refuses to replace a file that is open; without the retry this fails
+    assert json.loads(path.read_text(encoding="utf-8")) == {"a": 2}
+
+
+def test_the_renderer_waits_for_its_turn_at_chrome(tmp_path):
+    """The real render.mjs with a false clock, while this test holds the turn."""
+    starter, show = tmp_path / "shows/_scene-starter", tmp_path / "shows/x"
+    starter.mkdir(parents=True), (show / "scene").mkdir(parents=True)
+    shutil.copy2(E.REPO / E.RENDERER, starter)
+    (show / "scene/scene.js").write_text(""), (show / "words.json").write_text("[]")
+    (tmp_path / "package.json").write_text("{}")
+    (tmp_path / "stub.cjs").write_text(
+        "let now = 0; Date.now = () => now; globalThis.setTimeout = (f, ms) => { now += ms; queueMicrotask(f); };\n"
+        "process.on('exit', () => console.log('waited', now / 1000));\n")
+    with socket.socket() as held:
+        held.bind(("127.0.0.1", 47391))
+        held.listen()
+        r = subprocess.run(["node", "-r", "./stub.cjs", str(starter / "render.mjs"), "x", "stills", "1"], cwd=tmp_path,
+                           capture_output=True, encoding="utf-8", timeout=60)
+    assert r.returncode == E.NO_TURN and "has the turn at Chrome: waiting up to 7 minutes" in r.stderr and "waited 420" in r.stdout
+    assert "GB free" not in r.stderr and "Warning" not in r.stderr, r.stderr
+    r = subprocess.run(["node", "-r", "./stub.cjs", str(starter / "render.mjs"), "x", "stills", "1"], cwd=tmp_path,
+                       capture_output=True, encoding="utf-8", timeout=60)
+    assert r.returncode == 1 and "puppeteer-core" in r.stderr and "waited 0" in r.stdout     # free again: no wait
